@@ -1,0 +1,79 @@
+package dev.fallen.ui;
+
+import dev.fallen.core.Msg;
+import dev.fallen.FallenPlugin;
+import dev.fallen.model.Form;
+import dev.fallen.model.PlayerData;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.bukkit.entity.Player;
+
+/**
+ * Dusk form choice. Tries the Paper Dialog API (DialogChoiceUi, loaded by reflection so it can be
+ * deleted if it does not compile on your Paper build) and falls back to clickable chat buttons.
+ */
+public final class ChoiceUi {
+    public interface View {
+        void show(Player p, boolean first);
+    }
+
+    private final FallenPlugin plugin;
+    private View dialog;
+
+    public ChoiceUi(FallenPlugin plugin) {
+        this.plugin = plugin;
+        if (plugin.getConfig().getBoolean("ui.use-dialog", true)) {
+            try {
+                Class<?> c = Class.forName("dev.fallen.ui.DialogChoiceUi");
+                dialog = (View) c.getConstructor(FallenPlugin.class).newInstance(plugin);
+            } catch (Throwable t) {
+                plugin.getLogger().info("Dialog UI unavailable, using chat buttons (" + t.getClass().getSimpleName() + ").");
+            }
+        }
+    }
+
+    public void show(Player p, boolean first) {
+        if (dialog != null) {
+            try {
+                dialog.show(p, first);
+                p.sendMessage(plugin.msg().prefixed("pending"));
+                p.sendMessage(chatButtons(p));
+                return;
+            } catch (Throwable t) {
+                plugin.getLogger().warning("Dialog failed, falling back to chat: " + t);
+                dialog = null;
+            }
+        }
+        chat(p, first);
+    }
+
+    private void chat(Player p, boolean first) {
+        MiniMessage mm = MiniMessage.miniMessage();
+        p.sendMessage(mm.deserialize(plugin.getConfig().getString("messages.welcome-title", "")));
+        p.sendMessage(mm.deserialize(plugin.getConfig().getString(first ? "messages.dialog-first" : "messages.dialog-ask", "")));
+        PlayerData d = plugin.store().get(p);
+        for (Form f : Form.monsters()) {
+            Component line = mm.deserialize(plugin.getConfig().getString("messages.dialog-" + f.id(), "")).color(f.color());
+            if (!plugin.unlocks().owns(d, f)) {
+                line = line.append(plugin.msg().raw("locked-suffix", Msg.n("cost", plugin.unlocks().cost(f))));
+            }
+            p.sendMessage(line);
+        }
+        if (first) p.sendMessage(mm.deserialize("<gray>" + plugin.getConfig().getString("messages.dialog-controls", "") + "</gray>"));
+        p.sendMessage(chatButtons(p));
+    }
+
+    /** One button per form: switch if the player has it, otherwise unlock (with the price). */
+    public Component chatButtons(Player p) {
+        var fm = plugin.forms();
+        PlayerData d = plugin.store().get(p);
+        Component out = Component.empty();
+        for (Form f : Form.monsters()) {
+            out = out.append(plugin.unlocks().owns(d, f)
+                    ? fm.button("btn-switch", "/forms choose " + f.id(), Msg.form(f))
+                    : fm.button("btn-unlock", "/forms unlock " + f.id(), Msg.form(f), Msg.n("cost", plugin.unlocks().cost(f))));
+            out = out.append(Component.text("  "));
+        }
+        return out.append(fm.button("btn-human", "/forms choose human"));
+    }
+}

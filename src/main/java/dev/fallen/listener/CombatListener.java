@@ -1,0 +1,417 @@
+package dev.fallen.listener;
+
+import dev.fallen.core.PassiveEffects;
+import dev.fallen.FallenPlugin;
+import dev.fallen.core.Session;
+import dev.fallen.model.Form;
+import dev.fallen.model.PlayerData;
+import dev.fallen.model.Skill;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.EntityCombustEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityPotionEffectEvent;
+import org.bukkit.event.entity.EntityRegainHealthEvent;
+import org.bukkit.entity.Fireball;
+import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
+import org.bukkit.event.player.PlayerAnimationEvent;
+import org.bukkit.event.player.PlayerAnimationType;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
+import org.bukkit.persistence.PersistentDataType;
+
+public final class CombatListener implements Listener {
+    private final FallenPlugin plugin;
+
+    public CombatListener(FallenPlugin plugin) { this.plugin = plugin; }
+
+    /**
+     * Werewolf claws sit on top of the held weapon: weapon damage (enchants, crits and attack charge already in it)
+     * plus a form bonus that is scaled by charge the same way. Bare hands get a floor so an unarmed wolf is still
+     * viable. Full-charge hits build Frenzy, so spam-clicking pays less than timed swings.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onMelee(EntityDamageByEntityEvent e) {
+        if (plugin.skills().isDealing()) return;
+        if (!(e.getDamager() instanceof Player p)) return;
+        if (e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
+        Session s = plugin.forms().peek(p);
+        if (s == null || !s.effectsApplied || !s.form.isMonster()) return;
+
+        double charge = plugin.skills().chargeScale(p, s);
+        boolean holdingClaws = s.form == Form.WEREWOLF && plugin.hotbar().isClaws(p.getInventory().getItemInMainHand());
+        if (s.form == Form.WEREWOLF) {
+            PlayerData d = plugin.store().get(p);
+            double k = 0.2 + 0.8 * charge * charge;
+            double claw = plugin.skills().bloodMoon().clawMultiplier(s); // Blood Moon: bigger claws
+            if (holdingClaws && !plugin.getConfig().getBoolean("skills.pack_instinct.weapon-includes-claw-bonus", false)) {
+                // the Claws already are the claws: their listed damage is the whole hit (Blood Moon still enlarges it)
+                e.setDamage(e.getDamage() * claw);
+            } else {
+                double withGear = e.getDamage() + plugin.passives().clawBonus(d) * k * claw;
+                double floor = plugin.passives().clawFloor(d) * k * claw;
+                e.setDamage(Math.max(withGear, floor));
+            }
+        }
+
+        boolean validTarget = plugin.targeting().isTarget(p, e.getEntity());
+        double fullCharge = plugin.getConfig().getDouble("frenzy.full-charge", 0.9);
+
+        // Lycan: remember whether the target was already bleeding BEFORE this hit adds its own bleed (see onBleedHeal)
+        s.bleedHeal = s.form == Form.WEREWOLF && validTarget && charge >= fullCharge
+                && plugin.skills().isBleeding(e.getEntity());
+
+        // Wraith: a full-charge hit from behind (or out of a cloak / Shadowstep) is a backstab
+        boolean wraith = s.form == Form.WRAITH;
+        boolean backstab = false;
+        if (wraith && validTarget && e.getEntity() instanceof LivingEntity stabbed) {
+            var wm = plugin.skills().wraith();
+            long nowMs = System.currentTimeMillis();
+            if (charge >= fullCharge) {
+                boolean dagger = plugin.hotbar().isShadowDagger(p.getInventory().getItemInMainHand());
+                if (wm.isBackstab(p, s, stabbed, dagger, nowMs)) {
+                    backstab = true;
+                    e.setDamage(e.getDamage() * (1.0 + wm.backstabBonus(plugin.store().get(p))));
+                    wm.consumeBackstab(p, s, stabbed);
+                    s.backstabHit = true;
+                }
+            }
+            if (!backstab && wm.cloaked(s, nowMs)) wm.breakCloak(p, s, false); // attacking always ends the cloak
+        }
+
+        if (charge >= fullCharge && validTarget) {
+            // a Fiend's melee hit is worth the same as anyone's: its bonus Frenzy comes from skills (see Hexbolt, Hellcircle).
+            // A Wraith only feeds Frenzy and hit-chains with backstabs: the dagger is too fast for plain hits to count.
+            if (!wraith || backstab) {
+                plugin.skills().addFrenzy(p, plugin.getConfig().getInt("frenzy.per-hit", 1));
+                plugin.skills().onHit(p, s); // hit-chain: each full-charge hit shaves skill cooldowns
+            }
+            s.fullChargeHit = true;
+            if (e.getEntity() instanceof LivingEntity le) {
+                double poise = plugin.getConfig().getDouble("stagger.hit-poise", 1.0);
+                if (wraith && !backstab) poise *= plugin.getConfig().getDouble("stagger.wraith-front-hit-multiplier", 0.5);
+                plugin.stagger().hit(p, le, poise);
+            }
+        }
+
+        // Per-form weapon hits (Bone Maul, Soul Scythe, Venom Fang, Frostblade) live in the form modules
+        if (validTarget && e.getEntity() instanceof LivingEntity hitTarget) {
+            var fm = plugin.skills().module(s.form);
+            if (fm != null) fm.onMeleeHit(p, s, hitTarget, e, charge, fullCharge);
+        }
+
+        // Claws: a full-charge hit makes the target bleed (spam-clicks do not, or the bleed would be free damage)
+        if (holdingClaws && validTarget && e.getEntity() instanceof LivingEntity victim
+                && charge >= plugin.getConfig().getDouble("frenzy.full-charge", 0.9)) {
+            plugin.passives().clawsHit(p, victim);
+        }
+
+        // Frenzy threshold: with enough stacks a werewolf's claws leave a bleed
+        if (s.form == Form.WEREWOLF && validTarget
+                && plugin.skills().frenzy(p) >= plugin.getConfig().getInt("frenzy.thresholds.werewolf-bleed.stacks", 3)) {
+            plugin.skills().clawBleed(p, e.getEntity());
+        }
+    }
+
+    /**
+     * Hit feedback: a sound that rises with Frenzy, a slash and sparks, and a floating damage number only the
+     * attacker sees. Runs after damage is final, and only for full-charge hits (spam-clicks stay quiet).
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHitFeedback(EntityDamageByEntityEvent e) {
+        if (plugin.skills().isDealing()) return;
+        if (!(e.getDamager() instanceof Player p)) return;
+        Session s = plugin.forms().peek(p);
+        if (s == null || !s.fullChargeHit) return;
+        s.fullChargeHit = false;
+        if (!(e.getEntity() instanceof LivingEntity target)) return;
+        var cfg = plugin.getConfig();
+        boolean wolf = s.form == Form.WEREWOLF;
+        boolean frost = s.form == Form.FROSTLING;
+        boolean shade = s.form == Form.WRAITH;
+        boolean draugrForm = s.form == Form.DRAUGR;
+        boolean hollowForm = s.form == Form.HOLLOW;
+        boolean ghoulForm = s.form == Form.GHOUL;
+        boolean stab = s.backstabHit;
+        s.backstabHit = false;
+        int fz = plugin.skills().frenzy(p);
+        int max = plugin.skills().frenzyMax();
+        if (cfg.getBoolean("feedback.hit-effects", true)) {
+            float pitch = 0.85f + 0.75f * fz / Math.max(1, max);
+            var w = target.getWorld();
+            var chest = target.getLocation().add(0, target.getHeight() * 0.6, 0);
+            w.playSound(chest, wolf ? org.bukkit.Sound.ENTITY_PLAYER_ATTACK_CRIT
+                    : frost ? org.bukkit.Sound.BLOCK_GLASS_BREAK
+                    : shade ? (stab ? org.bukkit.Sound.ENTITY_PHANTOM_BITE : org.bukkit.Sound.ENTITY_PLAYER_ATTACK_SWEEP)
+                    : draugrForm ? org.bukkit.Sound.BLOCK_BONE_BLOCK_BREAK
+                    : hollowForm ? org.bukkit.Sound.ENTITY_SKELETON_HURT
+                    : ghoulForm ? org.bukkit.Sound.ENTITY_SLIME_ATTACK
+                    : org.bukkit.Sound.ENTITY_EVOKER_FANGS_ATTACK, 0.7f, pitch);
+            if (wolf) {
+                w.spawnParticle(org.bukkit.Particle.SWEEP_ATTACK, chest, 1, 0, 0, 0, 0);
+                w.spawnParticle(org.bukkit.Particle.DUST, chest, 4 + fz * 2, 0.25, 0.3, 0.25, 0,
+                        new org.bukkit.Particle.DustOptions(org.bukkit.Color.fromRGB(170, 15, 15), 1.1f));
+            } else if (frost) {
+                w.spawnParticle(org.bukkit.Particle.SNOWFLAKE, chest, 6 + fz * 2, 0.25, 0.3, 0.25, 0.03);
+                w.spawnParticle(org.bukkit.Particle.DUST, chest, 4, 0.25, 0.3, 0.25, 0,
+                        new org.bukkit.Particle.DustOptions(org.bukkit.Color.fromRGB(110, 190, 255), 1.1f));
+            } else if (shade) {
+                w.spawnParticle(org.bukkit.Particle.SMOKE, chest, 4 + fz, 0.25, 0.3, 0.25, 0.02);
+                if (stab) {
+                    w.spawnParticle(org.bukkit.Particle.CRIT, chest, 14, 0.25, 0.3, 0.25, 0.35);
+                    w.spawnParticle(org.bukkit.Particle.DUST, chest, 8, 0.25, 0.3, 0.25, 0,
+                            new org.bukkit.Particle.DustOptions(org.bukkit.Color.fromRGB(60, 20, 100), 1.3f));
+                }
+            } else if (draugrForm) {
+                w.spawnParticle(org.bukkit.Particle.BLOCK, chest, 6 + fz, 0.25, 0.3, 0.25, 0.05,
+                        org.bukkit.Material.BONE_BLOCK.createBlockData());
+            } else if (hollowForm) {
+                w.spawnParticle(org.bukkit.Particle.SCULK_SOUL, chest, 4 + fz, 0.25, 0.3, 0.25, 0.03);
+            } else if (ghoulForm) {
+                w.spawnParticle(org.bukkit.Particle.DUST, chest, 6 + fz, 0.25, 0.3, 0.25, 0,
+                        new org.bukkit.Particle.DustOptions(org.bukkit.Color.fromRGB(127, 160, 42), 1.2f));
+            } else {
+                w.spawnParticle(org.bukkit.Particle.SOUL_FIRE_FLAME, chest, 4 + fz * 2, 0.25, 0.3, 0.25, 0.03);
+            }
+            if (fz >= max) w.spawnParticle(org.bukkit.Particle.CRIT, chest, 12, 0.3, 0.3, 0.3, 0.3);
+        }
+        plugin.stagger().damageNumber(p, target, e.getFinalDamage(),
+                fz >= max ? net.kyori.adventure.text.format.NamedTextColor.GOLD
+                        : wolf ? net.kyori.adventure.text.format.NamedTextColor.RED
+                        : frost ? net.kyori.adventure.text.format.NamedTextColor.AQUA
+                        : shade ? (stab ? net.kyori.adventure.text.format.NamedTextColor.DARK_PURPLE : net.kyori.adventure.text.format.NamedTextColor.GRAY)
+                        : draugrForm ? net.kyori.adventure.text.format.NamedTextColor.DARK_AQUA
+                        : hollowForm ? net.kyori.adventure.text.format.NamedTextColor.YELLOW
+                        : ghoulForm ? net.kyori.adventure.text.format.NamedTextColor.GREEN
+                        : net.kyori.adventure.text.format.NamedTextColor.LIGHT_PURPLE,
+                fz >= max || stab);
+        if (stab) {
+            plugin.stagger().floatText(p, target.getLocation().add(0, target.getHeight() + 0.9, 0),
+                    net.kyori.adventure.text.Component.text("BACKSTAB", net.kyori.adventure.text.format.NamedTextColor.DARK_PURPLE), 18);
+        }
+    }
+
+    /**
+     * Lycan Pack Instinct: a full-charge hit on an already-bleeding target heals the Lycan
+     * (skills.pack_instinct.bleed-heal, in HP). Runs after the hit is final, so cancelled hits never heal.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBleedHeal(EntityDamageByEntityEvent e) {
+        if (plugin.skills().isDealing()) return; // bleed and skill damage do not heal
+        if (!(e.getDamager() instanceof Player p)) return;
+        if (e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
+        Session s = plugin.forms().peek(p);
+        if (s == null || !s.bleedHeal) return;
+        s.bleedHeal = false;
+        if (!s.effectsApplied || s.form != Form.WEREWOLF) return;
+        double heal = plugin.getConfig().getDouble("skills.pack_instinct.bleed-heal", 2.0);
+        if (heal <= 0) return;
+        AttributeInstance max = p.getAttribute(Attribute.MAX_HEALTH);
+        if (max == null || p.getHealth() >= max.getValue()) return;
+        p.setHealth(Math.min(max.getValue(), p.getHealth() + heal));
+        p.getWorld().spawnParticle(org.bukkit.Particle.HEART, p.getLocation().add(0, 1.8, 0), 1, 0.3, 0.1, 0.3, 0);
+    }
+
+    /** Blood Moon lifesteal: a share of the final melee damage dealt comes back as health. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onLifesteal(EntityDamageByEntityEvent e) {
+        if (plugin.skills().isDealing()) return; // skill and bleed damage does not heal
+        if (!(e.getDamager() instanceof Player p)) return;
+        if (e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
+        Session s = plugin.forms().peek(p);
+        if (s == null || s.form != Form.WEREWOLF) return;
+        double share = plugin.skills().bloodMoon().lifesteal(p, s);
+        if (share <= 0 || !plugin.targeting().isTarget(p, e.getEntity())) return;
+        double dealt = e.getFinalDamage();
+        if (dealt <= 0) return;
+        AttributeInstance max = p.getAttribute(Attribute.MAX_HEALTH);
+        if (max == null) return;
+        p.setHealth(Math.min(max.getValue(), p.getHealth() + dealt * share));
+        p.getWorld().spawnParticle(org.bukkit.Particle.HEART, p.getLocation().add(0, 1.8, 0), 1, 0.3, 0.1, 0.3, 0);
+    }
+
+    /** Cataclysm channel: too much damage taken while channeling breaks it. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onChannelDamage(EntityDamageEvent e) {
+        if (!(e.getEntity() instanceof Player p)) return;
+        Session s = plugin.forms().peek(p);
+        if (s == null || s.channelUntil == 0) return;
+        plugin.skills().cataclysm().onDamaged(p, e.getFinalDamage());
+    }
+
+    /** Arm swings feed the attack-charge timer (a miss resets charge just like a hit). */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onSwing(PlayerAnimationEvent e) {
+        if (e.getAnimationType() != PlayerAnimationType.ARM_SWING) return;
+        Session s = plugin.forms().peek(e.getPlayer());
+        if (s != null) s.noteSwing(System.currentTimeMillis());
+    }
+
+    /** Fiend fire immunity and Hexbolt mark bonus. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onDamage(EntityDamageEvent e) {
+        Entity ent = e.getEntity();
+        if (ent instanceof Player ep) {
+            Session es = plugin.forms().peek(ep);
+            if (es != null && plugin.skills().wraith().inEclipse(es, System.currentTimeMillis())) {
+                e.setCancelled(true); // Eclipse: untouchable while you blink between targets
+                return;
+            }
+        }
+        if (ent instanceof Player dp) {
+            Session ds = plugin.forms().peek(dp);
+            if (ds != null && ds.effectsApplied && ds.form == Form.DRAUGR) plugin.skills().draugr().modifyIncoming(dp, ds, e);
+        }
+        if (ent instanceof Player p) {
+            Session s = plugin.forms().peek(p);
+            if (s != null && s.effectsApplied && s.form == Form.FIEND) {
+                switch (e.getCause()) {
+                    case FIRE, FIRE_TICK, LAVA, HOT_FLOOR -> {
+                        e.setCancelled(true);
+                        p.setFireTicks(0);
+                        return;
+                    }
+                    default -> { }
+                }
+            }
+        }
+        if (ent instanceof Player fp) {
+            Session fs = plugin.forms().peek(fp);
+            if (fs != null && fs.effectsApplied && fs.form == Form.FROSTLING && isFireDamage(e)) {
+                // Frostborn's price: every source of fire hurts more
+                e.setDamage(e.getDamage() * plugin.passives().fireVulnerability());
+            }
+        }
+        double bonus = plugin.marks().bonus(ent);
+        double stagger = plugin.stagger().bonus(ent);
+        if (bonus > 0 || stagger > 0) e.setDamage(e.getDamage() * (1.0 + bonus + stagger));
+    }
+
+    private static boolean isFireDamage(EntityDamageEvent e) {
+        switch (e.getCause()) {
+            case FIRE, FIRE_TICK, LAVA, HOT_FLOOR -> { return true; }
+            default -> { }
+        }
+        return e instanceof EntityDamageByEntityEvent be && be.getDamager() instanceof Fireball; // blaze and ghast fire
+    }
+
+    /** Frostborn: while it snows (or in your own Winter Storm) negative effects cannot be applied. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onEffect(EntityPotionEffectEvent e) {
+        if (!(e.getEntity() instanceof Player p)) return;
+        var added = e.getNewEffect();
+        if (added == null) return;
+        if (e.getAction() != EntityPotionEffectEvent.Action.ADDED && e.getAction() != EntityPotionEffectEvent.Action.CHANGED) return;
+        if (plugin.passives().cleanseBlocks(p, added.getType())) e.setCancelled(true);
+    }
+
+    /** Draugr: damage taken is banked as Grudge and builds Frenzy (after armor, the Bonewall and Reckoning). */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDraugrHurt(EntityDamageEvent e) {
+        if (!(e.getEntity() instanceof Player p)) return;
+        Session s = plugin.forms().peek(p);
+        if (s == null || !s.effectsApplied || s.form != Form.DRAUGR) return;
+        plugin.skills().draugr().onHurt(p, s, e);
+    }
+
+    /** Draugr price: natural regeneration is slower. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onRegen(EntityRegainHealthEvent e) {
+        if (!(e.getEntity() instanceof Player p)) return;
+        Session s = plugin.forms().peek(p);
+        if (s == null || !s.effectsApplied || s.form != Form.DRAUGR) return;
+        switch (e.getRegainReason()) {
+            case SATIATED, REGEN, EATING ->
+                    e.setAmount(e.getAmount() * plugin.tuning().flat(Skill.GRUDGE, "regen-multiplier", 0.5));
+            default -> { }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onDeath(EntityDeathEvent e) {
+        LivingEntity victim = e.getEntity();
+        Player killer = victim.getKiller();
+
+        if (plugin.targeting().isImp(victim)) {
+            e.getDrops().clear();
+            e.setDroppedExp(0);
+            if (victim instanceof org.bukkit.entity.Vex vex) plugin.skills().hollow().onThrallDied(vex);
+            return;
+        }
+        plugin.skills().venom().onDeath(victim, killer); // Ghoul: Rot Fields, kill heal, stacked-kill Frenzy
+        plugin.skills().hollow().onDeath(victim, killer); // marks, Thrall raising, Thrall kills
+        boolean wasMarked = plugin.marks().bonus(victim) > 0;
+        plugin.marks().onDeath(victim, killer);
+        if (killer == null) return;
+
+        plugin.skills().onKill(killer, victim, wasMarked);
+        plugin.essence().onKill(killer, victim);
+
+        // Fiend: Soul Siphon heal on kill
+        Session s = plugin.forms().peek(killer);
+        if (s != null && s.effectsApplied && s.form == Form.FIEND && victim instanceof org.bukkit.entity.Enemy) {
+            PlayerData d = plugin.store().get(killer);
+            double heal = plugin.tuning().val(Skill.SOUL_SIPHON, "heal-on-kill", d.tier(Skill.SOUL_SIPHON));
+            AttributeInstance max = killer.getAttribute(Attribute.MAX_HEALTH);
+            if (max != null) killer.setHealth(Math.min(max.getValue(), killer.getHealth() + heal));
+        }
+    }
+
+    /** Lycan price: catching fire slows you. (PassiveEffects.tick keeps it up while you burn.) */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onCombust(EntityCombustEvent e) {
+        if (!(e.getEntity() instanceof Player p)) return;
+        Session s = plugin.forms().peek(p);
+        if (s != null && s.effectsApplied && s.form == Form.WEREWOLF) plugin.passives().fireSlow(p);
+    }
+
+    /** Imps never target players. A Wraith is only noticed from close by, and never while cloaked. */
+    @EventHandler(ignoreCancelled = true)
+    public void onTarget(EntityTargetLivingEntityEvent e) {
+        if (plugin.targeting().isImp(e.getEntity()) && e.getTarget() instanceof Player) {
+            e.setCancelled(true);
+            return;
+        }
+        if (e.getTarget() instanceof Player p && e.getEntity() instanceof org.bukkit.entity.Enemy
+                && plugin.skills().wraith().hidesFrom(p, e.getEntity())) {
+            e.setCancelled(true);
+        }
+    }
+
+    /** Hollow Cloak breaks when the Wraith takes damage (unless tier 3). */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onWraithHurt(EntityDamageEvent e) {
+        if (!(e.getEntity() instanceof Player p)) return;
+        Session s = plugin.forms().peek(p);
+        if (s == null || s.form != Form.WRAITH) return;
+        plugin.skills().wraith().onDamaged(p, s);
+    }
+
+    /** Ghoul price (Tainted Blood): potions, milk, golden apples, honey and normal food are refused. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onConsume(PlayerItemConsumeEvent e) {
+        Player p = e.getPlayer();
+        Session s = plugin.forms().peek(p);
+        if (s == null || !s.effectsApplied || s.form != Form.GHOUL) return;
+        if (plugin.passives().ghoulMayConsume(e.getItem().getType())) return;
+        e.setCancelled(true);
+        p.sendActionBar(plugin.msg().raw("ghoul-tainted"));
+        p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_ZOMBIE_VILLAGER_CURE, 0.4f, 0.6f);
+    }
+
+    /** Mobs from spawners / eggs give no Essence. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSpawn(CreatureSpawnEvent e) {
+        if (plugin.essence().ignoredSpawnReason(e.getSpawnReason().name())) {
+            e.getEntity().getPersistentDataContainer().set(plugin.targeting().noEssenceKey(), PersistentDataType.BYTE, (byte) 1);
+        }
+    }
+}

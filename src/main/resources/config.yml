@@ -1,0 +1,705 @@
+# ==========================================================================
+# Fallen - Night Forms configuration
+# All gameplay numbers live here. Arrays are indexed by upgrade tier:
+# [base, tier1, tier2, tier3]
+# ==========================================================================
+
+night:
+  reference-world: world        # the world whose night drives the dusk choice
+  # Night source: with FallenCovenant installed, night is whatever Adversary says (Covenant.isNight).
+  # Without it, Fallen falls back to plain world time (tick 12000 to 24000).
+  enabled-worlds: [world]       # worlds where players transform
+  check-interval-ticks: 20
+
+switch-window-seconds: 180      # after transforming, how long the player may switch forms
+                                # (closes early the moment they earn Essence)
+
+ui:
+  use-dialog: true              # Paper Dialog API for the dusk choice (falls back to chat)
+  sneak-swap-opens-upgrades: true   # Sneak + F opens the upgrade screen (plain F is vanilla)
+
+forms:
+  scale:                 # body size while transformed (1.0 = normal player)
+    werewolf: 1.25       # NOTE: above ~1.1 you no longer fit through 2-block-high gaps
+    fiend: 1.0
+    frostling: 1.0
+    wraith: 1.0
+    draugr: 1.0
+    hollow: 1.0
+    ghoul: 1.0
+
+controls:                       # Shift + Space toggles skill mode (hotbar 1-3 skills, 4 signature weapon, 5 Frenzy)
+  toggle-cooldown-ms: 400       # minimum time between toggles
+  global-cooldown-ms: 250       # minimum time between two casts
+  scroll-guard: true            # in skill mode, ignore bursts of hotbar changes (mouse wheel scrolling)
+  scroll-window-ms: 120
+  xp-bar-cooldown: true         # skill mode: the XP bar shows the last cast skill's cooldown
+
+frostborn:                      # when Frostborn's cleanse is active
+  max-snow-temperature: 0.15    # biome temperature at or below this = it snows (not rains)
+  require-open-sky: true        # roofs and caves do not count as being out in the snow
+  storm-counts-as-snow: true    # standing in your own Winter Storm counts too
+
+bossbar:
+  enabled: true
+
+essence:
+  chance: 0.35
+  min: 1
+  max: 3
+  banner-zone-multiplier: 1.5   # only applies if a BannerZoneProvider is registered
+  ignore-spawn-reasons: [SPAWNER, SPAWNER_EGG, TRIAL_SPAWNER, DISPENSE_EGG]
+  types:                        # per-entity overrides (lowercase entity id)
+    wither: {chance: 1.0, min: 15, max: 25}
+    ender_dragon: {chance: 1.0, min: 30, max: 50}
+    warden: {chance: 1.0, min: 20, max: 30}
+    elder_guardian: {chance: 1.0, min: 10, max: 15}
+
+targeting:
+  extra-types: []               # non-hostile entity ids that skills may hit (e.g. [pig])
+
+upgrades:
+  costs: [8, 20, 45]            # active skills: tier 1, 2, 3
+  passive-costs: [5, 12, 30]    # passives: tier 1, 2, 3
+
+unlock:                         # forms are bought once with Essence, earned as any form you already have
+  enabled: true                 # false = every form is open to everyone, as before
+  free: [werewolf, fiend]       # always open. Use stored ids ("werewolf" is Lycan)
+  tier-costs: [40, 90, 160]     # Essence for price tier 1, 2, 3 (a kill gives about 0.7 Essence on average)
+  tiers:                        # price tier per form; a form not listed is tier 2
+    werewolf: 1
+    fiend: 1
+    frostling: 2
+    ghoul: 2
+    draugr: 2
+    wraith: 3
+    hollow: 3
+
+milestones:                     # one-time Essence rewards
+  use_skill_1: 2
+  use_skill_2: 2
+  use_skill_3: 3
+  tier_1: 3
+  open_upgrades: 1
+  training_complete: 3
+
+dummies:
+  count-ultimates: false        # true = training_complete also needs the ultimate to hit a dummy
+
+feedback:
+  hit-effects: true             # sound (pitch rises with Frenzy), slash and sparks on full-charge hits
+  damage-numbers: true          # floating damage numbers, visible only to the attacker
+  ready-ping: true              # quiet ping when a skill comes off cooldown
+  frenzy-aura: true             # particles around a transformed player that grow with Frenzy
+
+disguises:                      # optional, needs LibsDisguises. Commands run from console.
+  enabled: false                # off by default: disguises were annoying to play with. Nothing else depends on them.
+  apply:
+    werewolf: "disguiseplayer {player} wolf"
+    fiend: "disguiseplayer {player} blaze"
+  remove: "undisguiseplayer {player}"
+
+frenzy:                         # hit-built resource: full-charge hits fill it, skills spend ALL of it
+  max: 6
+  per-hit: 1                    # full-charge melee hit on a valid target (both forms, no marked-hit bonus)
+  full-charge: 0.9              # attack charge (0..1) a hit needs to count; spam-clicking builds nothing
+  decay-seconds: 6              # all stacks drop after this long without gaining one (0 = never)
+  # A Fiend can reach max Frenzy from range, without ever swinging. Kills also give +1 (kill-chain.frenzy).
+  fiend-sources:
+    orb-hit: 1                  # an Infernal Orb bolt that lands (0 = none)
+    hexbolt-burning-target: 1   # Hexbolt hit on a burning target
+    hexbolt-marked-target: 1    # Hexbolt hit on an already marked target
+    hellcircle-marked-pulse: 1  # a Hellcircle pulse that touches a marked enemy (at most once per pulse)
+  frostling-sources:
+    pulse-burst: 1              # Glacial Pulse burst at least one slowed enemy
+  # A Wraith's plain full-charge hits build NOTHING (the dagger is too fast for that): only these do.
+  # A backstab also counts as a normal full-charge hit (frenzy.per-hit), so the default total is 2 per backstab.
+  wraith-sources:
+    backstab: 1                 # extra Frenzy on top of per-hit for a backstab
+  # A Draugr's Frenzy mostly comes from taking hits (skills.grudge.damage-per-frenzy), blocking with the Bonewall
+  # (skills.bonewall.block-frenzy) and Grave Slam hitting 3+ enemies (skills.grave_slam.multi-hit-frenzy).
+  # A Hollow's comes from its Thralls and marks:
+  hollow-sources:
+    thrall-kills-per-frenzy: 2  # every N enemies killed by your Thralls = 1 Frenzy
+    marked-kill: 1              # an enemy marked by Bone Spear dies (to you or your Thralls)
+    shadowstep-kill: 1          # a kill within skills.shadowstep.kill-window-seconds of a Shadowstep
+  # A Ghoul's Venom pulses never build Frenzy. Full-charge Fang hits and kills do, plus these:
+  ghoul-sources:
+    stacked-kill: 1             # a kill (by you, or by your Venom's lethal pulse) on a target with enough stacks
+    stacked-kill-min-stacks: 5
+    pestilence-spread: 1        # a Pestilence that infects enough enemies
+    pestilence-min-targets: 3
+  # Passive payoffs while holding Frenzy. At max Frenzy the ultimate is castable ("Primed").
+  thresholds:
+    werewolf-bleed:             # claw hits leave a bleed
+      stacks: 3
+      pulses: 2
+      damage: 1.0
+    fiend-mark-bonus:           # Hexbolt marks last longer when cast with this many stacks
+      stacks: 3
+      seconds: 2
+
+stagger:                        # hit-built poise: break it and the target is staggered
+  enabled: true
+  threshold: 5                  # poise needed to stagger (a full-charge hit is worth hit-poise)
+  hit-poise: 1.0                # per full-charge melee hit
+  skill-min-damage: 3           # skill hits below this (bleeds, pulses) do not count
+  skill-poise:                  # per direct skill hit
+    pounce: 3
+    hexbolt: 2
+    hellcircle: 2
+    cataclysm: 5
+    howl: 0
+    blood_moon: 0
+    icedust: 2
+    glacial_pulse: 2
+    winter_storm: 0
+    shadowstep: 0
+    hollow_cloak: 0
+    eclipse: 2
+    bonewall: 0
+    grave_slam: 3
+    reckoning: 5
+    bone_spear: 2
+    soul_harvest: 2
+    legion: 1
+    toxic_vial: 0
+    pestilence: 0
+    blight: 0
+  wraith-front-hit-multiplier: 0.5   # a Wraith's full-charge hit that is NOT a backstab counts this much toward poise
+  decay-seconds: 3              # poise empties after this long without a hit
+  seconds: 1.5                  # stagger duration (slowed, weakened)
+  damage-bonus: 0.3             # extra damage taken while staggered (+30%)
+  immune-seconds: 4             # after a stagger ends, the target cannot be staggered again for this long
+  frenzy: 1                     # Frenzy the attacker gains when they break poise
+  immune-max-health: 100        # targets with at least this much max health (bosses) never stagger
+
+hit-chain:                      # every full-charge melee hit on a valid target shortens cooldowns a little
+  enabled: true
+  blood-moon-multiplier: 1.0    # werewolf hit-chain strength while Blood Moon is active (its attack speed already hits more often)
+  werewolf:
+    pounce-seconds: 0.5
+    howl-seconds: 0.3
+    blood_moon-seconds: 0.5     # skill 3: shaved only while it is recharging (not while Blood Moon is active)
+  fiend:
+    hexbolt-seconds: 0.5
+    hellcircle-seconds: 0.3
+    cataclysm-seconds: 0.5
+  frostling:
+    icedust-seconds: 0.5
+    glacial_pulse-seconds: 0.3
+    winter_storm-seconds: 0.3
+  wraith:                       # backstabs only (see frenzy.wraith-sources)
+    shadowstep-seconds: 0.5
+    hollow_cloak-seconds: 0.3
+    eclipse-seconds: 0.3
+  draugr:
+    bonewall-seconds: 0.4
+    grave_slam-seconds: 0.5
+    reckoning-seconds: 0.3
+  hollow:
+    bone_spear-seconds: 0.4
+    soul_harvest-seconds: 0.4
+    legion-seconds: 0.2
+  ghoul:
+    toxic_vial-seconds: 0.5
+    pestilence-seconds: 0.3
+    blight-seconds: 0.5
+
+kill-chain:                     # killing a hostile shortens cooldowns: momentum from kill to kill
+  enabled: true
+  frenzy: 1                     # Frenzy per kill
+  werewolf:
+    pounce-seconds: 3.0         # seconds off Pounce's cooldown per kill
+    howl-seconds: 1.5
+  fiend:
+    hexbolt-seconds: 2.0
+    hellcircle-seconds: 2.0
+    hexbolt-refund-on-marked-kill: true   # killing a marked enemy gives a Hexbolt charge back at once
+  frostling:
+    icedust-seconds: 2.0
+    glacial_pulse-seconds: 2.0
+    winter_storm-seconds: 1.5
+  wraith:
+    shadowstep-seconds: 2.0
+    hollow_cloak-seconds: 2.0
+    eclipse-seconds: 1.5
+  draugr:
+    bonewall-seconds: 2.0
+    grave_slam-seconds: 2.0
+    reckoning-seconds: 1.5
+  hollow:
+    bone_spear-seconds: 2.0
+    soul_harvest-seconds: 1.5
+    legion-seconds: 1.5
+  ghoul:                        # no kill chain on Blight: it is the ultimate
+    toxic_vial-seconds: 2.0
+    pestilence-seconds: 2.0
+
+skills:
+  pack_instinct:
+    glow: true
+    speed: [0.15, 0.20, 0.25, 0.30]
+    claw-bonus: [3, 3.5, 4, 5]     # added on top of the held weapon's damage (scaled by attack charge)
+    claw-floor: [5, 6, 7, 8]       # minimum total of a full-charge hit, so bare hands still work
+    glow-radius: [12, 14, 16, 18]
+    # signature weapon: Claws (slot 4, Shears texture). Tier follows Pack Instinct.
+    weapon-damage: [7, 7, 9, 9]               # total damage of a full swing (tier 2 = +2)
+    weapon-attack-speed: 1.2
+    weapon-includes-claw-bonus: false         # false = the Claws' damage is the whole hit; true = claw-bonus is added on top as with any weapon
+    weapon-bleed-seconds: [3, 4, 4, 5]        # full-charge hits only; a new hit refreshes the bleed
+    weapon-bleed-damage: 0.25                 # damage per bleed pulse. Ignores armor
+    weapon-bleed-interval-seconds: 1.0        # seconds between pulses (set 1.5 for slower pulses)
+    bleed-heal: 2                             # HP the Lycan heals per full-charge hit on a target that is ALREADY bleeding (any bleed source). 0 = off
+    # price: Slowness while on fire
+    fire-slow-amplifier: 0                    # 0 = Slowness I
+    fire-slow-ticks: 30                       # short, refreshed every second while burning
+  soul_siphon:
+    heal-on-kill: [2, 3, 4, 5]
+    health-penalty: [0.40, 0.35, 0.30, 0.25]
+    # signature weapon: Infernal Orb (slot 4, Fire Charge texture). Tier follows Soul Siphon.
+    orb-damage: [3, 3, 5, 5]                  # tier 2 = +2
+    orb-ignite-ticks: [60, 80, 80, 100]
+    orb-cooldown: 1.7                         # seconds between right-click shots
+    orb-speed: 1.4                            # blocks per tick
+    orb-range: 24
+  pounce:
+    cooldown: [10, 8, 8, 8]
+    max-charges: [1, 1, 1, 2]
+    power: 1.2
+    lift: 0.38
+    damage: 6
+    frenzy-damage: 1.5            # per Frenzy stack spent
+    frenzy-on-hit: [0, 2, 2, 2]   # tier 1: landing grants Frenzy
+    speed-seconds: [0, 3, 3, 3]   # tier 1: Speed II burst on landing
+    knockdown-seconds: 1.5
+    bleed-damage: 1.0
+    bleed-pulses: 4
+    shock-radius: 3.5
+    shock-damage: 3
+    hunt-range: 8                 # tier 3 (Hunt): nearest enemy within this many blocks is the next hop
+    hunt-hops: 2                  # extra leaps after the first landed Pounce
+    hunt-damage-mult: 0.6         # each hop deals this share of base Pounce damage
+    hunt-frenzy-per-hop: 1
+  howl:
+    cooldown: [20, 18, 18, 16]
+    radius: [8, 10, 11, 11]
+    heal-per-frenzy: 1.0          # HP healed per Frenzy stack spent
+    cow-seconds: [0, 3, 3, 3]     # tier 1: Slowness II + Weakness on every hostile in range
+    buff-seconds: 8
+    weak-mob-max-health: 30
+    reveal-multiplier: 2.0
+    reveal-seconds: 8
+  hexbolt:                      # skill 1: throws a Fire Charge (a visual only: it never breaks or burns blocks)
+    cooldown: [7, 6, 6, 5]
+    speed: [1.2, 1.8, 1.8, 1.8]    # blocks per tick
+    range: 32
+    damage: 5
+    frenzy-damage: 1.0            # per Frenzy stack spent
+    ignite-ticks: [0, 60, 60, 60] # tier 1: bolt sets the target ablaze
+    slow-ticks: [0, 40, 40, 40]   # tier 1: and slows it (Slowness II)
+    mark-seconds: 8
+    mark-bonus: [0.25, 0.25, 0.25, 0.30]
+    pierce-max: 3
+    chain-count: 2
+    chain-radius: 6
+    chain-damage: 2
+    spread-radius: 6
+  hellcircle:
+    cooldown: [16, 14, 14, 12]
+    radius: [3.5, 4.5, 5, 5]
+    cast-range: 18
+    duration-seconds: 6
+    linger-bonus-seconds: 4
+    pulse-damage: 2
+    frenzy-damage: 0.5            # added to each pulse per Frenzy stack spent
+    eruption-damage: [0, 6, 6, 6] # tier 1: burst on cast
+    eruption-lift: 0.7
+    slow-amplifier: 1
+    imp-count: 1
+    imp-seconds: 12
+    pull-strength: 0.22
+    ember-step-window-seconds: 4  # tier 3: recast Hellcircle within this long to teleport into the circle
+    ember-step-heal: 2            # HP healed on arrival (the circle's center is inside the circle)
+    ember-step-speed-seconds: 2   # Speed II on arrival
+    ember-step-burst-radius: 3    # fire burst that knocks adjacent enemies back
+
+  # ---- Frostling. Tier numbers are first suggestions: tune freely.
+  frostborn:                    # passive + signature weapon (Frostblade)
+    fire-damage-multiplier: 1.5       # damage taken from EVERY fire source (set 2.0 for the harsher version)
+    weapon-damage: [6, 6, 8, 8]       # total damage of a full swing (tier 2 = +2)
+    weapon-attack-speed: 1.6
+    weapon-slow-amplifier: [-1, 0, 0, 1]   # -1 = no slow. Tier 1 adds Slowness I, tier 3 Slowness II
+    weapon-slow-seconds: [0, 2, 2, 3]
+  icedust:                   # skill 1
+    cooldown: [7, 6, 6, 5]
+    max-charges: [1, 1, 1, 2]
+    range: 10                     # blocks the fangs run
+    range-branch-a-mult: 1.5      # tier 2A
+    fan-angle-degrees: 20         # tier 2B: three fangs, this far apart
+    damage: 5
+    frenzy-damage: 1.5            # per Frenzy stack spent (only spent when a fang lands)
+    slow-seconds: 3
+    slow-amplifier: 0             # Slowness I
+    freeze-seconds: [0, 0.8, 0.8, 0.8]   # tier 1: enemies hit are immobilized
+  glacial_pulse:                # skill 2
+    cooldown: [12, 10, 10, 8]
+    root-seconds: [0.3, 0.3, 0.3, 0]     # the caster is rooted this long before the pulse (tier 3: none)
+    radius: [5, 6.5, 6.5, 6.5]
+    damage: 8                     # burst on an enemy that already had Slowness
+    frenzy-damage: 1.0
+    burst-branch-a-mult: 1.5      # tier 2A
+    freeze-branch-b-seconds: 1.0  # tier 2B
+    slow-seconds: 3               # applied to enemies without Slowness
+    slow-amplifier: 0
+    refund-per-burst: [0, 0, 0, 1.5]     # tier 3: seconds of cooldown back per burst enemy
+    refund-max-seconds: 9
+  winter_storm:                 # skill 3: the Frostling ultimate. Needs full Frenzy, spends all of it on cast.
+    ultimate: true
+    cooldown: [60, 55, 55, 45]
+    duration-seconds: [10, 12, 12, 15]
+    frenzy-seconds: 0.5           # extra seconds of storm per Frenzy stack spent
+    radius: [6, 7.5, 7.5, 7.5]
+    slow-amplifier: 0
+    slow-amplifier-branch-b: 1    # tier 2B: Slowness II
+    pulse-damage: 2               # tier 2A: every second to enemies inside
+
+  # ---- Wraith. Tier numbers are first suggestions: tune freely.
+  veilwalk:                     # passive + signature weapon (Shadow Dagger, slot 4, Iron Sword texture)
+    notice-range: [10, 8, 7, 6]       # blocks: hostile mobs farther away than this do not target you
+    sneak-notice-multiplier: 0.6      # sneaking shrinks it further
+    sneak-speed-bonus: [0.25, 0.3, 0.35, 0.4]   # added to the sneaking speed attribute (vanilla 0.3): fast sneak-ups
+    drop-scan-radius: 40              # once a second, mobs this close that target you from beyond the notice range let go
+    backstab-half-angle-degrees: 70   # you are "behind" when inside this cone around directly behind the target
+    backstab-bonus: [0.5, 0.65, 0.65, 0.9]      # +50% damage on a backstab, more at higher tiers
+    weapon-damage: [4, 4, 5, 5]       # total damage of a full swing (tier 2 = +1)
+    weapon-attack-speed: 2.4
+    # price: Slowness while standing in bright light (torch-lit bases hurt)
+    light-threshold: [12, 12, 12, 14] # light level at your head at or above which you are slowed
+    light-slow-amplifier: 0           # 0 = Slowness I
+    light-slow-ticks: 40              # short, refreshed once a second while the light lasts
+  shadowstep:                   # skill 1
+    cooldown: [9, 8, 8, 7]
+    max-charges: [1, 1, 1, 2]
+    range: [8, 10, 10, 10]            # blocks. Aim at an enemy to land behind it
+    backstab-window-seconds: [3, 3, 3, 3]
+    backstab-window-branch-a-seconds: 5   # tier 2A: the guaranteed backstab lasts this long
+    speed-seconds: [0, 2, 2, 2]       # tier 1: Speed II on arrival
+    vanish-radius: 4                  # tier 2B: enemies this close to where you vanished lose track of you...
+    vanish-slow-seconds: 2            # ...and are slowed
+    kill-window-seconds: 4            # a kill this soon after a Shadowstep builds Frenzy (tier 3: also refunds the charge)
+  hollow_cloak:                 # skill 2
+    cooldown: [16, 14, 14, 12]
+    duration-seconds: [2, 3, 3, 4]
+    lose-track-radius: 24             # mobs this close that target you let go, and cannot retarget while cloaked
+    hide-armor: true                  # also hide worn armor from other players while cloaked (client-side only, restored when the cloak ends)
+    stun-seconds: 1.0                 # tier 2B: the hit that breaks the cloak stuns the target
+  eclipse:                      # skill 3: the Wraith ultimate. Needs full Frenzy, spends all of it on cast.
+    ultimate: true
+    cooldown: [70, 60, 60, 50]
+    radius: [8, 10, 10, 10]           # the darkness zone, and how far a target may be
+    radius-branch-b-mult: 1.4         # tier 2B
+    targets: [5, 5, 5, 6]             # blink between up to this many enemies, nearest first
+    blind-seconds: [3, 4, 4, 5]
+    blind-branch-b-mult: 1.5          # tier 2B
+    damage: 5                         # per target, then x(1 + backstab bonus)
+    frenzy-damage: 0.75               # per Frenzy stack spent
+    telegraph-ticks: 10               # the zone spreads this long before the first blink
+    step-ticks: 5                     # between blinks
+    bleed-seconds: 3                  # tier 2A
+    bleed-damage: 0.5
+    kill-frenzy: 1                    # tier 3: Frenzy per target killed
+
+  # ---- Draugr (tank / retaliation). Tier numbers are first suggestions: tune freely.
+  grudge:                       # passive + signature weapon (Bone Maul, slot 4, Stone Axe texture)
+    cap: 20                           # most Grudge the bank holds (Reckoning doubles it while it runs)
+    per-hit-cap: 6                    # most Grudge a single hit can add, so one creeper does not fill the bank
+    grudge-per-damage: 1.0            # Grudge per point of damage taken after armor
+    decay-delay-seconds: [5, 7, 7, 9] # quiet time before the bank starts to fade (tier 1: slower)
+    decay-per-second: [1.0, 0.8, 0.8, 0.6]
+    damage-per-frenzy: 4              # 1 Frenzy per this much damage taken in one hit (max 3 per hit)
+    frenzy-cooldown-ms: 1500          # minimum time between damage-built Frenzy
+    heal-on-kill: [1, 1.5, 2, 2]      # hearts' worth of health per hostile kill
+    regen-multiplier: 0.5             # price: natural regeneration (food, saturation) is multiplied by this
+    weapon-damage: [9, 9, 11, 11]     # total damage of a full swing (tier 2 = +2)
+    weapon-attack-speed: 0.8
+    maul-spend-fraction: 0.25         # a full-charge Maul hit spends this share of the bank
+    maul-damage-per-grudge: 1.0       # bonus damage per Grudge spent
+    maul-heal-per-grudge: [0, 0, 0, 0.5]   # tier 3: health per Grudge spent
+    maul-knockback: 0.6
+  bonewall:                     # skill 1
+    cooldown: [12, 11, 11, 9]
+    duration-seconds: [3, 4, 4, 5]
+    width: [5, 5, 5, 5]               # blocks across
+    height: 3
+    distance: 2.5                     # how far in front of you it rises
+    damage-reduction: 0.6             # share of a front hit it absorbs while you stand behind it
+    absorb-grudge-share: 0.5          # half of the absorbed damage becomes Grudge
+    tier3-absorb-multiplier: 1.5      # tier 3: blocked hits build more Grudge
+    block-frenzy: 1                   # Frenzy when it soaks a hit (shares frenzy-cooldown-ms)
+    projectile-grudge: 2              # Grudge per enemy projectile it stops
+    push-strength: 0.35               # how hard it shoves enemies off its plane
+    branch-a-width-mult: 1.5          # tier 2A
+    branch-a-push-strength: 0.8
+    shard-radius: 4                   # tier 2B: shards when it expires
+    shard-damage: 6
+    shard-slow-seconds: 2
+  grave_slam:                   # skill 2
+    cooldown: [10, 9, 9, 8]
+    radius: [4, 4, 4, 4]
+    damage: [6, 7, 7, 8]
+    grudge-spend-fraction: 0.5        # spends up to this share of the bank for extra damage
+    damage-per-grudge: 0.6
+    frenzy-damage: 1.0                # per Frenzy stack spent
+    multi-hit-frenzy: 1               # Frenzy when it hits 3+ enemies
+    branch-a-radius-add: 2            # tier 2A
+    patch-seconds: 4                  # tier 2B: slowing grave soil
+    aftershock-radius-mult: 0.7       # tier 3
+    aftershock-damage-mult: 0.6
+    aftershock-delay-ticks: 16
+  reckoning:                    # skill 3: the Draugr ultimate. Needs full Frenzy, spends all of it on cast.
+    ultimate: true
+    cooldown: [60, 55, 55, 45]
+    duration-seconds: [5, 6, 6, 6]
+    damage-reduction: 0.7             # damage taken while it runs
+    grudge-ratio: 1.0                 # share of the RAW (unreduced) damage banked as Grudge
+    grudge-cap-multiplier: 2.0        # the bank holds this much more while it runs
+    base-damage: 8                    # shockwave
+    damage-per-grudge: 1.0
+    frenzy-damage: 1.0
+    radius: [7, 7, 7, 8]
+    branch-a-damage-mult: 1.5         # tier 2A: Dread
+    branch-b-radius-add: 3            # tier 2B: Grave Quake
+    branch-b-slow-seconds: 3
+    kill-extend-seconds: 1.0          # tier 3: each kill extends the window...
+    max-extend-seconds: 5             # ...by at most this much in total
+
+  # ---- Hollow (summoner). Tier numbers are first suggestions: tune freely.
+  soulbound:                    # passive + signature weapon (Soul Scythe, slot 4, Netherite Hoe texture)
+    thrall-cap: [3, 3, 3, 4]          # Thralls alive at once (the oldest is replaced when you raise another)
+    thrall-seconds: [25, 32, 32, 40]
+    thrall-health: 10
+    thrall-damage: 4
+    kills-per-thrall: 1               # your own kills needed to raise one
+    health-penalty: [6, 6, 5, 4]      # price: max health lost (2 = 1 heart)
+    aggro-radius: 8                   # price: enemies this close to a Thrall that target you switch to it (0 = off)
+    leash-radius: 10                  # an idle Thrall farther than this drifts back to you
+    weapon-damage: [5, 5, 7, 7]       # total damage of a full swing (tier 2 = +2)
+    weapon-attack-speed: 1.4
+    weapon-reach-bonus: 1.0           # extra reach in blocks
+  bone_spear:                   # skill 1
+    cooldown: [6, 5, 5, 4]
+    range: [14, 16, 16, 18]
+    damage: [6, 6, 6, 8]
+    frenzy-damage: 1.5
+    mark-seconds: [8, 8, 8, 12]       # Thralls prefer marked enemies; marked kills build Frenzy
+  soul_harvest:                 # skill 2
+    cooldown: [14, 12, 12, 11]
+    radius: [4, 4, 4, 5]
+    damage: [6, 6, 6, 8]
+    frenzy-damage: 1.0
+    heal: [3, 4, 4, 10]               # health per consumed Thrall (tier 3: doubled)
+    leftover-seconds: 8               # tier 2B: the Thrall left behind
+  legion:                       # skill 3: the Hollow ultimate. Needs full Frenzy, spends all of it on cast.
+    ultimate: true
+    cooldown: [70, 62, 62, 50]
+    thralls: [6, 6, 6, 6]             # these ignore your Thrall limit
+    duration-seconds: [10, 12, 12, 14]
+    frenzy-seconds: 0.5               # extra seconds per Frenzy stack spent
+    damage-multiplier: 1.5            # empowered Thralls hit harder than ordinary ones
+    branch-a-extra-thralls: 2         # tier 2A
+    burst-radius: 3                   # tier 2B: a Thrall bursts when its time runs out
+    burst-damage: 4
+
+  # ---- Ghoul (poison: no burst, all patience). Tier numbers are first suggestions: tune freely.
+  contagion:                    # passive + signature weapon (Venom Fang, slot 4, Golden Sword texture)
+    stack-cap: [10, 10, 10, 12]
+    stack-damage: 0.2                 # Venom damage per stack per pulse. Ignores armor, no hurt flash
+    pulse-base-seconds: 1.0           # pulse interval = max(pulse-min-seconds, base - per-stack x stacks)
+    pulse-per-stack: 0.06
+    pulse-min-seconds: 0.4
+    venom-seconds: [6, 8, 8, 8]       # refreshed by every new stack; all stacks expire together
+    # Virulence (the long-fight scaling): +step damage for every step-seconds a target stays continuously poisoned
+    virulence-step-seconds: 1.5
+    virulence-step: 0.10
+    virulence-max: 1.0                # +100% (reached after 15 s)
+    percent-max-health: 0.002         # per stack: share of the target's max health added to each pulse...
+    percent-cap: 1.5                  # ...but at most this much per pulse (so a flat DoT still works on 300+ HP bosses)
+    undead-resist: 0.0                # 0 = undead take Venom in full (lore: rot). 0.5 = half damage for undead-types
+    undead-types: [zombie, husk, drowned, zombie_villager, zombified_piglin, zoglin, skeleton, stray, bogged, wither_skeleton, wither, phantom, skeleton_horse, zombie_horse]
+    # Feast: the only healing
+    feast-heal: 0.15                  # HP per pulse on a target with at least feast-min-stacks
+    feast-min-stacks: 5
+    feast-max-per-second: 1.0
+    feast-kill-heal: 1.0              # HP when a poisoned enemy dies. Training dummies never feed you
+    # price: Tainted Blood. Everything else is refused with a short message
+    allowed-food: [ROTTEN_FLESH, SPIDER_EYE, POISONOUS_POTATO, PUFFERFISH]
+    rotten-flesh-hunger: false        # false = Hunger immunity also covers rotten flesh, so it is playable
+    # Rot Fields: an enemy that dies with enough stacks (to anyone) leaves one. Particles only: nothing to grief
+    rot-min-stacks: 3
+    rot-field-radius: 2.5
+    rot-field-seconds: [6, 6, 6, 9]
+    rot-field-max: 4                  # per Ghoul: the oldest fades
+    weapon-damage: [4, 4, 6, 6]       # total damage of a full swing (tier 2 = +2)
+    weapon-attack-speed: 1.4
+    fang-stacks: [1, 1, 1, 2]         # stacks per full-charge Fang hit (tier 3: 2)
+  toxic_vial:                   # skill 1
+    cooldown: [10, 8, 8, 8]
+    max-charges: [1, 1, 1, 2]
+    range: 14
+    speed: 1.0                        # blocks per tick
+    lift: 0.1                         # upward kick, so the throw arcs
+    gravity: 0.045
+    direct-stacks: 3
+    frenzy-stack-ratio: 0.5           # extra stacks on the direct hit per Frenzy stack spent (rounded up)
+    field-radius: [3, 4, 4, 4]
+    field-seconds: 5                  # one stack per second to enemies inside
+    branch-a-field-bonus-seconds: 3   # tier 2A (Lingering): 8 s
+  pestilence:                   # skill 2
+    cooldown: [14, 12, 12, 10]
+    cast-range: 20                    # aim at an enemy with 2+ stacks, or the nearest poisoned one within this
+    radius: [6, 8, 8, 8]
+    frenzy-stacks: 1                  # extra stacks per Frenzy stack spent, to each enemy reached
+    pass-seconds: 6                   # tier 3: infected enemies keep passing 1 stack per second to neighbors
+    pass-radius: 4
+  blight:                       # skill 3: the Ghoul ultimate. Needs full Frenzy, spends all of it on cast.
+    ultimate: true
+    cooldown: [90, 80, 80, 70]        # starts on cast
+    duration-seconds: [8, 10, 10, 10]
+    frenzy-seconds: 0.5               # extra seconds of zone per Frenzy stack spent
+    radius: [8, 8, 8, 8]
+    pulse-multiplier: 0.5             # Venom pulse interval inside the zone (0.5 = twice the speed)
+    virulence-multiplier: 2           # Virulence builds this many times faster inside the zone
+    branch-a-stack-cap: 20            # tier 2A (Plague): stack cap inside the zone
+    slow-amplifier: 0                 # tier 2B (Miasma): Slowness I
+    kill-heal: 2                      # tier 3: HP per kill inside the zone (the kill also leaves a Rot Field)
+
+  blood_moon:                   # werewolf ultimate (slot 3). Needs full Frenzy, spends all of it.
+    ultimate: true
+    cooldown: [90, 80, 80, 70]            # starts when Blood Moon ENDS, not when it is cast
+    duration-seconds: [10, 12, 12, 14]
+    max-duration-seconds: 20              # kills extend the window up to this total
+    kill-extend-seconds: 2
+    scale-bonus: 0.15
+    attack-speed-bonus: 0.40
+    knockback-resistance: 1.0
+    lifesteal: 0.20                       # share of final melee damage healed
+    lifesteal-branch-a: 0.35              # tier 2A (and tier 3 on branch A)
+    claw-multiplier: 1.5
+    frenzy-gain-multiplier: 2
+    pounce-cooldown-multiplier: 0.5
+    exhaustion-seconds: [3, 3, 3, 0]      # Slowness I and no Frenzy gain after it ends; tier 3 removes it
+    kill-cooldown-refund-seconds: 1       # tier 2B (and tier 3 on branch B): per kill, off Pounce and Howl
+    kill-frenzy: [0, 0, 0, 2]             # tier 3: Frenzy restored per kill
+  cataclysm:                    # fiend ultimate (slot 3). Needs full Frenzy, spends all of it.
+    ultimate: true
+    cooldown: [100, 90, 90, 80]
+    channel-seconds: [1.5, 1.2, 1.2, 1.2]
+    root-amplifier: 5                     # Slowness amplifier while channeling
+    cast-range: 24
+    aim-fallback-distance: 12             # where it lands when you aim at the sky
+    radius: 8
+    radius-branch-a: 10                   # tier 2A
+    damage: 20
+    damage-branch-b-mult: 1.4             # tier 2B
+    knockback-outward: 1.1
+    knockback-up: 0.7
+    marked-damage-mult: 1.5               # marked enemies take this multiple of the blast
+    marked-detonation-damage: 6           # marked enemies then detonate for this much on their neighbours...
+    marked-detonation-radius: 3
+    marked-detonation-max-per-target: 3   # ...but one enemy is detonated on at most this many times
+    burn-ground-seconds: 5
+    burn-ground-branch-b-seconds: 10      # tier 2B
+    fizzle-damage-threshold: 6            # damage taken during the channel that breaks it
+    fizzle-refund: 0.5                    # share of the cooldown given back on a fizzle
+    kill-refund: 0.25                     # tier 3: share of the cooldown refunded when a kill happens
+    survivor-mark-seconds: 8              # tier 3: survivors are marked
+    survivor-mark-bonus: 0.25
+
+milestone-names:
+  use_skill_1: "Use Skill 1"
+  use_skill_2: "Use Skill 2"
+  use_skill_3: "Unleash your ultimate"
+  tier_1: "Buy your first upgrade"
+  open_upgrades: "Open the upgrade screen"
+  training_complete: "Hit a Training Dummy with every skill"
+
+messages:
+  prefix: "<dark_purple>Fallen</dark_purple> <dark_gray>»</dark_gray> "
+  btn-switch: "[Switch to <form>]"
+  btn-human: "[Stay human tonight]"
+  btn-unlock: "[Unlock <form> (<cost> Essence)]"
+  btn-become: "[Become <form>]"
+  locked-suffix: " <gray>(locked: <cost> Essence)</gray>"
+  form-locked: "<red>You have not unlocked <form> yet. It costs <cost> Essence.</red>"
+  unlocked: "<green>You unlocked <form> for <cost> Essence.</green>"
+  unlock-short: "<red><form> costs <cost> Essence. You have <have> across the forms you own.</red>"
+  unlock-already: "<gray>You already have <form>.</gray>"
+  unlock-off: "<gray>Forms are not locked on this server.</gray>"
+  btn-choose: "[Choose your form]"
+  btn-upgrades: "[Open upgrades]"
+  night-auto: "<gray>Night falls. You are a <form> tonight.</gray>"
+  no-form: "<gray>Night falls. Choose a form to walk the frontier.</gray>"
+  optout: "<gray>Night falls. You opted out of transforming. Switch back with <white>/forms optout off</white>.</gray>"
+  pending: "<gray>Night falls. Choose how you face it. Closed the menu by accident?</gray>"
+  became: "<gray>You become a <form>.</gray>"
+  now-human: "<gray>You stay human tonight.</gray>"
+  already: "<gray>You are already a <form>.</gray>"
+  locked: "<red>Your form is locked until dawn.</red>"
+  window-notice: "<gray>Your form is now locked until dawn.</gray>"
+  pref-set: "<gray>Your form is set to <form>. You transform at dusk.</gray>"
+  human-day: "<gray>Human only applies to the current night. Use <white>/forms optout on</white> to stop transforming.</gray>"
+  welcome-back: "<gray>Welcome back. You are still a <form> tonight.</gray>"
+  dawn: "<gray>Dawn breaks. As a <form> you took <white><kills></white> kills and earned <gold>+<essence> Essence</gold>. Balance: <gold><balance></gold>.</gray>"
+  essence-gain: "<gold>+<n> Essence</gold>"
+  bossbar: "<form> <dark_gray>•</dark_gray> <gold>Essence tonight: <essence></gold> <dark_gray>•</dark_gray> <gray>Dawn in <time></gray>"
+  skillmode-on: "<aqua>Skill mode</aqua> <gray>1-3 cast, 4 weapon. Shift+Space to leave.</gray>"
+  skillmode-off: "<gray>Skill mode off.</gray>"
+  skill-empty: "<dark_gray>No skill in that slot</dark_gray>"
+  skill-recharging: "<red><skill> recharging <time>s</red>"
+  skill-restricted: "<red>You cannot cast right now.</red>"
+  skill-needs-frenzy: "<red>Needs full Frenzy</red>"
+  skill-active: "<gold><skill> is active</gold>"
+  skill-channeling: "<red>You are channeling</red>"
+  shadowstep-blocked: "<red>Nowhere to land</red>"
+  eclipse-no-target: "<red>No enemies in the shadows</red>"
+  hollow-no-thrall: "<red>You have no Thrall to harvest</red>"
+  ghoul-tainted: "<dark_green>Your tainted blood refuses it. Only rotten food will do.</dark_green>"
+  ghoul-nothing-poisoned: "<red>Nothing is poisoned</red>"
+  ghoul-no-neighbors: "<red>No one near enough to infect</red>"
+  primed: "<gold>\u2605 PRIMED</gold> <gray>Ultimate ready: press <white><button></white> in skill mode</gray>"
+  blood-moon-timer: "<dark_red>BLOOD MOON</dark_red> <gray><time>s</gray>"
+  blood-moon-exhausted: "<gray>Exhausted</gray>"
+  blood-moon-ended: "<gray>Blood Moon ends</gray>"
+  cataclysm-fizzle: "<red>Cataclysm fizzled</red> <gray>(half the cooldown refunded)</gray>"
+  cataclysm-refund: "<gold>Cataclysm kill: cooldown refunded</gold>"
+  ember-blocked: "<red>Ember Step blocked</red>"
+  ask-on: "<gray>You will be asked to choose a form every dusk.</gray>"
+  ask-off: "<gray>Your last form is applied automatically at dusk.</gray>"
+  optout-on: "<gray>You will no longer transform. <white>/forms optout off</white> to undo.</gray>"
+  optout-off: "<gray>You will transform at dusk again.</gray>"
+  up-ok: "<green>Upgraded <skill>.</green>"
+  up-need: "<red>Not enough <form> Essence (need <cost>).</red>"
+  up-prev: "<red>Buy the previous tier first.</red>"
+  up-max: "<gray>You already own that.</gray>"
+  up-choice: "<red>Choose branch A or B.</red>"
+  up-confirm: "<yellow>Click again to confirm. This choice is permanent.</yellow>"
+  milestone: "<gold>Milestone: <name></gold> <gray>(+<reward> Essence)</gray>"
+  welcome-title: "<dark_purple>The Fallen Rise</dark_purple>"
+  tutorial:
+    - "<gray>Each night you may become a <red>Lycan</red>, a <dark_purple>Fiend</dark_purple>, a <aqua>Frostling</aqua>, a <#7F8FA6>Wraith</#7F8FA6>, a <#4F8A8B>Draugr</#4F8A8B>, a <#C9B37E>Hollow</#C9B37E> or a <#7FA02A>Ghoul</#7FA02A>.</gray>"
+    - "<gray><white>Shift + Space</white> turns skill mode on and off. Hotbar <white>1 2 3</white> = skills (<green>green</green> ready, <red>red</red> cooling down, gray locked). <white>4</white> = your signature weapon. <white>5</white> shows Frenzy.</gray>"
+    - "<gray>Press the number to cast. Skill 3 is your ultimate and needs full Frenzy.</gray>"
+    - "<gray><white>Shift + F</white> or <white>/forms</white> opens upgrades. Spend Essence earned from kills.</gray>"
+    - "<gray>Fully charged hits build <red>Frenzy</red>; skills spend it when they land. Kills and hits shorten cooldowns, so keep moving through the pack.</gray>"
+    - "<gray>You may switch form until you earn Essence or the window ends.</gray>"
+  dialog-first: "Night falls and the Fallen rise. Choose what you become until dawn. You can change your mind for a short while, until you earn Essence."
+  dialog-ask: "Dusk falls. Choose your form for tonight."
+  dialog-werewolf: "Lycan: fast melee frontline. Bleeding Claws as your signature weapon, and hitting bleeding enemies heals you. Timed hits build Frenzy. Being on fire slows you."
+  dialog-frostling: "Frostling: winter incarnate. Freeze and slow, then burst slowed enemies. Immune to every negative effect in the snow, but fire burns you harder."
+  dialog-wraith: "Wraith: hit-and-run assassin. Shadow Dagger backstabs hit harder and build Frenzy. Mobs notice you from a shorter range, but bright light slows you."
+  dialog-draugr: "Draugr: unkillable frontliner. Damage you take becomes Grudge, and your Bone Maul spends it to hit back harder. Bonewall and Reckoning turn pain into power, but you heal slowly."
+  dialog-hollow: "Hollow: a hollowed shell that raises the dead. Every kill raises a Thrall to fight for you, and your Soul Scythe sends them after what you hit. Low maximum health, and enemies turn on your Thralls."
+  dialog-ghoul: "Ghoul: a slow, rotting killer. Stack venom, let fights run long, leave poison fields behind. Your blood is tainted: you cannot drink potions or milk, or eat anything but rotten food."
+  dialog-fiend: "Fiend: ranged curses and area control. Infernal Orb shoots fire on right click. Low maximum health."
+  dialog-controls: "Controls: Shift+Space toggles skill mode. Then keys 1-3 cast your skills, key 4 is your signature weapon, key 5 shows Frenzy. Shift+F opens upgrades."

@@ -1,0 +1,13 @@
+name: Fallen
+main: dev.fallen.FallenPlugin
+version: '${version}'
+api-version: '26.2'
+authors: [ koregous ]
+website: https://discord.gg/87Du5vVupM
+description: Fallen Night Forms - Lycan, Fiend, Frostling, Wraith, Draugr, Hollow and Ghoul night transformations.
+softdepend: [FallenCovenant, LibsDisguises]
+permissions:
+  fallen.use:
+    default: true
+  fallen.admin:
+    default: op

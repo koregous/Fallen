@@ -1,0 +1,46 @@
+Fallen Source License
+
+Copyright (c) 2026 koregous. All rights reserved except as granted below.
+
+1. Permission
+You may use, copy, modify and distribute the source code and compiled forms of
+Fallen (the "Software"), including modified versions, as long as you follow
+every condition in this license.
+
+2. Keep the branding
+Every copy and every modified version you distribute must:
+  (a) keep the name "Fallen" as the name of the plugin (including the name in
+      plugin.yml) and wherever the Software shows that name to users;
+  (b) keep this license file and the copyright notice;
+  (c) keep the credit line "Fallen by koregous" in the README and in the
+      authors field of plugin.yml, and in the plugin's startup log message;
+  (d) not remove, hide or replace anything required above, and not present the
+      Software, or a modified version of it, as your own original work or under
+      another name.
+
+3. Mark your changes
+A modified version must say so plainly, for example "modified by <you>" in its
+README and changelog. It must not claim to be the official release, or to be
+endorsed by koregous.
+
+4. Brand assets
+The name "Fallen", and any logos or icons that ship with the Software, are
+licensed only under section 2, and only for the Software and for modified
+versions that follow this license. No other use of them is permitted.
+
+5. Your own additions
+Code that you write and add yourself may be licensed by you separately. The
+parts of the Software that you did not write stay under this license.
+
+6. Termination
+If you break these conditions, your permission under this license ends
+automatically. koregous may restore it in writing.
+
+7. No warranty
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

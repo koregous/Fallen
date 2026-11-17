@@ -1,0 +1,20 @@
+# Push only the source, the build files, the markdown docs and the LICENSE.
+# Everything at the top level is ignored unless it is listed below.
+/*
+!/.gitignore
+!/LICENSE
+!/README.md
+!/build.gradle.kts
+!/settings.gradle.kts
+!/gradle.properties
+!/src/
+
+# Never push build output or editor files, even inside the folders above.
+target/
+build/
+.gradle/
+.idea/
+*.iml
+.vscode/
+.agents/
+.DS_Store
