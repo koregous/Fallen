@@ -84,7 +84,7 @@ public final class FallenPlugin extends JavaPlugin {
         pm.registerEvents(menu, this);
 
         Bukkit.getServicesManager().register(FallenAPI.class, api, this, ServicePriority.Normal);
-        if (CovenantBridge.present()) CovenantBridge.registerFormService(this);
+        if (CovenantBridge.present()) CovenantBridge.register(this);
         else getLogger().info("FallenCovenant not found: using world time for night (12000-24000).");
         FallenCommand.register(this);
 

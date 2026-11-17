@@ -17,6 +17,8 @@ public final class Session {
     public boolean effectsApplied;
     public boolean lockNotified;
     public BossBar bar;
+    /** Tracks if we've already shown the choice UI this night to prevent spam. */
+    public boolean choiceShown;
 
     // skill mode (Shift + Space): hotbar slots 1-3 = skill panes, 4 = signature weapon, 5 = Frenzy pane
     public boolean skillMode;

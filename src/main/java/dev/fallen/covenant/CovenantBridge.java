@@ -20,6 +20,12 @@ public final class CovenantBridge {
     /** Adversary's night for this world, as published through Covenant. */
     public static boolean isNight(World w) { return Covenant.isNight(w); }
 
+    /** Publishes Fallen's FormService so Covenant and Adversary can ask who is a monster, and registers event listeners. */
+    public static void register(FallenPlugin plugin) {
+        registerFormService(plugin);
+        Bukkit.getPluginManager().registerEvents(new CovenantNightListener(plugin), plugin);
+    }
+
     /** Publishes Fallen's FormService so Covenant and Adversary can ask who is a monster. */
     public static void registerFormService(FallenPlugin plugin) {
         Bukkit.getServicesManager().register(com.fallenserver.fallencovenant.api.service.FormService.class,

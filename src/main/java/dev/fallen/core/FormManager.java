@@ -68,10 +68,21 @@ public final class FormManager {
         plugin.passives().clearGlow();
     }
 
+    public void onDawn() {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            Session s = session(p);
+            PlayerData d = plugin.store().get(p);
+            if (d.nightActive) {
+                endNight(p, s, d, true);
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ main loop
 
     private void tick() {
         NightClock clock = plugin.clock();
+        clock.tickClock();
         boolean night = clock.isNight();
         long nid = clock.nightId();
         List<Player> werewolves = new ArrayList<>();
@@ -108,6 +119,7 @@ public final class FormManager {
         d.windowEndMs = 0;
         s.resumed = true;
         s.lockNotified = false;
+        s.choiceShown = false;  // Reset for new night
         s.form = Form.HUMAN;
 
         Form pref = d.preferred();
@@ -118,9 +130,11 @@ public final class FormManager {
             p.sendMessage(plugin.msg().prefixed("optout"));
         } else if (!d.introSeen) {
             d.nightPending = true;
+            s.choiceShown = true;  // Mark as shown
             plugin.choiceUi().show(p, true);
         } else if (d.alwaysAsk) {
             d.nightPending = true;
+            s.choiceShown = true;  // Mark as shown
             plugin.choiceUi().show(p, false);
         } else if (pref == null) {
             startWindow(d);
@@ -147,7 +161,8 @@ public final class FormManager {
         s.resumed = true;
         Form f = Form.byId(d.nightForm);
         s.form = f == null ? Form.HUMAN : f;
-        if (d.nightPending) {
+        if (d.nightPending && !s.choiceShown) {
+            s.choiceShown = true;  // Mark as shown to prevent spam
             plugin.choiceUi().show(p, !d.introSeen);
             return;
         }
@@ -222,6 +237,7 @@ public final class FormManager {
             if (f.isMonster()) d.form = f.id();
             startWindow(d);
             s.lockNotified = false;
+            s.choiceShown = false;  // Allow unlock() to show updated UI if needed
             setTonight(p, s, d, f);
             m.send(p, f.isMonster() ? "became" : "now-human", Msg.form(f));
             if (f.isMonster()) {
@@ -248,8 +264,12 @@ public final class FormManager {
             case OK -> {
                 m.send(p, "unlocked", Msg.form(f), Msg.n("cost", o.cost()));
                 PlayerData d = plugin.store().get(p);
-                if (d.nightPending) plugin.choiceUi().show(p, !d.introSeen);
-                else p.sendMessage(button("btn-become", "/forms choose " + f.id(), Msg.form(f)));
+                if (d.nightPending) {
+                    // After unlocking, show updated UI with the new form available
+                    plugin.choiceUi().show(p, !d.introSeen);
+                } else {
+                    p.sendMessage(button("btn-become", "/forms choose " + f.id(), Msg.form(f)));
+                }
             }
             case ALREADY -> m.send(p, "unlock-already", Msg.form(f));
             case NOT_ENOUGH -> m.send(p, "unlock-short", Msg.form(f), Msg.n("cost", o.cost()), Msg.n("have", o.have()));

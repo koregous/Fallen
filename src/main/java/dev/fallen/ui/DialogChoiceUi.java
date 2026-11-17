@@ -61,6 +61,7 @@ public final class DialogChoiceUi implements ChoiceUi.View {
         Dialog dialog = Dialog.create(b -> b.empty()
                 .base(DialogBase.builder(title)
                         .canCloseWithEscape(true)
+                        .afterAction(DialogBase.DialogAfterAction.CLOSE)
                         .body(body)
                         .build())
                 .type(DialogType.multiAction(buttons).columns(1).build()));
@@ -80,6 +81,7 @@ public final class DialogChoiceUi implements ChoiceUi.View {
                 DialogAction.customClick((view, audience) ->
                         Bukkit.getScheduler().runTask(plugin, () -> {
                             if (!p.isOnline()) return;
+                            p.closeDialog();
                             if (locked) plugin.forms().unlock(p, f);
                             else plugin.forms().choose(p, f);
                         }), ClickCallback.Options.builder().build()));
