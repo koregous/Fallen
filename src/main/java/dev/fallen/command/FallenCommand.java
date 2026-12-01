@@ -15,6 +15,7 @@ import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import dev.fallen.core.Msg;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -23,6 +24,7 @@ import org.bukkit.entity.Player;
 
 import java.util.List;
 import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 
 public final class FallenCommand {
     private final FallenPlugin plugin;
@@ -69,7 +71,11 @@ public final class FallenCommand {
             Player p = self(ctx);
             if (p == null) return 0;
             PlayerData d = plugin.store().get(p);
-            if (d.nightPending) plugin.choiceUi().show(p, !d.introSeen);
+            if (plugin.forms().permanent()) {
+                // permanent mode has no pending night choice: the dialog is for the free first choice, buttons after that
+                if (plugin.forms().firstChoicePending(d)) plugin.choiceUi().show(p, true);
+                else p.sendMessage(plugin.choiceUi().chatButtons(p));
+            } else if (d.nightPending) plugin.choiceUi().show(p, !d.introSeen);
             else p.sendMessage(plugin.choiceUi().chatButtons(p));
             return Command.SINGLE_SUCCESS;
         });
@@ -87,6 +93,10 @@ public final class FallenCommand {
         LiteralArgumentBuilder<CommandSourceStack> unlock = Commands.literal("unlock").executes(ctx -> {
             Player p = self(ctx);
             if (p == null) return 0;
+            if (plugin.forms().permanent()) { // forms are bought at the Vendor now
+                plugin.msg().send(p, "unlock-at-vendor");
+                return Command.SINGLE_SUCCESS;
+            }
             PlayerData d = plugin.store().get(p);
             for (Form f : Form.monsters()) {
                 boolean owned = plugin.unlocks().owns(d, f);
@@ -107,6 +117,7 @@ public final class FallenCommand {
             }
         }
         root.then(unlock);
+        root.then(vendor());
 
         root.then(toggle("ask", "ask-on", "ask-off", (d, v) -> d.alwaysAsk = v));
         root.then(toggle("optout", "optout-on", "optout-off", (d, v) -> d.optOut = v));
@@ -128,6 +139,63 @@ public final class FallenCommand {
         setter.accept(plugin.store().get(p), v);
         plugin.store().save(p);
         plugin.msg().send(p, v ? onKey : offKey);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    // ------------------------------------------------------------------ vendor
+
+    /** {@code /forms vendor} for everyone; the sub-commands need {@code fallen.admin.vendor}. */
+    private LiteralArgumentBuilder<CommandSourceStack> vendor() {
+        Predicate<CommandSourceStack> admin = src -> src.getSender().hasPermission("fallen.admin.vendor");
+        LiteralArgumentBuilder<CommandSourceStack> v = Commands.literal("vendor").executes(ctx -> {
+            Player p = self(ctx);
+            if (p != null) plugin.vendors().tellWhere(p);
+            return Command.SINGLE_SUCCESS;
+        });
+
+        v.then(Commands.literal("set").requires(admin).executes(ctx -> {
+            Player p = self(ctx);
+            if (p == null) return 0;
+            plugin.vendors().setFixed(p.getLocation());
+            plugin.msg().send(p, "vendor-set");
+            return Command.SINGLE_SUCCESS;
+        }));
+
+        v.then(Commands.literal("remove").requires(admin).executes(ctx -> {
+            if (!plugin.vendors().clearFixed()) {
+                say(ctx, "There is no fixed vendor.");
+                return 0;
+            }
+            plugin.msg().send(ctx.getSource().getSender(), "vendor-removed");
+            return Command.SINGLE_SUCCESS;
+        }));
+
+        v.then(Commands.literal("status").requires(admin).executes(ctx -> {
+            for (String line : plugin.vendors().statusLines()) say(ctx, line);
+            return Command.SINGLE_SUCCESS;
+        }));
+
+        // give <player> <form id or alias> [n]: hands out sigils ("human" is the Sigil of Humanity)
+        var give = Commands.literal("give").requires(admin);
+        var playerArg = Commands.argument("player", ArgumentTypes.player());
+        for (Form f : Form.values()) {
+            for (String name : f.commandIds()) {
+                playerArg.then(Commands.literal(name)
+                        .executes(ctx -> giveSigils(ctx, f, 1))
+                        .then(Commands.argument("n", IntegerArgumentType.integer(1, 64))
+                                .executes(ctx -> giveSigils(ctx, f, IntegerArgumentType.getInteger(ctx, "n")))));
+            }
+        }
+        v.then(give.then(playerArg));
+        return v;
+    }
+
+    private int giveSigils(CommandContext<CommandSourceStack> ctx, Form f, int n) throws CommandSyntaxException {
+        Player t = target(ctx);
+        if (t == null) return 0;
+        plugin.sigils().give(t, f, n);
+        plugin.store().save(t);
+        plugin.msg().send(ctx.getSource().getSender(), "vendor-given", Msg.n("n", n), Msg.form(f), Msg.t("player", t.getName()));
         return Command.SINGLE_SUCCESS;
     }
 
@@ -176,6 +244,7 @@ public final class FallenCommand {
             if (s != null) for (Skill sk : Skill.values()) s.resetCd(sk);
             plugin.forms().refreshPassives(t);
             plugin.store().save(t);
+            plugin.forms().reloadStoredForm(t); // permanent mode: back to human, free first choice again
             say(ctx, "Reset " + t.getName() + ".");
             return Command.SINGLE_SUCCESS;
         })));
@@ -238,8 +307,11 @@ public final class FallenCommand {
                 })));
 
         admin.then(Commands.literal("reload").executes(ctx -> {
-            plugin.reload();
+            boolean modeChanged = plugin.reload();
             say(ctx, "Config reloaded.");
+            if (modeChanged) {
+                plugin.msg().send(ctx.getSource().getSender(), "mode-changed", Msg.t("mode", plugin.forms().modeName()));
+            }
             return Command.SINGLE_SUCCESS;
         }));
         return admin;

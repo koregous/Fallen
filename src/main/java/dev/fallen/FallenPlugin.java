@@ -11,12 +11,16 @@ import dev.fallen.core.Milestones;
 import dev.fallen.core.Msg;
 import dev.fallen.core.NightClock;
 import dev.fallen.core.PassiveEffects;
+import dev.fallen.core.SigilItem;
 import dev.fallen.core.Tuning;
 import dev.fallen.core.UnlockService;
 import dev.fallen.core.UpgradeService;
+import dev.fallen.core.VendorManager;
 import dev.fallen.listener.CombatListener;
 import dev.fallen.listener.ControlListener;
 import dev.fallen.listener.PlayerListener;
+import dev.fallen.listener.SigilListener;
+import dev.fallen.listener.VendorListener;
 import dev.fallen.skill.DummyManager;
 import dev.fallen.skill.HotbarManager;
 import dev.fallen.form.fiend.MarkManager;
@@ -25,6 +29,7 @@ import dev.fallen.form.ghoul.StaggerManager;
 import dev.fallen.skill.Targeting;
 import dev.fallen.ui.ChoiceUi;
 import dev.fallen.ui.UpgradeMenu;
+import dev.fallen.ui.VendorShopGui;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.PluginManager;
@@ -52,6 +57,9 @@ public final class FallenPlugin extends JavaPlugin {
     private FormManager forms;
     private UpgradeMenu menu;
     private ChoiceUi choiceUi;
+    private SigilItem sigils;
+    private VendorManager vendors;
+    private VendorShopGui vendorShop;
 
     @Override
     public void onEnable() {
@@ -71,17 +79,23 @@ public final class FallenPlugin extends JavaPlugin {
         essence = new EssenceService(this);
         upgrades = new UpgradeService(this);
         unlocks = new UnlockService(this);
+        sigils = new SigilItem(this);
+        vendors = new VendorManager(this);
         skills = new SkillManager(this);
         hotbar = new HotbarManager(this);
         forms = new FormManager(this);
         menu = new UpgradeMenu(this);
         choiceUi = new ChoiceUi(this);
+        vendorShop = new VendorShopGui(this);
 
         PluginManager pm = Bukkit.getPluginManager();
         pm.registerEvents(new PlayerListener(this), this);
         pm.registerEvents(new ControlListener(this), this);
         pm.registerEvents(new CombatListener(this), this);
         pm.registerEvents(menu, this);
+        pm.registerEvents(new SigilListener(this), this);
+        pm.registerEvents(new VendorListener(this), this);
+        pm.registerEvents(vendorShop, this);
 
         Bukkit.getServicesManager().register(FallenAPI.class, api, this, ServicePriority.Normal);
         if (CovenantBridge.present()) CovenantBridge.register(this);
@@ -89,6 +103,7 @@ public final class FallenPlugin extends JavaPlugin {
         FallenCommand.register(this);
 
         forms.start();
+        vendors.start();
         skills.start();
         marks.start();
         stagger.start();
@@ -98,12 +113,20 @@ public final class FallenPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (skills != null && skills.hollow() != null) skills.hollow().clearAll();
+        if (vendors != null) vendors.shutdown();
         if (forms != null) forms.shutdown();
         if (store != null) store.saveAll();
     }
 
-    public void reload() {
+    /**
+     * Reloads config.yml. Returns true if {@code form.mode} changed: every effect was removed and every online
+     * player re-synced for the new mode.
+     */
+    public boolean reload() {
         reloadConfig();
+        boolean modeChanged = forms.onConfigReload();
+        vendors.refresh(); // the vendor may have been switched on or off, or the mode changed
+        return modeChanged;
     }
 
     public Msg msg() { return msg; }
@@ -126,4 +149,7 @@ public final class FallenPlugin extends JavaPlugin {
     public FormManager forms() { return forms; }
     public UpgradeMenu menu() { return menu; }
     public ChoiceUi choiceUi() { return choiceUi; }
+    public SigilItem sigils() { return sigils; }
+    public VendorManager vendors() { return vendors; }
+    public VendorShopGui vendorShop() { return vendorShop; }
 }
