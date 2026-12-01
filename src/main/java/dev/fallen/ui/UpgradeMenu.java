@@ -11,6 +11,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -56,8 +57,9 @@ public final class UpgradeMenu implements Listener {
     public void open(Player p) {
         PlayerData d = plugin.store().get(p);
         Session s = plugin.forms().peek(p);
+        Form pref = d.preferred(); // may be "human" in permanent mode, which has no tab
         Form tab = s != null && s.effectsApplied && s.form.isMonster() ? s.form
-                : (d.preferred() != null ? d.preferred() : Form.WEREWOLF);
+                : (pref != null && pref.isMonster() ? pref : Form.WEREWOLF);
         Holder h = new Holder();
         h.tab = tab;
         h.inv = plugin.getServer().createInventory(h, 54, Component.text("Fallen: Upgrades"));
@@ -114,9 +116,19 @@ public final class UpgradeMenu implements Listener {
                         line("Skill 3 is every form's ultimate and needs full Frenzy.", NamedTextColor.GRAY),
                         line("Shift + F opens this screen.", NamedTextColor.GRAY),
                         line("Tier 2 is a permanent A/B choice.", NamedTextColor.GRAY)), false));
-        inv.setItem(SLOT_ASK, item(Material.COMPARATOR, line("Ask every dusk: " + (d.alwaysAsk ? "ON" : "OFF"),
-                d.alwaysAsk ? NamedTextColor.GREEN : NamedTextColor.RED),
-                List.of(line("Click to toggle.", NamedTextColor.GRAY)), d.alwaysAsk));
+        if (plugin.forms().permanent()) {
+            // "Ask every dusk" means nothing without dusk: this slot changes form instead
+            Session cs = plugin.forms().peek(p);
+            Form cur = cs != null ? cs.form : Form.HUMAN;
+            inv.setItem(SLOT_ASK, item(Material.NETHER_STAR, line("Change form", NamedTextColor.GOLD),
+                    List.of(line("Current: " + cur.display(), cur.color()),
+                            line("Changing needs a Sigil from the Vendor.", NamedTextColor.GRAY),
+                            line("Click to choose.", NamedTextColor.GRAY)), false));
+        } else {
+            inv.setItem(SLOT_ASK, item(Material.COMPARATOR, line("Ask every dusk: " + (d.alwaysAsk ? "ON" : "OFF"),
+                    d.alwaysAsk ? NamedTextColor.GREEN : NamedTextColor.RED),
+                    List.of(line("Click to toggle.", NamedTextColor.GRAY)), d.alwaysAsk));
+        }
         inv.setItem(SLOT_OPTOUT, item(Material.BARRIER, line("Opt out of transforming: " + (d.optOut ? "ON" : "OFF"),
                 d.optOut ? NamedTextColor.RED : NamedTextColor.GREEN),
                 List.of(line("Click to toggle.", NamedTextColor.GRAY)), d.optOut));
@@ -208,6 +220,13 @@ public final class UpgradeMenu implements Listener {
             case SLOT_TAB_HOLLOW -> { h.tab = Form.HOLLOW; render(p, h); return; }
             case SLOT_TAB_GHOUL -> { h.tab = Form.GHOUL; render(p, h); return; }
             case SLOT_ASK -> {
+                if (plugin.forms().permanent()) {
+                    p.closeInventory();
+                    Bukkit.getScheduler().runTask(plugin, () -> { // after the inventory has closed
+                        if (p.isOnline()) plugin.choiceUi().show(p, false);
+                    });
+                    return;
+                }
                 d.alwaysAsk = !d.alwaysAsk;
                 plugin.store().save(p);
                 render(p, h);
