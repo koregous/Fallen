@@ -4,10 +4,15 @@ version: '${version}'
 api-version: '26.2'
 authors: [ koregous ]
 website: https://discord.gg/87Du5vVupM
-description: Fallen Night Forms - Lycan, Fiend, Frostling, Wraith, Draugr, Hollow and Ghoul night transformations.
+description: Fallen Forms - Lycan, Fiend, Frostling, Wraith, Draugr, Hollow and Ghoul transformations, permanent or at night, with Sigils and a Vendor.
 softdepend: [FallenCovenant, LibsDisguises]
 permissions:
   fallen.use:
     default: true
   fallen.admin:
+    default: op
+    children:
+      fallen.admin.vendor: true
+  fallen.admin.vendor:
+    description: Place, remove and inspect Vendors, and hand out Sigils (/forms vendor ...)
     default: op
