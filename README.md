@@ -41,6 +41,15 @@ clickable chat buttons automatically.
 - Admin (`fallen.admin`): `/forms admin essence give|set <player> <form> <n>`, `reset`, `respec`,
   `setform`, `unlock <player> <form>`, `night on|off` (moves the world clock; Adversary starts/ends the night), `dummy spawn|remove`, `reload`
 
+## Form modes, Sigils and the Vendor
+`form.mode` in `config.yml`:
+- `permanent` (default): you carry your form all the time, day or night, so it works under a pinned night. The first choice is free. Changing later costs a **Sigil** of the target form (right-click it, or `/forms choose <form>` with one in your inventory; `sigil.cooldown-seconds` apart). The **Sigil of Humanity** turns you human.
+- `night`: the original dusk-to-dawn behaviour. Sigils do nothing.
+
+`/forms admin reload` applies a mode change immediately. In permanent mode forms are bought at the **Vendor** (`/forms vendor` says where). Its shop sells form unlocks, Sigils (`vendor.price-by-tier`, by `unlock.tiers`) and the Sigil of Humanity (`vendor.price-humanity`), all for Essence, taken from the form you wear first, then your largest balance.
+
+Admin (`fallen.admin.vendor`): `/forms vendor set | remove | status | give <player> <form> [n]`. The fixed vendor is saved in `vendors.yml` and is never written to the chunk, so it cannot be orphaned. Wandering vendors are not built yet. See `NOTES-Permanent.md`.
+
 ## Unlocking forms
 
 Two forms are free (Lycan and Fiend by default). Every other form is bought once with Essence earned as any form you
