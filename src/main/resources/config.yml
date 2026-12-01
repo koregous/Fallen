@@ -4,7 +4,37 @@
 # [base, tier1, tier2, tier3]
 # ==========================================================================
 
+form:
+  # permanent: you carry the form you chose all the time. The first choice is free, changing it later costs a
+  #            Sigil bought from the Vendor with Essence. Dusk, dawn and the switch window are not used.
+  # night:     the original behaviour: choose a form at dusk, it ends at dawn.
+  # Changing this and running /forms admin reload takes effect at once for everyone online.
+  mode: permanent              # permanent | night
+
+sigil:
+  cooldown-seconds: 30         # after using a Sigil, how long before the next one works
+  material: ECHO_SHARD         # what Sigils look like. Existing Sigils keep working if you change it
+
+vendor:
+  enabled: true                # only used in permanent mode
+  mode: both                   # fixed | wandering | both  (wandering vendors are not built yet; only "fixed" does anything)
+  guard: warden                # warden | iron_golem
+  guard-ai: true               # false = guard stands still
+  price-by-tier: [10, 20, 35]  # sigil price, by unlock.tiers
+  price-humanity: 5
+  wandering:
+    spawn-interval-minutes: 20
+    interval-jitter-percent: 30
+    stay-minutes: 10
+    min-distance: 24
+    max-distance: 48
+    max-per-server: 2
+    announce-radius: 64
+    walk: true
+    directions: [north, north-east, east, south-east, south, south-west, west, north-west]
+
 night:
+  # Night mode only (form.mode: night). In permanent mode only enabled-worlds and reference-world still matter.
   reference-world: world        # the world whose night drives the dusk choice
   # Night source: with FallenCovenant installed, night is whatever Adversary says (Covenant.isNight).
   # Without it, Fallen falls back to plain world time (tick 12000 to 24000).
@@ -703,3 +733,49 @@ messages:
   dialog-ghoul: "Ghoul: a slow, rotting killer. Stack venom, let fights run long, leave poison fields behind. Your blood is tainted: you cannot drink potions or milk, or eat anything but rotten food."
   dialog-fiend: "Fiend: ranged curses and area control. Infernal Orb shoots fire on right click. Low maximum health."
   dialog-controls: "Controls: Shift+Space toggles skill mode. Then keys 1-3 cast your skills, key 4 is your signature weapon, key 5 shows Frenzy. Shift+F opens upgrades."
+
+  # ---- permanent mode (form.mode: permanent) ----
+  dialog-first-perm: "Welcome to the frontier. Choose the form you will carry. Changing it later needs a Sigil from the Vendor."
+  perm-became: "<gray>You are now a <form>.</gray>"
+  perm-already: "<gray>You are already a <form>.</gray>"
+  perm-need-sigil: "<red>Changing form needs a <form> Sigil. Find the Vendor.</red>"
+  perm-locked: "<red>You have not unlocked <form>. The Vendor sells it for <cost> Essence.</red>"
+  unlock-at-vendor: "<gray>Forms are unlocked at the Vendor now. <white>/forms vendor</white> shows where.</gray>"
+  bossbar-permanent: "<form> <dark_gray>•</dark_gray> <gold>Essence: <essence></gold>"
+  mode-changed: "<gray>Form mode is now <white><mode></white>.</gray>"
+
+  # ---- sigils ----
+  sigil-name: "<form> Sigil"
+  sigil-name-human: "Sigil of Humanity"
+  sigil-lore:
+    - "<gray>Right-click to become a <form>.</gray>"
+    - "<dark_gray>Consumed on use.</dark_gray>"
+  sigil-used: "<gray>The sigil crumbles. You become a <form>.</gray>"
+  sigil-cooldown: "<red>The sigil is still cold. Wait <seconds>s.</red>"
+  sigil-disabled: "<gray>Sigils do nothing while forms follow the night.</gray>"
+
+  # ---- vendor shop ----
+  vendor-title: "The Vendor"
+  vendor-greeting: "<gray>\"Essence spends the same everywhere, friend.\"</gray>"
+  vendor-unlock: "<gold>Unlock <form></gold> <gray>(<cost> Essence)</gray>"
+  vendor-sigil: "<gold><form> Sigil</gold> <gray>(<cost> Essence)</gray>"
+  vendor-humanity: "<white>Sigil of Humanity</white> <gray>(<cost> Essence)</gray>"
+  vendor-owned: "<green>Owned</green>"
+  vendor-bought: "<green>Bought <item> for <cost> Essence.</green>"
+  vendor-short: "<red>That costs <cost> Essence. You have <have>.</red>"
+  vendor-need-unlock: "<red>Unlock <form> first.</red>"
+
+  # ---- vendor visits ----
+  vendor-arrive-bar: "<gold>A wandering vendor has set up camp <yellow><dist> blocks <dir></yellow></gold>"
+  vendor-arrive-chat: "<gold>[Vendor]</gold> <gray>A vendor is trading near <white><x>, <y>, <z></white> (<dist> blocks <dir>). Gone in about <minutes> min.</gray>"
+  vendor-leave: "<gray>The vendor packs up and leaves.</gray>"
+  vendor-where-none: "<gray>No vendor is trading right now. They turn up every so often near travellers.</gray>"
+  vendor-where-fixed: "<gray>The fixed vendor stands at <white><x>, <y>, <z></white>.</gray>"
+  vendor-where-active: "<gray>A vendor is near <white><x>, <y>, <z></white>, <minutes> min left.</gray>"
+
+  # ---- admin ----
+  vendor-set: "<green>Fixed vendor placed here.</green>"
+  vendor-removed: "<gray>Fixed vendor removed.</gray>"
+  vendor-spawned: "<green>Vendor sent to <player>.</green>"
+  vendor-skip: "<red>No vendor spawned: <reason>.</red>"
+  vendor-given: "<green>Gave <n> <form> Sigil to <player>.</green>"

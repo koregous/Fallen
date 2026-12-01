@@ -35,8 +35,11 @@ public final class DialogChoiceUi implements ChoiceUi.View {
         MiniMessage mm = MiniMessage.miniMessage();
         var cfg = plugin.getConfig();
 
+        boolean perm = plugin.forms().permanent();
         List<DialogBody> body = new ArrayList<>();
-        body.add(DialogBody.plainMessage(Component.text(cfg.getString(first ? "messages.dialog-first" : "messages.dialog-ask", ""))));
+        String intro = perm ? cfg.getString("messages.dialog-first-perm") // one-argument lookup: built-in fallback
+                : cfg.getString(first ? "messages.dialog-first" : "messages.dialog-ask", "");
+        body.add(DialogBody.plainMessage(Component.text(intro == null ? "" : intro)));
         PlayerData data = plugin.store().get(p);
         for (Form f : Form.monsters()) {
             Component line = Component.text(cfg.getString("messages.dialog-" + f.id(), ""), f.color());
@@ -48,14 +51,14 @@ public final class DialogChoiceUi implements ChoiceUi.View {
         if (first) body.add(DialogBody.plainMessage(Component.text(cfg.getString("messages.dialog-controls", ""), NamedTextColor.GRAY)));
 
         List<ActionButton> buttons = new ArrayList<>();
-        buttons.add(button(p, Form.WEREWOLF, "Become a Lycan", NamedTextColor.RED));
-        buttons.add(button(p, Form.FIEND, "Become a Fiend", NamedTextColor.DARK_PURPLE));
-        buttons.add(button(p, Form.FROSTLING, "Become a Frostling", NamedTextColor.AQUA));
-        buttons.add(button(p, Form.WRAITH, "Become a Wraith", NamedTextColor.GRAY));
-        buttons.add(button(p, Form.DRAUGR, "Become a Draugr", NamedTextColor.DARK_AQUA));
-        buttons.add(button(p, Form.HOLLOW, "Become a Hollow", NamedTextColor.YELLOW));
-        buttons.add(button(p, Form.GHOUL, "Become a Ghoul", NamedTextColor.GREEN));
-        buttons.add(button(p, Form.HUMAN, "Stay human tonight", NamedTextColor.GRAY));
+        addButton(buttons, p, first, perm, Form.WEREWOLF, "Become a Lycan", NamedTextColor.RED);
+        addButton(buttons, p, first, perm, Form.FIEND, "Become a Fiend", NamedTextColor.DARK_PURPLE);
+        addButton(buttons, p, first, perm, Form.FROSTLING, "Become a Frostling", NamedTextColor.AQUA);
+        addButton(buttons, p, first, perm, Form.WRAITH, "Become a Wraith", NamedTextColor.GRAY);
+        addButton(buttons, p, first, perm, Form.DRAUGR, "Become a Draugr", NamedTextColor.DARK_AQUA);
+        addButton(buttons, p, first, perm, Form.HOLLOW, "Become a Hollow", NamedTextColor.YELLOW);
+        addButton(buttons, p, first, perm, Form.GHOUL, "Become a Ghoul", NamedTextColor.GREEN);
+        addButton(buttons, p, first, perm, Form.HUMAN, "Stay human tonight", NamedTextColor.GRAY);
 
         Component title = mm.deserialize(cfg.getString("messages.welcome-title", "Night falls"));
         Dialog dialog = Dialog.create(b -> b.empty()
@@ -68,12 +71,33 @@ public final class DialogChoiceUi implements ChoiceUi.View {
         p.showDialog(dialog);
     }
 
+    /**
+     * Night mode lists every form (locked ones as "Unlock" buttons). Permanent mode lists only forms the player
+     * owns, and "Become human" only when this is not the free first choice.
+     */
+    private void addButton(List<ActionButton> buttons, Player p, boolean first, boolean perm,
+                           Form f, String label, NamedTextColor color) {
+        if (perm) {
+            if (f == Form.HUMAN ? first : !plugin.unlocks().owns(plugin.store().get(p), f)) return;
+            if (f == Form.HUMAN) label = "Become human";
+        }
+        buttons.add(button(p, f, label, color));
+    }
+
     private ActionButton button(Player p, Form f, String label, NamedTextColor color) {
-        boolean locked = f.isMonster() && !plugin.unlocks().owns(plugin.store().get(p), f);
+        boolean perm = plugin.forms().permanent();
+        boolean locked = !perm && f.isMonster() && !plugin.unlocks().owns(plugin.store().get(p), f);
         Component text = Component.text(
                 locked ? "Unlock " + f.display() + " (" + plugin.unlocks().cost(f) + " Essence)" : label, color);
-        Component tip = Component.text(locked ? "Paid with Essence earned as a form you already have"
-                : f.isMonster() ? "Transform until dawn" : "Skip tonight");
+        Component tip;
+        if (perm) {
+            tip = Component.text(plugin.forms().firstChoicePending(plugin.store().get(p))
+                    ? "Your first choice is free"
+                    : "Costs one " + f.display() + " Sigil (you hold " + plugin.sigils().count(p, f) + ")");
+        } else {
+            tip = Component.text(locked ? "Paid with Essence earned as a form you already have"
+                    : f.isMonster() ? "Transform until dawn" : "Skip tonight");
+        }
         return ActionButton.create(
                 text,
                 tip,

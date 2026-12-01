@@ -49,8 +49,10 @@ public final class UnlockService {
         return false;
     }
 
-    private static boolean usedBefore(PlayerData d, Form f) {
-        if (f.id().equals(d.form) || f.id().equals(d.nightForm) || d.essence(f) > 0) return true;
+    private boolean usedBefore(PlayerData d, Form f) {
+        // nightForm is only a night-mode record. In permanent mode it can be a stale leftover, so it proves nothing.
+        boolean nightFormCounts = !plugin.forms().permanent();
+        if (f.id().equals(d.form) || (nightFormCounts && f.id().equals(d.nightForm)) || d.essence(f) > 0) return true;
         for (Skill s : Skill.forForm(f)) if (d.tier(s) > 0) return true;
         return false;
     }
@@ -73,6 +75,28 @@ public final class UnlockService {
         List<Form> out = new ArrayList<>();
         for (Form f : Form.monsters()) if (owns(d, f)) out.add(f);
         return out;
+    }
+
+    /** Essence the player can spend: the sum over every form they own. */
+    public int spendable(PlayerData d) {
+        int sum = 0;
+        for (Form o : Form.monsters()) if (owns(d, o)) sum += Math.max(0, d.essence(o));
+        return sum;
+    }
+
+    /**
+     * Takes {@code cost} Essence from the forms the player owns, the form they currently wear first and then the
+     * largest balance first. Returns what was taken per form id, or null (and takes nothing) if they cannot afford it.
+     */
+    public Map<String, Integer> charge(PlayerData d, int cost) {
+        Map<String, Integer> balances = new LinkedHashMap<>();
+        for (Form o : Form.monsters()) {
+            if (owns(d, o) && d.essence(o) > 0) balances.put(o.id(), d.essence(o));
+        }
+        Map<String, Integer> plan = UnlockRules.plan(cost, d.form, balances);
+        if (plan == null) return null;
+        for (Map.Entry<String, Integer> e : plan.entrySet()) d.addEssence(Form.byId(e.getKey()), -e.getValue());
+        return plan;
     }
 
     public Outcome unlock(Player p, Form f) {

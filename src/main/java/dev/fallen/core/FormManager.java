@@ -13,6 +13,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlot;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,12 +21,37 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Owns the night cycle: dusk, form choice, switch window, dawn. */
+/**
+ * Owns the player's form. Two modes ({@code form.mode}):
+ * <ul>
+ *   <li>{@code night}: the night cycle. Dusk, form choice, switch window, dawn.</li>
+ *   <li>{@code permanent}: the chosen form is carried at all times. The first choice is free; changing it later
+ *       costs a Sigil. Nothing here depends on night or day.</li>
+ * </ul>
+ */
 public final class FormManager {
     private final FallenPlugin plugin;
     private final Map<UUID, Session> sessions = new HashMap<>();
+    private boolean permanentMode;
 
-    public FormManager(FallenPlugin plugin) { this.plugin = plugin; }
+    public FormManager(FallenPlugin plugin) {
+        this.plugin = plugin;
+        this.permanentMode = readMode();
+    }
+
+    /** Reads {@code form.mode}. A missing key means permanent (the shipped default); an unknown value falls back to night. */
+    private boolean readMode() {
+        String v = plugin.getConfig().getString("form.mode", "permanent");
+        if (v == null || v.isBlank() || v.equalsIgnoreCase("permanent")) return true;
+        if (v.equalsIgnoreCase("night")) return false;
+        plugin.getLogger().warning("form.mode must be 'permanent' or 'night', got '" + v + "'. Using night.");
+        return false;
+    }
+
+    /** True while forms are permanent (no dusk, no dawn, no switch window). */
+    public boolean permanent() { return permanentMode; }
+
+    public String modeName() { return permanentMode ? "permanent" : "night"; }
 
     public Session session(Player p) { return sessions.computeIfAbsent(p.getUniqueId(), id -> new Session()); }
     public Session peek(Player p) { return sessions.get(p.getUniqueId()); }
@@ -43,10 +69,17 @@ public final class FormManager {
     // ------------------------------------------------------------------ lifecycle
 
     public void onJoin(Player p) {
-        plugin.store().get(p);
+        PlayerData d = plugin.store().get(p);
         plugin.unlocks().grandfather(p);
-        session(p);
+        Session s = session(p);
         plugin.passives().remove(p);
+        if (permanentMode) {
+            enterPermanent(p, s, d); // the stored form is applied straight away
+            // The first-choice dialog waits a few ticks so the client has finished joining.
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (p.isOnline()) promptFirstChoice(p);
+            }, 10L);
+        }
     }
 
     public void onQuit(Player p) {
@@ -69,6 +102,7 @@ public final class FormManager {
     }
 
     public void onDawn() {
+        if (permanentMode) return; // forms do not end at dawn
         for (Player p : Bukkit.getOnlinePlayers()) {
             Session s = session(p);
             PlayerData d = plugin.store().get(p);
@@ -91,7 +125,17 @@ public final class FormManager {
             Session s = session(p);
             PlayerData d = plugin.store().get(p);
             boolean enabled = clock.worldEnabled(p.getWorld());
-            if (night) {
+            if (permanentMode) {
+                // No night branches. Only players in enabled worlds are maintained; someone who walked into a
+                // disabled world still gets sync() so their effects come off (and go back on when they return).
+                if (!s.resumed) enterPermanent(p, s, d);
+                if (enabled) {
+                    promptFirstChoice(p);
+                    maintain(p, s, d);
+                } else if (s.effectsApplied) {
+                    sync(p, s, d);
+                }
+            } else if (night) {
                 if (d.nightId != nid) {
                     if (enabled) beginNight(p, s, d, nid);
                 } else if (!s.resumed) {
@@ -123,7 +167,8 @@ public final class FormManager {
         s.form = Form.HUMAN;
 
         Form pref = d.preferred();
-        if (pref != null && !plugin.unlocks().owns(d, pref)) pref = null;
+        // "human" can be stored in permanent mode (Sigil of Humanity); it is not a night form
+        if (pref != null && (!pref.isMonster() || !plugin.unlocks().owns(d, pref))) pref = null;
 
         if (d.optOut) {
             startWindow(d);
@@ -172,7 +217,7 @@ public final class FormManager {
 
     private void maintain(Player p, Session s, PlayerData d) {
         sync(p, s, d);
-        if (d.windowEndMs > 0 && !s.lockNotified && !windowOpen(d) && !d.nightPending) {
+        if (!permanentMode && d.windowEndMs > 0 && !s.lockNotified && !windowOpen(d) && !d.nightPending) {
             s.lockNotified = true;
             p.sendMessage(plugin.msg().prefixed("window-notice"));
         }
@@ -214,6 +259,10 @@ public final class FormManager {
 
     /** Player-driven form choice (dialog, chat button or command). */
     public void choose(Player p, Form f) {
+        if (permanentMode) {
+            choosePermanent(p, f, null);
+            return;
+        }
         Session s = session(p);
         PlayerData d = plugin.store().get(p);
         Msg m = plugin.msg();
@@ -259,6 +308,10 @@ public final class FormManager {
     /** Player-driven unlock of a form with Essence (dialog button, chat button or /forms unlock). */
     public void unlock(Player p, Form f) {
         Msg m = plugin.msg();
+        if (permanentMode) { // forms are bought at the Vendor now
+            m.send(p, "unlock-at-vendor");
+            return;
+        }
         var o = plugin.unlocks().unlock(p, f);
         switch (o.result()) {
             case OK -> {
@@ -283,6 +336,14 @@ public final class FormManager {
         Session s = session(p);
         PlayerData d = plugin.store().get(p);
         plugin.unlocks().grant(d, f);
+        if (permanentMode) {
+            d.introSeen = true;
+            d.form = f.id(); // "human" is a valid permanent form
+            s.choiceShown = false;
+            applyPermanent(p, s, d, f);
+            plugin.store().save(p);
+            return;
+        }
         if (f.isMonster()) d.form = f.id();
         if (d.nightActive && plugin.clock().isNight()) {
             d.nightPending = false;
@@ -308,10 +369,149 @@ public final class FormManager {
         if (s != null && s.skillMode) java.util.Arrays.fill(s.paneSig, null); // tiers changed: rebuild panes and weapon
     }
 
+    // ------------------------------------------------------------------ permanent mode
+
+    /** Whether this player still owes the free first choice (never held a permanent form). */
+    public boolean firstChoicePending(PlayerData d) {
+        return !d.introSeen || d.form == null;
+    }
+
+    /** Puts the player into their stored form. Anything left over from night mode is cleared. */
+    private void enterPermanent(Player p, Session s, PlayerData d) {
+        d.nightActive = false;
+        d.nightPending = false;
+        s.resumed = true;
+        s.choiceShown = false;
+        s.lockNotified = false;
+        Form f = d.preferred(); // "human" is a valid stored form here (Sigil of Humanity)
+        if (f == null || (f.isMonster() && !plugin.unlocks().owns(d, f))) f = Form.HUMAN;
+        applyPermanent(p, s, d, f);
+    }
+
+    /** Shows the free first-choice dialog once per join, in enabled worlds, to players who have no form yet. */
+    private void promptFirstChoice(Player p) {
+        if (!permanentMode) return;
+        Session s = session(p);
+        PlayerData d = plugin.store().get(p);
+        if (!firstChoicePending(d) || d.optOut || s.choiceShown || p.isDead()) return;
+        if (!plugin.clock().worldEnabled(p.getWorld())) return;
+        s.choiceShown = true;
+        plugin.choiceUi().show(p, true);
+    }
+
+    /** Makes {@code f} the form this session is in and re-syncs the effects. Fires FormChangeEvent on a change. */
+    private void applyPermanent(Player p, Session s, PlayerData d, Form f) {
+        Form from = s.form;
+        if (from != f && s.effectsApplied) removeEffects(p, s);
+        s.form = f;
+        sync(p, s, d);
+        if (from != f) Bukkit.getPluginManager().callEvent(new FormChangeEvent(p, from, f));
+    }
+
+    /** Sigil right-click: like {@link #choose} but the sigil in {@code hand} is the one that gets spent. */
+    public void useSigil(Player p, Form f, EquipmentSlot hand) {
+        choosePermanent(p, f, hand);
+    }
+
+    /**
+     * Permanent-mode form change. The first choice is free (and only for monster forms). After that it costs one
+     * Sigil of the target form: taken from {@code hand} when given, otherwise from anywhere in the inventory.
+     */
+    private void choosePermanent(Player p, Form f, EquipmentSlot hand) {
+        Session s = session(p);
+        PlayerData d = plugin.store().get(p);
+        Msg m = plugin.msg();
+
+        if (f.isMonster() && !plugin.unlocks().owns(d, f)) {
+            m.send(p, "perm-locked", Msg.form(f), Msg.n("cost", plugin.unlocks().cost(f)));
+            return;
+        }
+        if (f == s.form) {
+            m.send(p, "perm-already", Msg.form(f));
+            return;
+        }
+
+        if (hand == null && f.isMonster() && firstChoicePending(d)) {
+            d.introSeen = true;
+            d.form = f.id();
+            s.choiceShown = false;
+            applyPermanent(p, s, d, f);
+            m.send(p, "perm-became", Msg.form(f));
+            plugin.store().save(p);
+            p.saveData();
+            return;
+        }
+
+        if (!plugin.sigils().has(p, f, hand)) {
+            m.send(p, "perm-need-sigil", Msg.form(f));
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now < s.sigilReadyAt) {
+            m.send(p, "sigil-cooldown", Msg.n("seconds", (int) Math.ceil((s.sigilReadyAt - now) / 1000.0)));
+            return;
+        }
+        if (!plugin.sigils().consume(p, f, hand)) { // raced with another click: nothing was spent
+            m.send(p, "perm-need-sigil", Msg.form(f));
+            return;
+        }
+        s.sigilReadyAt = now + Math.max(0L, plugin.getConfig().getLong("sigil.cooldown-seconds", 30)) * 1000L;
+        d.introSeen = true;
+        d.form = f.id();
+        s.choiceShown = false;
+        applyPermanent(p, s, d, f);
+        m.send(p, "sigil-used", Msg.form(f));
+        plugin.store().save(p);
+        p.saveData(); // the spent sigil and the new form must reach disk together
+    }
+
+    /** Re-reads the stored form (admin reset or data edits) and re-asks the first-choice question if needed. */
+    public void reloadStoredForm(Player p) {
+        if (!permanentMode) return;
+        enterPermanent(p, session(p), plugin.store().get(p));
+        promptFirstChoice(p);
+    }
+
+    /**
+     * Called after the config was reloaded. If {@code form.mode} changed, every effect is removed and every player is
+     * re-synced for the new mode. Returns true when the mode changed.
+     */
+    public boolean onConfigReload() {
+        boolean now = readMode();
+        if (now == permanentMode) return false;
+        permanentMode = now;
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            Session s = session(p);
+            PlayerData d = plugin.store().get(p);
+            if (s.effectsApplied) removeEffects(p, s); // everything off first
+            // night-mode state is meaningless in permanent mode, and a stale night id must not resume an old night
+            d.nightActive = false;
+            d.nightPending = false;
+            d.nightForm = Form.HUMAN.id();
+            d.nightId = Long.MIN_VALUE;
+            d.windowClosed = false;
+            d.windowEndMs = 0;
+            s.form = Form.HUMAN;
+            s.resumed = false;
+            s.choiceShown = false;
+            s.lockNotified = false;
+            if (permanentMode) {
+                enterPermanent(p, s, d);
+                promptFirstChoice(p);
+            } else {
+                sync(p, s, d); // human in night mode: a no-op. The next tick begins the night if it is night
+            }
+            plugin.store().save(p);
+        }
+        return true;
+    }
+
     // ------------------------------------------------------------------ effects
 
     public void sync(Player p, Session s, PlayerData d) {
-        boolean desired = s.form.isMonster() && plugin.clock().isNight()
+        // Permanent mode has no night check. Opting out of transforming still turns the form off.
+        boolean timeOk = permanentMode ? !d.optOut : plugin.clock().isNight();
+        boolean desired = s.form.isMonster() && timeOk
                 && plugin.clock().worldEnabled(p.getWorld()) && !p.isDead();
         if (desired && !s.effectsApplied) applyEffects(p, s, d);
         else if (!desired && s.effectsApplied) removeEffects(p, s);
@@ -355,13 +555,19 @@ public final class FormManager {
 
     private void updateBar(Player p, Session s, PlayerData d) {
         if (s.bar == null) return;
-        NightClock clock = plugin.clock();
-        long ticks = clock.remainingTicks();
-        int secs = (int) (ticks / 20);
-        String time = String.format("%d:%02d", secs / 60, secs % 60);
-        float prog = (float) Math.max(0.0, Math.min(1.0, ticks / (double) Math.max(1, clock.nightLength())));
-        s.bar.name(plugin.msg().raw("bossbar", Msg.form(s.form), Msg.n("essence", d.nightEssence), Msg.t("time", time)));
-        s.bar.progress(prog);
+        if (permanentMode) {
+            // No countdown: the form and the Essence balance of that form. The bar stays full.
+            s.bar.name(plugin.msg().raw("bossbar-permanent", Msg.form(s.form), Msg.n("essence", d.essence(s.form))));
+            s.bar.progress(1f);
+        } else {
+            NightClock clock = plugin.clock();
+            long ticks = clock.remainingTicks();
+            int secs = (int) (ticks / 20);
+            String time = String.format("%d:%02d", secs / 60, secs % 60);
+            float prog = (float) Math.max(0.0, Math.min(1.0, ticks / (double) Math.max(1, clock.nightLength())));
+            s.bar.name(plugin.msg().raw("bossbar", Msg.form(s.form), Msg.n("essence", d.nightEssence), Msg.t("time", time)));
+            s.bar.progress(prog);
+        }
         s.bar.color(s.form == Form.WEREWOLF ? BossBar.Color.RED : s.form == Form.FROSTLING ? BossBar.Color.BLUE
                 : s.form == Form.WRAITH ? BossBar.Color.WHITE
                 : s.form == Form.DRAUGR ? BossBar.Color.GREEN

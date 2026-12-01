@@ -36,7 +36,8 @@ public final class ChoiceUi {
         if (dialog != null) {
             try {
                 dialog.show(p, first);
-                p.sendMessage(plugin.msg().prefixed("pending"));
+                // "pending" talks about dusk; permanent mode has no dusk, so only the fallback buttons follow
+                if (!plugin.forms().permanent()) p.sendMessage(plugin.msg().prefixed("pending"));
                 p.sendMessage(chatButtons(p));
                 return;
             } catch (Throwable t) {
@@ -50,7 +51,11 @@ public final class ChoiceUi {
     private void chat(Player p, boolean first) {
         MiniMessage mm = MiniMessage.miniMessage();
         p.sendMessage(mm.deserialize(plugin.getConfig().getString("messages.welcome-title", "")));
-        p.sendMessage(mm.deserialize(plugin.getConfig().getString(first ? "messages.dialog-first" : "messages.dialog-ask", "")));
+        if (plugin.forms().permanent()) {
+            p.sendMessage(plugin.msg().raw("dialog-first-perm")); // one-argument lookup: falls back to the built-in text
+        } else {
+            p.sendMessage(mm.deserialize(plugin.getConfig().getString(first ? "messages.dialog-first" : "messages.dialog-ask", "")));
+        }
         PlayerData d = plugin.store().get(p);
         for (Form f : Form.monsters()) {
             Component line = mm.deserialize(plugin.getConfig().getString("messages.dialog-" + f.id(), "")).color(f.color());
@@ -63,11 +68,21 @@ public final class ChoiceUi {
         p.sendMessage(chatButtons(p));
     }
 
-    /** One button per form: switch if the player has it, otherwise unlock (with the price). */
+    /**
+     * One button per form: switch if the player has it, otherwise unlock (with the price). In permanent mode only
+     * the forms the player owns are offered (unlocking happens at the Vendor) and there is no "stay human" button.
+     */
     public Component chatButtons(Player p) {
         var fm = plugin.forms();
         PlayerData d = plugin.store().get(p);
         Component out = Component.empty();
+        if (fm.permanent()) {
+            for (Form f : Form.monsters()) {
+                if (!plugin.unlocks().owns(d, f)) continue;
+                out = out.append(fm.button("btn-switch", "/forms choose " + f.id(), Msg.form(f))).append(Component.text("  "));
+            }
+            return out;
+        }
         for (Form f : Form.monsters()) {
             out = out.append(plugin.unlocks().owns(d, f)
                     ? fm.button("btn-switch", "/forms choose " + f.id(), Msg.form(f))

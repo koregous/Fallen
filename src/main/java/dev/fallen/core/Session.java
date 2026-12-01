@@ -19,6 +19,8 @@ public final class Session {
     public BossBar bar;
     /** Tracks if we've already shown the choice UI this night to prevent spam. */
     public boolean choiceShown;
+    /** Permanent mode: earliest time (epoch ms) the next Sigil may be used. Runtime only. */
+    public long sigilReadyAt;
 
     // skill mode (Shift + Space): hotbar slots 1-3 = skill panes, 4 = signature weapon, 5 = Frenzy pane
     public boolean skillMode;

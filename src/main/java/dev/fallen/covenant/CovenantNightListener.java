@@ -16,11 +16,14 @@ public final class CovenantNightListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onNightStart(NightStartEvent event) {
+        // Permanent mode never reacts to dusk, but the stored night id still has to advance: if the server is
+        // switched back to night mode, a stale id would resume an old night with an old form.
         plugin.clock().onCovenantNightStart(event.getWorld());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onNightEnd(NightEndEvent event) {
+        if (plugin.forms().permanent()) return; // forms do not end at dawn (Adversary's fake dawns included)
         plugin.clock().onCovenantNightEnd(event.getWorld());
     }
 }
