@@ -280,7 +280,15 @@ skills:
     weapon-bleed-seconds: [3, 4, 4, 5]        # full-charge hits only; a new hit refreshes the bleed
     weapon-bleed-damage: 0.25                 # damage per bleed pulse. Ignores armor
     weapon-bleed-interval-seconds: 1.0        # seconds between pulses (set 1.5 for slower pulses)
-    bleed-heal: 2                             # HP the Lycan heals per full-charge hit on a target that is ALREADY bleeding (any bleed source). 0 = off
+    # Ferocity: a full-charge hit on a target that is ALREADY bleeding heals the Lycan. The lower your health, the more.
+    bleed-heal-min: 1.0                       # HP healed at full health
+    bleed-heal-max: 3.0                       # HP healed once health is at or below bleed-heal-low-health
+    bleed-heal-low-health: 0.25               # health fraction where the heal reaches its max
+    bleed-heal-cap: 4.0                       # hard cap per hit (0 = no cap)
+    # Gorge: healing past full health becomes absorption (yellow hearts), up to this many HP
+    gorge-cap: 6.0                            # 6 HP = 3 hearts
+    gorge-fade-seconds: 5.0                   # out-of-combat time before Gorge starts to fade
+    gorge-fade-rate: 2.0                      # HP per second lost while fading
     # price: Slowness while on fire
     fire-slow-amplifier: 0                    # 0 = Slowness I
     fire-slow-ticks: 30                       # short, refreshed every second while burning
@@ -615,6 +623,8 @@ skills:
     knockback-resistance: 1.0
     lifesteal: 0.20                       # share of final melee damage healed
     lifesteal-branch-a: 0.35              # tier 2A (and tier 3 on branch A)
+    ferocity-floor: 0.5                   # Blood Moon's bleed-heal scales as if you were at least this wounded (0..1)
+    blood-moon-gorge-cap: 10.0            # Gorge cap during Blood Moon (HP); it does not fade until the phase ends
     claw-multiplier: 1.5
     frenzy-gain-multiplier: 2
     pounce-cooldown-multiplier: 0.5
