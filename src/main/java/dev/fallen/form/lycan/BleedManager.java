@@ -63,6 +63,27 @@ public final class BleedManager {
         return b != null && b.ticksLeft > 0;
     }
 
+    /**
+     * Rend: ends this wolf's bleed on the target and returns the damage it still had left to deal (0 when the target
+     * is not bleeding, or the bleed belongs to someone else, e.g. a Wraith's Eclipse).
+     */
+    public double consume(Player source, LivingEntity target) {
+        Bleed b = active.get(target.getUniqueId());
+        if (b == null || b.ticksLeft <= 0 || !b.source.getUniqueId().equals(source.getUniqueId())) return 0;
+        // pulses still to come: the game ticks left that land on a multiple of the interval
+        int pulses = (b.age + b.ticksLeft) / b.interval - b.age / b.interval;
+        active.remove(target.getUniqueId());
+        return Math.max(0, pulses) * b.perPulse;
+    }
+
+    /** Damage that skips armor and the hurt flash, like a bleed pulse. A lethal amount goes through a real damage call so the kill counts. */
+    public void burst(Player source, LivingEntity target, double dmg) {
+        if (dmg <= 0 || !target.isValid() || target.isDead()) return;
+        double hp = target.getHealth();
+        if (hp - dmg <= 0) plugin.skills().dealQuiet(source, target, hp + 1000);
+        else target.setHealth(hp - dmg);
+    }
+
     private void tick() {
         Iterator<Bleed> it = active.values().iterator();
         while (it.hasNext()) {

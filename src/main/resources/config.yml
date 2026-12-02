@@ -624,6 +624,13 @@ skills:
     lifesteal: 0.20                       # share of final melee damage healed
     lifesteal-branch-a: 0.35              # tier 2A (and tier 3 on branch A)
     ferocity-floor: 0.5                   # Blood Moon's bleed-heal scales as if you were at least this wounded (0..1)
+    rend-every: 3                         # every Nth full-charge Blood Moon hit is a Rend (needs your own bleed on the target)
+    rend-bleed-multiplier: 2.0            # Rend deals the bleed's remaining damage times this...
+    rend-flat-damage: 2.0                 # ...plus this
+    rend-max-damage: 8.0                  # hard cap on a Rend's extra damage (Pounce / Frenzy bleeds hit harder than claws)
+    arc-damage-fraction: 0.5              # the arc deals this share of the hit to one more enemy behind the target
+    arc-range: 3.5                        # blocks from the target
+    arc-min-dot: 0.35                     # how far behind the target counts (1 = dead ahead of the swing, -1 = anywhere)
     blood-moon-gorge-cap: 10.0            # Gorge cap during Blood Moon (HP); it does not fade until the phase ends
     claw-multiplier: 1.5
     frenzy-gain-multiplier: 2

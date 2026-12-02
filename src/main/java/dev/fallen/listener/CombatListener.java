@@ -6,6 +6,8 @@ import dev.fallen.core.Session;
 import dev.fallen.model.Form;
 import dev.fallen.model.PlayerData;
 import dev.fallen.model.Skill;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Entity;
@@ -27,6 +29,7 @@ import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.event.player.PlayerAnimationType;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.Vector;
 
 public final class CombatListener implements Listener {
     private final FallenPlugin plugin;
@@ -68,6 +71,26 @@ public final class CombatListener implements Listener {
         // Lycan: remember whether the target was already bleeding BEFORE this hit adds its own bleed (see onBleedHeal)
         s.bleedHeal = s.form == Form.WEREWOLF && validTarget && charge >= fullCharge
                 && plugin.skills().isBleeding(e.getEntity());
+
+        // Blood Moon: every full-charge hit sends an arc; every Nth one Rends (cashes in the target's bleed).
+        // The bleed is consumed here, BEFORE this hit's own claws bleed refreshes below, so the loop keeps going.
+        s.bmStrike = false;
+        s.rendDamage = 0;
+        if (s.form == Form.WEREWOLF && validTarget && charge >= fullCharge
+                && plugin.skills().bloodMoon().active(s) && e.getEntity() instanceof LivingEntity struck) {
+            s.bmStrike = true;
+            s.rendCount++;
+            if (s.rendCount >= (int) plugin.tuning().flat(Skill.BLOOD_MOON, "rend-every", 3)) {
+                double left = plugin.skills().bleed().consume(p, struck);
+                if (left > 0) { // a Rend needs the wolf's own bleed on the target; otherwise it waits for the next hit
+                    var t = plugin.tuning();
+                    s.rendCount = 0;
+                    s.rendDamage = Math.min(t.flat(Skill.BLOOD_MOON, "rend-max-damage", 8.0),
+                            left * t.flat(Skill.BLOOD_MOON, "rend-bleed-multiplier", 2.0)
+                                    + t.flat(Skill.BLOOD_MOON, "rend-flat-damage", 2.0));
+                }
+            }
+        }
 
         // Wraith: a full-charge hit from behind (or out of a cloak / Shadowstep) is a backstab
         boolean wraith = s.form == Form.WRAITH;
@@ -218,6 +241,80 @@ public final class CombatListener implements Listener {
         if (plugin.passives().healGorge(p, s, heal) > 0) {
             p.getWorld().spawnParticle(org.bukkit.Particle.HEART, p.getLocation().add(0, 1.8, 0), 1, 0.3, 0.1, 0.3, 0);
         }
+    }
+
+    /**
+     * Blood Moon strikes, after the hit is final: Rend deals the cashed-in bleed at once, and the arc hits one more
+     * enemy behind the target. Both go through dealQuiet / burst, which set isDealing(), so they never heal the
+     * wolf, build Frenzy or trigger another strike. Applied next tick so the hit has landed first.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBloodMoonStrike(EntityDamageByEntityEvent e) {
+        if (plugin.skills().isDealing()) return;
+        if (!(e.getDamager() instanceof Player p)) return;
+        if (e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
+        Session s = plugin.forms().peek(p);
+        if (s == null || !s.bmStrike) return;
+        double rend = s.rendDamage;
+        s.bmStrike = false;
+        s.rendDamage = 0;
+        if (!s.effectsApplied || s.form != Form.WEREWOLF || !(e.getEntity() instanceof LivingEntity target)) return;
+        final double hit = e.getFinalDamage();
+        final Location at = target.getLocation();
+        Bukkit.getScheduler().runTask(plugin, () -> bloodMoonStrike(p, target, at, hit, rend));
+    }
+
+    private void bloodMoonStrike(Player p, LivingEntity target, Location at, double hit, double rend) {
+        if (!p.isOnline()) return;
+        var t = plugin.tuning();
+        var w = at.getWorld();
+        var chest = at.clone().add(0, target.getHeight() * 0.6, 0);
+        var blood = new org.bukkit.Particle.DustOptions(org.bukkit.Color.fromRGB(170, 15, 15), 1.5f);
+
+        if (rend > 0 && target.isValid() && !target.isDead()) {
+            plugin.skills().bleed().burst(p, target, rend);
+            w.spawnParticle(org.bukkit.Particle.SWEEP_ATTACK, chest, 3, 0.4, 0.3, 0.4, 0);
+            w.spawnParticle(org.bukkit.Particle.DUST, chest, 36, 0.4, 0.5, 0.4, 0, blood);
+            w.spawnParticle(org.bukkit.Particle.CRIT, chest, 18, 0.3, 0.4, 0.3, 0.35);
+            w.playSound(chest, org.bukkit.Sound.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1.0f, 0.6f);
+            w.playSound(chest, org.bukkit.Sound.ENTITY_RAVAGER_ATTACK, 0.8f, 1.1f);
+            plugin.stagger().damageNumber(p, target, rend, net.kyori.adventure.text.format.NamedTextColor.DARK_RED, true);
+            plugin.stagger().floatText(p, at.clone().add(0, target.getHeight() + 0.9, 0),
+                    net.kyori.adventure.text.Component.text("REND", net.kyori.adventure.text.format.NamedTextColor.DARK_RED), 18);
+        }
+
+        LivingEntity extra = arcTarget(p, target, at);
+        if (extra != null && hit > 0) {
+            double dmg = hit * t.flat(Skill.BLOOD_MOON, "arc-damage-fraction", 0.5);
+            Location to = extra.getLocation().add(0, extra.getHeight() * 0.6, 0);
+            for (int i = 1; i <= 5; i++) { // a short red streak from the target to the second enemy
+                Location pt = chest.clone().add(to.clone().subtract(chest).multiply(i / 5.0));
+                w.spawnParticle(org.bukkit.Particle.DUST, pt, 2, 0.05, 0.05, 0.05, 0, blood);
+            }
+            w.spawnParticle(org.bukkit.Particle.SWEEP_ATTACK, to, 1, 0, 0, 0, 0);
+            w.playSound(to, org.bukkit.Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.7f, 0.8f);
+            plugin.skills().dealQuiet(p, extra, dmg);
+        }
+    }
+
+    /** The nearest valid target within arc-range of the victim, in the half of the swing that lies behind it. */
+    private LivingEntity arcTarget(Player p, LivingEntity victim, Location at) {
+        var t = plugin.tuning();
+        double range = t.flat(Skill.BLOOD_MOON, "arc-range", 3.5);
+        double minDot = t.flat(Skill.BLOOD_MOON, "arc-min-dot", 0.35);
+        Vector dir = at.toVector().subtract(p.getLocation().toVector()).setY(0);
+        if (dir.lengthSquared() < 1.0E-6) return null;
+        dir.normalize();
+        LivingEntity best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (LivingEntity c : at.getWorld().getNearbyLivingEntities(at, range)) {
+            if (c.equals(victim) || c.equals(p) || !plugin.targeting().isTarget(p, c)) continue;
+            Vector off = c.getLocation().toVector().subtract(at.toVector()).setY(0);
+            double d = off.length();
+            if (d > 0.01 && off.normalize().dot(dir) < minDot) continue;
+            if (d < bestDist) { bestDist = d; best = c; }
+        }
+        return best;
     }
 
     /** Blood Moon lifesteal: a share of the final melee damage dealt comes back as health. */

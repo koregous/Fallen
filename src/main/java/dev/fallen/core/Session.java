@@ -69,6 +69,13 @@ public final class Session {
     /** Lycan: the melee hit being handled landed on a target that was ALREADY bleeding (snapshotted before this hit's own bleed). */
     public boolean bleedHeal;
 
+    // Blood Moon strikes (Lycan): every full-charge hit sends an arc, every Nth hit is a Rend.
+    public int rendCount;
+    /** The hit being handled is a full-charge Blood Moon hit on a valid target (read by the strike handler). */
+    public boolean bmStrike;
+    /** Damage Rend adds on this hit (0 = not a Rend), worked out before the hit's own bleed refreshes. */
+    public double rendDamage;
+
     // Gorge (Lycan): healing past full health becomes absorption. Only the part WE granted is tracked, so absorption
     // from golden apples or other plugins is never removed. Times are epoch ms.
     public double gorge;

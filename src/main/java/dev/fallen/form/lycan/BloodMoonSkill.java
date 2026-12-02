@@ -74,6 +74,7 @@ public final class BloodMoonSkill implements ActiveSkill {
         s.bloodMoonUntil = now + Math.min(dur, cap);
         s.bloodMoonMaxUntil = now + cap;
         s.bloodMoonKills = 0;
+        s.rendCount = 0;
         s.exhaustedUntil = 0;
         plugin.passives().applyBloodMoon(p);
         plugin.skills().holdCooldown(p, SK); // the cooldown starts when Blood Moon ends, not now
