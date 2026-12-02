@@ -745,7 +745,7 @@ messages:
     - "<gray>You may switch form until you earn Essence or the window ends.</gray>"
   dialog-first: "Night falls and the Fallen rise. Choose what you become until dawn. You can change your mind for a short while, until you earn Essence."
   dialog-ask: "Dusk falls. Choose your form for tonight."
-  dialog-werewolf: "Lycan: fast melee frontline. Bleeding Claws as your signature weapon, and hitting bleeding enemies heals you. Timed hits build Frenzy. Being on fire slows you."
+  dialog-werewolf: "Lycan: fast melee frontline. Bleeding Claws as your signature weapon, and hitting bleeding enemies heals you, more the lower you are. Extra healing becomes a shield. Timed hits build Frenzy. Being on fire slows you."
   dialog-frostling: "Frostling: winter incarnate. Freeze and slow, then burst slowed enemies. Immune to every negative effect in the snow, but fire burns you harder."
   dialog-wraith: "Wraith: hit-and-run assassin. Shadow Dagger backstabs hit harder and build Frenzy. Mobs notice you from a shorter range, but bright light slows you."
   dialog-draugr: "Draugr: unkillable frontliner. Damage you take becomes Grudge, and your Bone Maul spends it to hit back harder. Bonewall and Reckoning turn pain into power, but you heal slowly."

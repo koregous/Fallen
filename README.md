@@ -112,9 +112,13 @@ ranged fire, Frostling is slow and burst; the Wraith is the one that rewards *wh
 - **Claws (signature weapon, slot 4, Shears texture).** 7 damage, 1.2 attack speed. Full-charge hits make the target bleed
   (0.25 damage every second, ignores armor, refreshed by the next hit). Pack Instinct tier 1: longer bleed. Tier 2: +2 damage. Tier 3: longest bleed.
   By default the Claws' damage is the whole hit (`weapon-includes-claw-bonus: false`).
-- **Bleed heal.** A full-charge hit on a target that is *already* bleeding (Claws, Pounce, Eclipse or the Frenzy claw bleed) heals you
-  `skills.pack_instinct.bleed-heal` HP (default 2, 0 = off). The hit that applies the bleed does not heal. Spam-clicks, bleed ticks and skill
+- **Bleed heal (Ferocity).** A full-charge hit on a target that is *already* bleeding (Claws, Pounce, Eclipse or the Frenzy claw bleed) heals you
+  `bleed-heal-min` HP at full health, rising to `bleed-heal-max` once you are at or below `bleed-heal-low-health` of your health, capped per hit by
+  `bleed-heal-cap` (all under `skills.pack_instinct`). The hit that applies the bleed does not heal. Spam-clicks, bleed ticks and skill
   damage never heal. Stacks with Blood Moon lifesteal.
+- **Gorge.** Healing past full health becomes absorption up to `gorge-cap` HP. It starts fading at `gorge-fade-rate` HP/s after `gorge-fade-seconds`
+  without a hit. In Blood Moon the cap is `blood_moon.blood-moon-gorge-cap` and nothing fades until the phase ends. Only the absorption Gorge granted is
+  removed (death, relog, form change, dawn), never golden-apple absorption.
 - **New downside:** Slowness I while you are on fire (`skills.pack_instinct.fire-slow-*`).
 
 ## Draugr
@@ -225,7 +229,7 @@ and hit harder the longer a target stays sick. Every number is a first suggestio
   builds no Frenzy.
 - **Frenzy** (every form, `frenzy:` in config): fully charged hits on a valid target add stacks (Fiend gets +1 for a
   hit on a Hexbolt-marked enemy). Casting any skill spends all stacks: Pounce and Hexbolt gain damage per stack, Hellcircle
-  gains damage per pulse, Howl heals you per stack. Stacks fall off after `decay-seconds` without a gain. Shown in the action bar.
+  gains damage per pulse, Howl heals you per stack (more the lower your health; allies in range get `ally-heal-share` of it). Stacks fall off after `decay-seconds` without a gain. Shown in the action bar.
 - **Hit chains** (`hit-chain:`): every full-charge hit on a valid target takes a little off each skill's cooldown (default 0.3-0.5 s). Spam-clicks do nothing. Kill chains stack on top.
 - **Stagger** (`stagger:`): full-charge hits and direct skill hits fill a hidden poise bar. Break it and the target is slowed, weakened and takes +30% damage for 1.5 s, and you gain 1 Frenzy. Sparks warn at 60% poise; bosses are immune; a 4 s immunity follows so nothing is stun-locked.
 - **Hit feedback** (`feedback:`): sound pitch rises with Frenzy, slash and sparks per full-charge hit, damage numbers only you can see, a quiet ping when a skill is ready.
@@ -243,6 +247,7 @@ and hit harder the longer a target stays sick. Every number is a first suggestio
 - **Hooks for other plugins** (set at runtime, nothing else is required):
   - `FallenAPI.setBannerZoneProvider(...)` (Essence multiplier in zones, Howl tier 3 reveal)
   - `FallenAPI.setRestrictionProvider(...)` (block casting during sieges)
+  - `FallenAPI.setAllyProvider(...)` (who Howl buffs and heals; without one, `skills.howl.ally-fallback` is `all` nearby players or `team` for the same scoreboard team)
   - `FallenAPI.awardEssence(player, amount, reason)` (Adversary bosses, directives)
 - Events: `FormChangeEvent`, `SkillCastEvent` (cancellable), `EssenceEarnEvent` (cancellable).
 - Adversary mobs count as hostile if they implement `Enemy`; add other ids to `targeting.extra-types`.
@@ -252,7 +257,7 @@ and hit harder the longer a target stays sick. Every number is a first suggestio
 - Skills that land call `Session.grantFullCharge`, so the next swing is a full-charge hit.
 - Fiends build Frenzy from range (`frenzy.fiend-sources`). Thresholds (`frenzy.thresholds`): 3 stacks = werewolf claw bleed / longer Hexbolt marks; max = **Primed** (ultimate castable, cue + pulsing HUD star).
 - **Skill 3 = ultimate**, config flag `skills.<id>.ultimate`, needs max Frenzy, refused casts cost nothing.
-- **Blood Moon** (werewolf): scale, attack speed, knockback immunity, lifesteal, x1.5 claws, x2 Frenzy gain, halved Pounce cooldown, slows/weakness stripped. Kills extend it (cap 20 s). Cooldown starts when it ends; natural end exhausts the wolf (tier 3 removes it).
+- **Blood Moon** (werewolf): scale, attack speed, knockback immunity, lifesteal, x1.5 claws, x2 Frenzy gain, halved Pounce cooldown, slows/weakness stripped. Bleed heal scales as if you were at least `ferocity-floor` wounded and Gorge is larger and does not fade. Every `rend-every`th full-charge hit is a Rend (the target's remaining bleed times `rend-bleed-multiplier` plus `rend-flat-damage`, capped by `rend-max-damage`, then the bleed restarts), and every full-charge hit arcs `arc-damage-fraction` of its damage to one more enemy behind the target. Kills extend it (cap 20 s). Cooldown starts when it ends; natural end exhausts the wolf (tier 3 removes it).
 - **Hunt** (Pounce tier 3): a landed Pounce chains up to 2 more leaps (60% damage, +1 Frenzy each).
 - **Cataclysm** (fiend): rooted channel with a shrinking telegraph, then a blast. Marked enemies take x1.5 and detonate on neighbours. More than 6 damage taken while channeling fizzles it (50% cooldown refund). Leaves burning ground.
 - **Ember Step** (Hellcircle tier 3): recast within 4 s to teleport to the circle; no charge or cooldown used.
