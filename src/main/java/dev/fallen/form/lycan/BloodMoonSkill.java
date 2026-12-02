@@ -169,6 +169,7 @@ public final class BloodMoonSkill implements ActiveSkill {
         if (s == null || s.bloodMoonUntil == 0) return;
         s.bloodMoonUntil = 0;
         s.bloodMoonMaxUntil = 0;
+        s.gorgeAt = System.currentTimeMillis(); // Gorge held during the phase starts its fade now (death/quit clear it elsewhere)
         if (!p.isOnline()) return;
         plugin.skills().releaseHold(p, s, SK);
         if (!natural || p.isDead()) return;
