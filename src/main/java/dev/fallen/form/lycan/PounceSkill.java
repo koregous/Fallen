@@ -152,22 +152,12 @@ public final class PounceSkill implements ActiveSkill {
         if (ctx.bleed()) startBleed(p, target);
     }
 
+    /** Tier 2A: struck enemies bleed. Runs in the BleedManager so Ferocity and Rend can see it (it ignores armor like every bleed). */
     private void startBleed(Player p, LivingEntity target) {
         var t = plugin.tuning();
         double dmg = t.flat(Skill.POUNCE, "bleed-damage", 1.0);
         int pulses = (int) t.flat(Skill.POUNCE, "bleed-pulses", 4);
-        new BukkitRunnable() {
-            int n = 0;
-
-            @Override
-            public void run() {
-                if (!target.isValid() || target.isDead() || !p.isOnline() || n >= pulses) { cancel(); return; }
-                n++;
-                plugin.skills().deal(p, Skill.POUNCE, target, dmg);
-                target.getWorld().spawnParticle(Particle.DUST, target.getLocation().add(0, 1, 0), 8, 0.2, 0.4, 0.2, 0,
-                        new Particle.DustOptions(Color.fromRGB(150, 0, 0), 1.2f));
-            }
-        }.runTaskTimer(plugin, 20L, 20L);
+        plugin.skills().bleed().apply(p, target, pulses * 20, dmg, 20);
     }
 
     private void shockwave(Player p) {

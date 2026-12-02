@@ -60,8 +60,6 @@ public final class SkillManager {
     private DraugrModule draugr;
     private HollowModule hollow;
     private GhoulModule ghoul;
-    /** Targets currently bleeding from the Frenzy claw threshold (one bleed per target at a time). */
-    private final Set<UUID> bleeding = new HashSet<>();
 
     public SkillManager(FallenPlugin plugin) { this.plugin = plugin; }
 
@@ -437,31 +435,16 @@ public final class SkillManager {
     /** True if the target is bleeding from any source (Claws, Pounce, Eclipse, or the Frenzy claw threshold). */
     public boolean isBleeding(Entity target) {
         if (!(target instanceof LivingEntity le)) return false;
-        return lycan.bleed().isBleeding(le) || bleeding.contains(le.getUniqueId());
+        return lycan.bleed().isBleeding(le);
     }
 
-    /** Frenzy threshold: claw hits make the target bleed. */
+    /** Frenzy threshold: claw hits make the target bleed (a BleedManager bleed, so Ferocity and Rend see it). */
     public void clawBleed(Player p, Entity target) {
-        if (!(target instanceof LivingEntity le) || !bleeding.add(le.getUniqueId())) return;
+        if (!(target instanceof LivingEntity le)) return;
         var cfg = plugin.getConfig();
-        final int pulses = Math.max(1, cfg.getInt("frenzy.thresholds.werewolf-bleed.pulses", 2));
-        final double dmg = cfg.getDouble("frenzy.thresholds.werewolf-bleed.damage", 1.0);
-        new BukkitRunnable() {
-            int n = 0;
-
-            @Override
-            public void run() {
-                if (!le.isValid() || le.isDead() || !p.isOnline() || n >= pulses) {
-                    bleeding.remove(le.getUniqueId());
-                    cancel();
-                    return;
-                }
-                n++;
-                dealQuiet(p, le, dmg);
-                le.getWorld().spawnParticle(Particle.DUST, le.getLocation().add(0, 1, 0), 8, 0.2, 0.4, 0.2, 0,
-                        new Particle.DustOptions(Color.fromRGB(150, 0, 0), 1.2f));
-            }
-        }.runTaskTimer(plugin, 20L, 20L);
+        int pulses = Math.max(1, cfg.getInt("frenzy.thresholds.werewolf-bleed.pulses", 2));
+        double dmg = cfg.getDouble("frenzy.thresholds.werewolf-bleed.damage", 1.0);
+        lycan.bleed().apply(p, le, pulses * 20, dmg, 20);
     }
 
     /** Like deal(), without the training-dummy checkmark (passive effects are not skills to be ticked off). */
