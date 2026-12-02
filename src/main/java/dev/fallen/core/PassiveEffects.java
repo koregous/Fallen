@@ -204,6 +204,94 @@ public final class PassiveEffects {
         plugin.skills().bleed().apply(p, victim, (int) Math.round(secs * 20), perPulse, (int) Math.round(every * 20));
     }
 
+    // ------------------------------------------------------------------ Ferocity and Gorge (Lycan)
+
+    /** 0..1: how wounded the wolf counts as. Blood Moon sets a floor so it heals as if already hurt. */
+    public double ferocity(Player p, Session s) {
+        AttributeInstance max = p.getAttribute(Attribute.MAX_HEALTH);
+        if (max == null || max.getValue() <= 0) return 0;
+        double missing = 1.0 - p.getHealth() / max.getValue();
+        double low = Math.min(0.95, Math.max(0, plugin.getConfig().getDouble("skills.pack_instinct.bleed-heal-low-health", 0.25)));
+        double f = missing / (1.0 - low); // full ferocity once health is at or below "low"
+        if (s != null && plugin.skills().bloodMoon().active(s)) {
+            f = Math.max(f, plugin.tuning().flat(Skill.BLOOD_MOON, "ferocity-floor", 0.5));
+        }
+        return Math.max(0, Math.min(1, f));
+    }
+
+    /** HP a full-charge hit on a bleeding target heals: bleed-heal-min when ferocity is 0, bleed-heal-max when it is 1, capped per hit. */
+    public double bleedHeal(Player p, Session s) {
+        var cfg = plugin.getConfig();
+        double min = cfg.getDouble("skills.pack_instinct.bleed-heal-min", 1.0);
+        double max = cfg.getDouble("skills.pack_instinct.bleed-heal-max", 3.0);
+        double cap = cfg.getDouble("skills.pack_instinct.bleed-heal-cap", 4.0);
+        double heal = min + (max - min) * ferocity(p, s);
+        return Math.max(0, cap > 0 ? Math.min(heal, cap) : heal);
+    }
+
+    private double gorgeCap(Session s) {
+        if (plugin.skills().bloodMoon().active(s)) return plugin.tuning().flat(Skill.BLOOD_MOON, "blood-moon-gorge-cap", 10.0);
+        return plugin.getConfig().getDouble("skills.pack_instinct.gorge-cap", 6.0);
+    }
+
+    /**
+     * Heals the wolf; whatever does not fit under max health becomes Gorge (absorption) up to the cap.
+     * Returns the HP gained in total (health plus Gorge), 0 if nothing changed.
+     */
+    public double healGorge(Player p, Session s, double amount) {
+        if (amount <= 0) return 0;
+        AttributeInstance max = p.getAttribute(Attribute.MAX_HEALTH);
+        if (max == null) return 0;
+        double toHealth = Math.max(0, Math.min(max.getValue() - p.getHealth(), amount));
+        if (toHealth > 0) p.setHealth(p.getHealth() + toHealth);
+        double over = amount - toHealth;
+        double added = 0;
+        if (over > 0 && s != null && s.form == Form.WEREWOLF) {
+            double cap = gorgeCap(s);
+            double abs = p.getAbsorptionAmount();
+            s.gorge = Math.min(s.gorge, abs); // damage may have eaten into it
+            added = Math.min(over, cap - s.gorge);
+            if (added > 0) {
+                s.gorge += added;
+                p.setAbsorptionAmount(abs + added);
+                s.gorgeAt = System.currentTimeMillis();
+            } else {
+                added = 0;
+            }
+        }
+        return toHealth + added;
+    }
+
+    /** Fades Gorge once the wolf has been out of combat for gorge-fade-seconds. Blood Moon holds it. Called from tick(). */
+    private void gorgeTick(Player p, Session s) {
+        if (s == null || s.gorge <= 0) return;
+        long now = System.currentTimeMillis();
+        double abs = p.getAbsorptionAmount();
+        s.gorge = Math.min(s.gorge, abs);
+        if (s.gorge <= 0.01) { s.gorge = 0; return; }
+        if (plugin.skills().bloodMoon().active(s)) { s.gorgeFadeAt = now; return; }
+        long grace = (long) (plugin.getConfig().getDouble("skills.pack_instinct.gorge-fade-seconds", 5.0) * 1000);
+        long start = Math.max(s.gorgeAt, s.lastHit) + grace;
+        if (now > start) {
+            double rate = plugin.getConfig().getDouble("skills.pack_instinct.gorge-fade-rate", 2.0); // HP per second
+            double dt = (now - Math.max(start, s.gorgeFadeAt)) / 1000.0;
+            double drop = Math.min(s.gorge, Math.max(0, dt * rate));
+            p.setAbsorptionAmount(Math.max(0, abs - drop));
+            s.gorge -= drop;
+            if (s.gorge <= 0.01) s.gorge = 0;
+        }
+        s.gorgeFadeAt = now;
+    }
+
+    /** Removes the absorption Gorge granted (death, quit, form change, dawn). Absorption from other sources stays. */
+    public void clearGorge(Player p, Session s) {
+        if (s == null) return;
+        if (s.gorge > 0) p.setAbsorptionAmount(Math.max(0, p.getAbsorptionAmount() - s.gorge));
+        s.gorge = 0;
+        s.gorgeAt = 0;
+        s.gorgeFadeAt = 0;
+    }
+
     /** Lycan price: Slowness while on fire. Short effect, refreshed by tick() for as long as the fire lasts. */
     private final Set<UUID> fireSlowed = new HashSet<>();
 
@@ -274,6 +362,7 @@ public final class PassiveEffects {
             }
         }
         if (form == Form.WEREWOLF) {
+            gorgeTick(p, plugin.forms().peek(p));
             if (p.getFireTicks() > 0) fireSlow(p);
             else clearFireSlow(p);
             p.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, 600, 0, false, false, false));
