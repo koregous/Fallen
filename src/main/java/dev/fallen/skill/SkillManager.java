@@ -295,6 +295,7 @@ public final class SkillManager {
     /** Called when the transformation ends or the player dies: stops every timed ultimate state without rewards. */
     public void endTransientStates(Player p, Session s) {
         if (s == null) return;
+        plugin.passives().clearGorge(p, s); // Gorge never outlives the form (also covers death and quit)
         for (FormModule m : modules.values()) m.abort(p, s);
         s.rootUntil = 0;
         s.emberStepUntil = 0;
