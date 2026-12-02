@@ -201,7 +201,7 @@ public final class CombatListener implements Listener {
 
     /**
      * Lycan Pack Instinct: a full-charge hit on an already-bleeding target heals the Lycan
-     * (skills.pack_instinct.bleed-heal, in HP). Runs after the hit is final, so cancelled hits never heal.
+     * (Ferocity: skills.pack_instinct.bleed-heal-min/max, overflow becomes Gorge). Runs after the hit is final, so cancelled hits never heal.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBleedHeal(EntityDamageByEntityEvent e) {
@@ -212,12 +212,12 @@ public final class CombatListener implements Listener {
         if (s == null || !s.bleedHeal) return;
         s.bleedHeal = false;
         if (!s.effectsApplied || s.form != Form.WEREWOLF) return;
-        double heal = plugin.getConfig().getDouble("skills.pack_instinct.bleed-heal", 2.0);
+        // Ferocity: the lower the wolf is, the more a bleeding hit heals; overflow past full health becomes Gorge
+        double heal = plugin.passives().bleedHeal(p, s);
         if (heal <= 0) return;
-        AttributeInstance max = p.getAttribute(Attribute.MAX_HEALTH);
-        if (max == null || p.getHealth() >= max.getValue()) return;
-        p.setHealth(Math.min(max.getValue(), p.getHealth() + heal));
-        p.getWorld().spawnParticle(org.bukkit.Particle.HEART, p.getLocation().add(0, 1.8, 0), 1, 0.3, 0.1, 0.3, 0);
+        if (plugin.passives().healGorge(p, s, heal) > 0) {
+            p.getWorld().spawnParticle(org.bukkit.Particle.HEART, p.getLocation().add(0, 1.8, 0), 1, 0.3, 0.1, 0.3, 0);
+        }
     }
 
     /** Blood Moon lifesteal: a share of the final melee damage dealt comes back as health. */
@@ -232,10 +232,9 @@ public final class CombatListener implements Listener {
         if (share <= 0 || !plugin.targeting().isTarget(p, e.getEntity())) return;
         double dealt = e.getFinalDamage();
         if (dealt <= 0) return;
-        AttributeInstance max = p.getAttribute(Attribute.MAX_HEALTH);
-        if (max == null) return;
-        p.setHealth(Math.min(max.getValue(), p.getHealth() + dealt * share));
-        p.getWorld().spawnParticle(org.bukkit.Particle.HEART, p.getLocation().add(0, 1.8, 0), 1, 0.3, 0.1, 0.3, 0);
+        if (plugin.passives().healGorge(p, s, dealt * share) > 0) { // overflow becomes Gorge
+            p.getWorld().spawnParticle(org.bukkit.Particle.HEART, p.getLocation().add(0, 1.8, 0), 1, 0.3, 0.1, 0.3, 0);
+        }
     }
 
     /** Cataclysm channel: too much damage taken while channeling breaks it. */
