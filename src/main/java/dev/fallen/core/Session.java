@@ -69,6 +69,14 @@ public final class Session {
     /** Lycan: the melee hit being handled landed on a target that was ALREADY bleeding (snapshotted before this hit's own bleed). */
     public boolean bleedHeal;
 
+    // Gorge (Lycan): healing past full health becomes absorption. Only the part WE granted is tracked, so absorption
+    // from golden apples or other plugins is never removed. Times are epoch ms.
+    public double gorge;
+    /** Last time Gorge grew (or Blood Moon ended); the fade starts a grace period after this or after the last hit. */
+    public long gorgeAt;
+    /** Last fade step, so the fade is by elapsed time and does not depend on how often the form tick runs. */
+    public long gorgeFadeAt;
+
     /** An arm swing packet arrived. Ignored when it is the swing paired with a hit we just handled. */
     public void noteSwing(long now) {
         if (now - lastHit <= 60) return;
