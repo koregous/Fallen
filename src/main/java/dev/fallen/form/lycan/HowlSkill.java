@@ -4,6 +4,7 @@ import dev.fallen.skill.ActiveSkill;
 import dev.fallen.skill.FrenzyTicket;
 import dev.fallen.FallenPlugin;
 import dev.fallen.api.BannerZoneProvider;
+import dev.fallen.core.Session;
 import dev.fallen.model.PlayerData;
 import dev.fallen.model.Skill;
 import org.bukkit.GameMode;
@@ -45,6 +46,7 @@ public final class HowlSkill implements ActiveSkill {
         // allies: every nearby player, caster included
         for (Player ally : w.getNearbyPlayers(c, radius)) {
             if (ally.getGameMode() == GameMode.SPECTATOR) continue;
+            if (!ally.equals(p) && !plugin.targeting().isAlly(p, ally)) continue; // never buff an enemy player
             ally.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, buff, 0, false, true, true));
             if (tier >= 2 && choice == 1) {
                 ally.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, buff, 1, false, true, true));
@@ -53,12 +55,29 @@ public final class HowlSkill implements ActiveSkill {
             }
         }
 
-        // Frenzy spent on the howl heals the caster
+        // Panic button: every Frenzy stack spent heals more the lower the wolf is (Blood Moon counts as already wounded),
+        // and allies in range get a share. Overflow past full health becomes Gorge for the caster.
         if (frenzy > 0) {
-            double heal = frenzy * t.flat(Skill.HOWL, "heal-per-frenzy", 1.0);
-            AttributeInstance hp = p.getAttribute(Attribute.MAX_HEALTH);
-            if (hp != null) p.setHealth(Math.min(hp.getValue(), p.getHealth() + heal));
-            w.spawnParticle(Particle.HEART, p.getLocation().add(0, 1.8, 0), Math.min(6, frenzy), 0.4, 0.2, 0.4, 0);
+            Session ws = plugin.forms().peek(p);
+            double lo = t.flat(Skill.HOWL, "heal-per-frenzy-min", 1.0);
+            double hi = t.flat(Skill.HOWL, "heal-per-frenzy-max", 2.0);
+            double heal = frenzy * (lo + (hi - lo) * plugin.passives().ferocity(p, ws)); // read BEFORE healing
+            if (plugin.passives().healGorge(p, ws, heal) > 0) {
+                w.spawnParticle(Particle.HEART, p.getLocation().add(0, 1.8, 0), Math.min(6, frenzy), 0.4, 0.2, 0.4, 0);
+            }
+            double share = t.flat(Skill.HOWL, "ally-heal-share", 0.5);
+            if (share > 0) {
+                for (Player ally : w.getNearbyPlayers(c, radius)) {
+                    if (ally.equals(p) || ally.isDead() || ally.getGameMode() == GameMode.SPECTATOR) continue;
+                    if (!plugin.targeting().isAlly(p, ally)) continue;
+                    AttributeInstance am = ally.getAttribute(Attribute.MAX_HEALTH);
+                    if (am == null) continue;
+                    double give = Math.min(am.getValue() - ally.getHealth(), heal * share);
+                    if (give <= 0) continue;
+                    ally.setHealth(ally.getHealth() + give);
+                    w.spawnParticle(Particle.HEART, ally.getLocation().add(0, 1.8, 0), 3, 0.3, 0.2, 0.3, 0);
+                }
+            }
         }
 
         // tier 1+: cow every hostile in range

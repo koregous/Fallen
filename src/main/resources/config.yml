@@ -322,7 +322,10 @@ skills:
   howl:
     cooldown: [20, 18, 18, 16]
     radius: [8, 10, 11, 11]
-    heal-per-frenzy: 1.0          # HP healed per Frenzy stack spent
+    heal-per-frenzy-min: 1.0      # HP healed per Frenzy stack spent, at full health
+    heal-per-frenzy-max: 2.0      # ...and at low health (see pack_instinct.bleed-heal-low-health); Blood Moon counts as wounded
+    ally-heal-share: 0.5          # allies in range heal this share of the caster's heal (0 = off); no Gorge for allies
+    ally-fallback: all            # who counts as an ally when no AllyProvider is registered: all (every nearby player) or team (same scoreboard team)
     cow-seconds: [0, 3, 3, 3]     # tier 1: Slowness II + Weakness on every hostile in range
     buff-seconds: 8
     weak-mob-max-health: 30

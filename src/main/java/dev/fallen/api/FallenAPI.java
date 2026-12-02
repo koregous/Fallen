@@ -10,6 +10,7 @@ public final class FallenAPI {
     private final FallenPlugin plugin;
     private volatile BannerZoneProvider banner;
     private volatile RestrictionProvider restriction;
+    private volatile AllyProvider allies;
 
     public FallenAPI(FallenPlugin plugin) { this.plugin = plugin; }
 
@@ -27,6 +28,8 @@ public final class FallenAPI {
 
     public void setBannerZoneProvider(BannerZoneProvider p) { this.banner = p; }
     public void setRestrictionProvider(RestrictionProvider p) { this.restriction = p; }
+    public void setAllyProvider(AllyProvider p) { this.allies = p; }
+    public AllyProvider allies() { return allies; }
     public BannerZoneProvider bannerZones() { return banner; }
     public RestrictionProvider restrictions() { return restriction; }
 }

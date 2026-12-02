@@ -33,6 +33,21 @@ public final class Targeting {
         return e.getPersistentDataContainer().has(noEssenceKey, PersistentDataType.BYTE);
     }
 
+    /**
+     * Friend for Howl's buffs and heal share. Uses the registered AllyProvider; without one, skills.howl.ally-fallback
+     * decides: "all" (default, every nearby player, as before) or "team" (same scoreboard team only).
+     */
+    public boolean isAlly(Player caster, Player other) {
+        if (caster.equals(other)) return true;
+        var provider = plugin.api().allies();
+        if (provider != null) return provider.isAlly(caster, other);
+        if ("team".equalsIgnoreCase(plugin.getConfig().getString("skills.howl.ally-fallback", "all"))) {
+            var team = caster.getScoreboard().getEntryTeam(caster.getName());
+            return team != null && team.hasEntry(other.getName());
+        }
+        return true;
+    }
+
     /** Valid skill target: hostile mobs, training dummies, or configured extra types. Never players. */
     public boolean isTarget(Player caster, Entity e) {
         if (e == null || e.equals(caster) || e instanceof Player) return false;
