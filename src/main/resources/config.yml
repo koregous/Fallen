@@ -50,7 +50,7 @@ ui:
 
 forms:
   scale:                 # body size while transformed (1.0 = normal player)
-    werewolf: 1.25       # NOTE: above ~1.1 you no longer fit through 2-block-high gaps
+    lycan: 1.25       # NOTE: above ~1.1 you no longer fit through 2-block-high gaps
     fiend: 1.0
     frostling: 1.0
     wraith: 1.0
@@ -94,10 +94,10 @@ upgrades:
 
 unlock:                         # forms are bought once with Essence, earned as any form you already have
   enabled: true                 # false = every form is open to everyone, as before
-  free: [werewolf, fiend]       # always open. Use stored ids ("werewolf" is Lycan)
+  free: [lycan, fiend]           # always open. Use stored ids
   tier-costs: [40, 90, 160]     # Essence for price tier 1, 2, 3 (a kill gives about 0.7 Essence on average)
   tiers:                        # price tier per form; a form not listed is tier 2
-    werewolf: 1
+    lycan: 1
     fiend: 1
     frostling: 2
     ghoul: 2
@@ -125,7 +125,7 @@ feedback:
 disguises:                      # optional, needs LibsDisguises. Commands run from console.
   enabled: false                # off by default: disguises were annoying to play with. Nothing else depends on them.
   apply:
-    werewolf: "disguiseplayer {player} wolf"
+    lycan: "disguiseplayer {player} wolf"
     fiend: "disguiseplayer {player} blaze"
   remove: "undisguiseplayer {player}"
 
@@ -161,7 +161,7 @@ frenzy:                         # hit-built resource: full-charge hits fill it, 
     pestilence-min-targets: 3
   # Passive payoffs while holding Frenzy. At max Frenzy the ultimate is castable ("Primed").
   thresholds:
-    werewolf-bleed:             # claw hits leave a bleed
+    lycan-bleed:               # claw hits leave a bleed
       stacks: 3
       pulses: 2
       damage: 1.0
@@ -207,7 +207,7 @@ stagger:                        # hit-built poise: break it and the target is st
 hit-chain:                      # every full-charge melee hit on a valid target shortens cooldowns a little
   enabled: true
   blood-moon-multiplier: 1.0    # Lycan hit-chain strength while Blood Moon is active (its attack speed already hits more often)
-  werewolf:
+  lycan:
     pounce-seconds: 0.5
     howl-seconds: 0.3
     blood_moon-seconds: 0.5     # skill 3: shaved only while it is recharging (not while Blood Moon is active)
@@ -239,7 +239,7 @@ hit-chain:                      # every full-charge melee hit on a valid target 
 kill-chain:                     # killing a hostile shortens cooldowns: momentum from kill to kill
   enabled: true
   frenzy: 1                     # Frenzy per kill
-  werewolf:
+  lycan:
     pounce-seconds: 3.0         # seconds off Pounce's cooldown per kill
     howl-seconds: 1.5
   fiend:
@@ -747,14 +747,14 @@ messages:
     - "<gray>You may switch form until you earn Essence or the window ends.</gray>"
   dialog-first: "Night falls and the Fallen rise. Choose what you become until dawn. You can change your mind for a short while, until you earn Essence."
   dialog-ask: "Dusk falls. Choose your form for tonight."
-  dialog-werewolf: "Lycan: fast melee frontline. Bleeding Claws as your signature weapon, and hitting bleeding enemies heals you, more the lower you are. Extra healing becomes a shield. Timed hits build Frenzy. Being on fire slows you."
+  dialog-lycan: "Lycan: fast melee frontline. Bleeding Claws as your signature weapon, and hitting bleeding enemies heals you, more the lower you are. Extra healing becomes a shield. Timed hits build Frenzy. Being on fire slows you."
   dialog-frostling: "Frostling: winter incarnate. Freeze and slow, then burst slowed enemies. Immune to every negative effect in the snow, but fire burns you harder."
   dialog-wraith: "Wraith: hit-and-run assassin. Shadow Dagger backstabs hit harder and build Frenzy. Mobs notice you from a shorter range, but bright light slows you."
   dialog-draugr: "Draugr: unkillable frontliner. Damage you take becomes Grudge, and your Bone Maul spends it to hit back harder. Bonewall and Reckoning turn pain into power, but you heal slowly."
   dialog-hollow: "Hollow: a hollowed shell that raises the dead. Every kill raises a Thrall to fight for you, and your Soul Scythe sends them after what you hit. Low maximum health, and enemies turn on your Thralls."
   dialog-ghoul: "Ghoul: a slow, rotting killer. Stack venom, let fights run long, leave poison fields behind. Your blood is tainted: you cannot drink potions or milk, or eat anything but rotten food."
   dialog-fiend: "Fiend: ranged curses and area control. Infernal Orb shoots fire on right click. Low maximum health."
-  dialog-role-werewolf: "Melee"
+  dialog-role-lycan: "Melee"
   dialog-role-fiend: "Ranged"
   dialog-role-frostling: "Control"
   dialog-role-wraith: "Assassin"

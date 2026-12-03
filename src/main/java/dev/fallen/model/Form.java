@@ -6,7 +6,7 @@ import net.kyori.adventure.text.format.TextColor;
 
 public enum Form {
     HUMAN("human", "Human", NamedTextColor.GRAY),
-    LYCAN("werewolf", "Lycan", NamedTextColor.RED),
+    LYCAN("lycan", "Lycan", NamedTextColor.RED),
     FIEND("fiend", "Fiend", NamedTextColor.DARK_PURPLE),
     FROSTLING("frostling", "Frostling", NamedTextColor.AQUA),
     WRAITH("wraith", "Wraith", TextColor.color(0x7F8FA6)),
@@ -35,12 +35,9 @@ public enum Form {
         return new Form[]{LYCAN, FIEND, FROSTLING, WRAITH, DRAUGR, HOLLOW, GHOUL};
     }
 
-    /**
-     * Extra ids accepted from players and admins, in addition to {@link #id()}. The stored id never changes
-     * (saves, config keys and Covenant data use it); an alias is only ever an input spelling.
-     */
+    /** Extra ids accepted from players and admins, in addition to {@link #id()}. None at the moment. */
     public String[] aliases() {
-        return this == LYCAN ? new String[]{"lycan"} : new String[0];
+        return new String[0];
     }
 
     /** The stored id first, then every alias: one command literal each. */

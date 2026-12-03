@@ -146,7 +146,7 @@ public final class CombatListener implements Listener {
 
         // Frenzy threshold: with enough stacks a Lycan's claws leave a bleed
         if (s.form == Form.LYCAN && validTarget
-                && plugin.skills().frenzy(p) >= plugin.getConfig().getInt("frenzy.thresholds.werewolf-bleed.stacks", 3)) {
+                && plugin.skills().frenzy(p) >= plugin.getConfig().getInt("frenzy.thresholds.lycan-bleed.stacks", 3)) {
             plugin.skills().clawBleed(p, e.getEntity());
         }
     }

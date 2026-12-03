@@ -1,6 +1,6 @@
 # Fallen - Night Forms (Paper 26.2)
 
-Lycan (formerly Werewolf), Fiend, Frostling, Wraith, Draugr, Hollow and Ghoul night transformations, skill mode hotbar, Essence, an upgrade screen, and Essence-priced form unlocks.
+Lycan, Fiend, Frostling, Wraith, Draugr, Hollow and Ghoul night transformations, skill mode hotbar, Essence, an upgrade screen, and Essence-priced form unlocks.
 
 Planned, not implemented: Harpy, Käiju and Siren.
 
@@ -37,7 +37,7 @@ clickable chat buttons automatically.
 - Panes and the weapon cannot be dropped, moved, swapped to the off hand or placed.
 - `Shift + F` (`ui.sneak-swap-opens-upgrades`) or `/forms` opens the upgrade screen. Plain `F` is vanilla again. `/skills` is an alias of `/forms`.
 - The old F-then-click scheme, the F-toggled skill bar, Q / number-key bar casting and every `controls.scheme` / `skill-bar.*` key are gone.
-- `/forms choose <werewolf|fiend|frostling|wraith|draugr|hollow|ghoul|human>` (`lycan` is accepted as an alias of `werewolf` here and in the `/forms admin` form arguments: the stored id did not change, so saves and config keys keep working), `/forms unlock [form]`, `/forms ask on|off`, `/forms optout on|off`, `/forms status`, `/forms help` (prints `messages.tutorial`)
+- `/forms choose <lycan|fiend|frostling|wraith|draugr|hollow|ghoul|human>`, `/forms unlock [form]`, `/forms ask on|off`, `/forms optout on|off`, `/forms status`, `/forms help` (prints `messages.tutorial`)
 - Admin (`fallen.admin`): `/forms admin essence give|set <player> <form> <n>`, `reset`, `respec`,
   `setform`, `unlock <player> <form>`, `night on|off` (moves the world clock; Adversary starts/ends the night), `dummy spawn|remove`, `reload`
 
@@ -108,7 +108,7 @@ ranged fire, Frostling is slow and burst; the Wraith is the one that rewards *wh
 - All numbers are in `config.yml` (`skills.veilwalk`, `shadowstep`, `hollow_cloak`, `eclipse`, `frenzy.wraith-sources`,
   `hit-chain.wraith`, `kill-chain.wraith`). Upgrade tiers are suggestions.
 
-## Lycan (formerly Werewolf)
+## Lycan
 - **Claws (signature weapon, slot 4, Shears texture).** 7 damage, 1.2 attack speed. Full-charge hits make the target bleed
   (0.25 damage every second, ignores armor, refreshed by the next hit). Pack Instinct tier 1: longer bleed. Tier 2: +2 damage. Tier 3: longest bleed.
   By default the Claws' damage is the whole hit (`weapon-includes-claw-bonus: false`).

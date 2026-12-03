@@ -80,7 +80,7 @@ public final class FallenCommand {
             return Command.SINGLE_SUCCESS;
         });
         for (Form f : Form.values()) {
-            for (String name : f.commandIds()) { // includes aliases such as "lycan"
+            for (String name : f.commandIds()) { // the id plus any aliases
                 choose.then(Commands.literal(name).executes(ctx -> {
                     Player p = self(ctx);
                     if (p != null) plugin.forms().choose(p, f);

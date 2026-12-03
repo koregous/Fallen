@@ -442,8 +442,8 @@ public final class SkillManager {
     public void clawBleed(Player p, Entity target) {
         if (!(target instanceof LivingEntity le)) return;
         var cfg = plugin.getConfig();
-        int pulses = Math.max(1, cfg.getInt("frenzy.thresholds.werewolf-bleed.pulses", 2));
-        double dmg = cfg.getDouble("frenzy.thresholds.werewolf-bleed.damage", 1.0);
+        int pulses = Math.max(1, cfg.getInt("frenzy.thresholds.lycan-bleed.pulses", 2));
+        double dmg = cfg.getDouble("frenzy.thresholds.lycan-bleed.damage", 1.0);
         lycan.bleed().apply(p, le, pulses * 20, dmg, 20);
     }
 
