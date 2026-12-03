@@ -33,6 +33,7 @@ public final class PassiveEffects {
     private final NamespacedKey bmAttackKey;
     private final NamespacedKey bmKnockbackKey;
     private final NamespacedKey sneakKey;
+    private final NamespacedKey gorgeKey;
     private final Set<UUID> lightSlowed = new HashSet<>();
     private final Set<UUID> glowed = new HashSet<>();
     private final Set<UUID> nightVision = new HashSet<>();
@@ -46,6 +47,7 @@ public final class PassiveEffects {
         this.bmAttackKey = new NamespacedKey(plugin, "blood_moon_attack_speed");
         this.bmKnockbackKey = new NamespacedKey(plugin, "blood_moon_knockback");
         this.sneakKey = new NamespacedKey(plugin, "form_sneak_speed");
+        this.gorgeKey = new NamespacedKey(plugin, "gorge_max_absorption");
     }
 
     public void apply(Player p, Form form, PlayerData d) {
@@ -101,6 +103,7 @@ public final class PassiveEffects {
         removeMod(p, Attribute.MAX_HEALTH, healthKey);
         removeMod(p, Attribute.SCALE, scaleKey);
         removeMod(p, Attribute.SNEAKING_SPEED, sneakKey);
+        removeMod(p, Attribute.MAX_ABSORPTION, gorgeKey);
         clearLightSlow(p);
         if (nightVision.remove(p.getUniqueId())) p.removePotionEffect(PotionEffectType.NIGHT_VISION);
     }
@@ -253,6 +256,8 @@ public final class PassiveEffects {
             added = Math.min(over, cap - s.gorge);
             if (added > 0) {
                 s.gorge += added;
+                // absorption is clamped to the MAX_ABSORPTION attribute (default 0), so raise it first
+                addMod(p, Attribute.MAX_ABSORPTION, gorgeKey, cap, AttributeModifier.Operation.ADD_NUMBER);
                 p.setAbsorptionAmount(abs + added);
                 s.gorgeAt = System.currentTimeMillis();
             } else {
@@ -268,7 +273,7 @@ public final class PassiveEffects {
         long now = System.currentTimeMillis();
         double abs = p.getAbsorptionAmount();
         s.gorge = Math.min(s.gorge, abs);
-        if (s.gorge <= 0.01) { s.gorge = 0; return; }
+        if (s.gorge <= 0.01) { s.gorge = 0; removeMod(p, Attribute.MAX_ABSORPTION, gorgeKey); return; }
         if (plugin.skills().bloodMoon().active(s)) { s.gorgeFadeAt = now; return; }
         long grace = (long) (plugin.getConfig().getDouble("skills.pack_instinct.gorge-fade-seconds", 5.0) * 1000);
         long start = Math.max(s.gorgeAt, s.lastHit) + grace;
@@ -278,7 +283,10 @@ public final class PassiveEffects {
             double drop = Math.min(s.gorge, Math.max(0, dt * rate));
             p.setAbsorptionAmount(Math.max(0, abs - drop));
             s.gorge -= drop;
-            if (s.gorge <= 0.01) s.gorge = 0;
+            if (s.gorge <= 0.01) {
+                s.gorge = 0;
+                removeMod(p, Attribute.MAX_ABSORPTION, gorgeKey);
+            }
         }
         s.gorgeFadeAt = now;
     }
@@ -287,6 +295,7 @@ public final class PassiveEffects {
     public void clearGorge(Player p, Session s) {
         if (s == null) return;
         if (s.gorge > 0) p.setAbsorptionAmount(Math.max(0, p.getAbsorptionAmount() - s.gorge));
+        removeMod(p, Attribute.MAX_ABSORPTION, gorgeKey);
         s.gorge = 0;
         s.gorgeAt = 0;
         s.gorgeFadeAt = 0;
