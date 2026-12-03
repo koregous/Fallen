@@ -119,7 +119,7 @@ public final class FormManager {
         clock.tickClock();
         boolean night = clock.isNight();
         long nid = clock.nightId();
-        List<Player> werewolves = new ArrayList<>();
+        List<Player> lycans = new ArrayList<>();
 
         for (Player p : Bukkit.getOnlinePlayers()) {
             Session s = session(p);
@@ -146,9 +146,9 @@ public final class FormManager {
             } else if (d.nightActive) {
                 endNight(p, s, d, true);
             }
-            if (isActive(p) && s.form == Form.WEREWOLF) werewolves.add(p);
+            if (isActive(p) && s.form == Form.LYCAN) lycans.add(p);
         }
-        plugin.passives().updateGlow(werewolves);
+        plugin.passives().updateGlow(lycans);
     }
 
     private void beginNight(Player p, Session s, PlayerData d, long nid) {
@@ -524,7 +524,7 @@ public final class FormManager {
         showBar(p, s);
         updateBar(p, s, d);
         p.getWorld().spawnParticle(Particle.SOUL, p.getLocation().add(0, 1, 0), 30, 0.4, 0.6, 0.4, 0.02);
-        p.playSound(p.getLocation(), s.form == Form.WEREWOLF ? Sound.ENTITY_WOLF_GROWL
+        p.playSound(p.getLocation(), s.form == Form.LYCAN ? Sound.ENTITY_WOLF_GROWL
                 : s.form == Form.FROSTLING ? Sound.ENTITY_PLAYER_HURT_FREEZE
                 : s.form == Form.WRAITH ? Sound.ENTITY_PHANTOM_AMBIENT
                 : s.form == Form.DRAUGR ? Sound.ENTITY_WITHER_SKELETON_AMBIENT
@@ -568,7 +568,7 @@ public final class FormManager {
             s.bar.name(plugin.msg().raw("bossbar", Msg.form(s.form), Msg.n("essence", d.nightEssence), Msg.t("time", time)));
             s.bar.progress(prog);
         }
-        s.bar.color(s.form == Form.WEREWOLF ? BossBar.Color.RED : s.form == Form.FROSTLING ? BossBar.Color.BLUE
+        s.bar.color(s.form == Form.LYCAN ? BossBar.Color.RED : s.form == Form.FROSTLING ? BossBar.Color.BLUE
                 : s.form == Form.WRAITH ? BossBar.Color.WHITE
                 : s.form == Form.DRAUGR ? BossBar.Color.GREEN
                 : s.form == Form.HOLLOW ? BossBar.Color.YELLOW

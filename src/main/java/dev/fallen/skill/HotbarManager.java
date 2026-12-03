@@ -69,7 +69,7 @@ public final class HotbarManager {
     public static Skill weaponSkill(Form f) {
         return switch (f) {
             case FROSTLING -> Skill.FROSTBORN;
-            case WEREWOLF -> Skill.PACK_INSTINCT;
+            case LYCAN -> Skill.PACK_INSTINCT;
             case FIEND -> Skill.SOUL_SIPHON;
             case WRAITH -> Skill.VEILWALK;
             case DRAUGR -> Skill.GRUDGE;
@@ -280,7 +280,7 @@ public final class HotbarManager {
 
     public ItemStack signatureWeapon(Form f, PlayerData d) {
         return switch (f) {
-            case WEREWOLF -> claws(d);
+            case LYCAN -> claws(d);
             case FIEND -> infernalOrb(d);
             case WRAITH -> shadowDagger(d);
             case DRAUGR -> boneMaul(d);

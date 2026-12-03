@@ -44,7 +44,7 @@ public final class Session {
     public long frenzyAt;
     public Form frenzyForm = Form.HUMAN;
 
-    // Blood Moon (werewolf ultimate). Until-times are epoch ms, 0 = not active.
+    // Blood Moon (Lycan ultimate). Until-times are epoch ms, 0 = not active.
     public long bloodMoonUntil;
     public long bloodMoonMaxUntil;
     public int bloodMoonKills;

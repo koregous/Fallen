@@ -100,7 +100,7 @@ public final class SkillManager {
 
     // ------------------------------------------------------------------ damage helpers
 
-    /** Damage credited to the caster (kills give Essence). Skips the werewolf claw override. */
+    /** Damage credited to the caster (kills give Essence). Skips the Lycan claw override. */
     public void deal(Player caster, Skill skill, LivingEntity target, double amount) {
         touch(caster, skill, target);
         dealing = true;
@@ -367,7 +367,7 @@ public final class SkillManager {
 
     private static Sound primeSound(Form f) {
         return switch (f) {
-            case WEREWOLF -> Sound.ENTITY_WOLF_GROWL;
+            case LYCAN -> Sound.ENTITY_WOLF_GROWL;
             case FROSTLING -> Sound.BLOCK_AMETHYST_BLOCK_CHIME;
             case WRAITH -> Sound.ENTITY_PHANTOM_AMBIENT;
             case DRAUGR -> Sound.ENTITY_WITHER_SKELETON_AMBIENT;
@@ -379,7 +379,7 @@ public final class SkillManager {
 
     private static Particle accentParticle(Form f) {
         return switch (f) {
-            case WEREWOLF -> Particle.FLAME;
+            case LYCAN -> Particle.FLAME;
             case FROSTLING -> Particle.SNOWFLAKE;
             case WRAITH -> Particle.SQUID_INK;
             case DRAUGR -> Particle.SOUL;
@@ -391,7 +391,7 @@ public final class SkillManager {
 
     private static Color auraColor(Form f) {
         return switch (f) {
-            case WEREWOLF -> Color.fromRGB(190, 20, 20);
+            case LYCAN -> Color.fromRGB(190, 20, 20);
             case FROSTLING -> Color.fromRGB(120, 200, 255);
             case WRAITH -> Color.fromRGB(40, 20, 70);
             case DRAUGR -> Color.fromRGB(70, 140, 140);

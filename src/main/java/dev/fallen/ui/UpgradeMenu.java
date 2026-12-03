@@ -27,7 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class UpgradeMenu implements Listener {
-    private static final int SLOT_TAB_WEREWOLF = 1;
+    private static final int SLOT_TAB_LYCAN = 1;
     private static final int SLOT_TAB_FIEND = 2;
     private static final int SLOT_TAB_FROSTLING = 3;
     private static final int SLOT_TAB_WRAITH = 4;
@@ -59,7 +59,7 @@ public final class UpgradeMenu implements Listener {
         Session s = plugin.forms().peek(p);
         Form pref = d.preferred(); // may be "human" in permanent mode, which has no tab
         Form tab = s != null && s.effectsApplied && s.form.isMonster() ? s.form
-                : (pref != null && pref.isMonster() ? pref : Form.WEREWOLF);
+                : (pref != null && pref.isMonster() ? pref : Form.LYCAN);
         Holder h = new Holder();
         h.tab = tab;
         h.inv = plugin.getServer().createInventory(h, 54, Component.text("Fallen: Upgrades"));
@@ -77,7 +77,7 @@ public final class UpgradeMenu implements Listener {
         ItemStack filler = item(Material.GRAY_STAINED_GLASS_PANE, Component.text(" "), List.of(), false);
         for (int i = 0; i < 54; i++) inv.setItem(i, filler);
 
-        inv.setItem(SLOT_TAB_WEREWOLF, tabItem(Form.WEREWOLF, Material.BONE, h.tab == Form.WEREWOLF, d));
+        inv.setItem(SLOT_TAB_LYCAN, tabItem(Form.LYCAN, Material.BONE, h.tab == Form.LYCAN, d));
         inv.setItem(SLOT_TAB_FIEND, tabItem(Form.FIEND, Material.SOUL_LANTERN, h.tab == Form.FIEND, d));
         inv.setItem(SLOT_TAB_FROSTLING, tabItem(Form.FROSTLING, Material.PACKED_ICE, h.tab == Form.FROSTLING, d));
         inv.setItem(SLOT_TAB_WRAITH, tabItem(Form.WRAITH, Material.PHANTOM_MEMBRANE, h.tab == Form.WRAITH, d));
@@ -86,7 +86,7 @@ public final class UpgradeMenu implements Listener {
         inv.setItem(SLOT_TAB_GHOUL, tabItem(Form.GHOUL, Material.ROTTEN_FLESH, h.tab == Form.GHOUL, d));
         inv.setItem(SLOT_INFO, item(Material.AMETHYST_SHARD,
                 line("Essence", NamedTextColor.GOLD),
-                List.of(line("Lycan: " + d.essence(Form.WEREWOLF), NamedTextColor.RED),
+                List.of(line("Lycan: " + d.essence(Form.LYCAN), NamedTextColor.RED),
                         line("Fiend: " + d.essence(Form.FIEND), NamedTextColor.DARK_PURPLE),
                         line("Frostling: " + d.essence(Form.FROSTLING), NamedTextColor.AQUA),
                         line("Wraith: " + d.essence(Form.WRAITH), NamedTextColor.GRAY),
@@ -212,7 +212,7 @@ public final class UpgradeMenu implements Listener {
         PlayerData d = plugin.store().get(p);
 
         switch (slot) {
-            case SLOT_TAB_WEREWOLF -> { h.tab = Form.WEREWOLF; render(p, h); return; }
+            case SLOT_TAB_LYCAN -> { h.tab = Form.LYCAN; render(p, h); return; }
             case SLOT_TAB_FIEND -> { h.tab = Form.FIEND; render(p, h); return; }
             case SLOT_TAB_FROSTLING -> { h.tab = Form.FROSTLING; render(p, h); return; }
             case SLOT_TAB_WRAITH -> { h.tab = Form.WRAITH; render(p, h); return; }

@@ -37,7 +37,7 @@ public final class CombatListener implements Listener {
     public CombatListener(FallenPlugin plugin) { this.plugin = plugin; }
 
     /**
-     * Werewolf claws sit on top of the held weapon: weapon damage (enchants, crits and attack charge already in it)
+     * Lycan claws sit on top of the held weapon: weapon damage (enchants, crits and attack charge already in it)
      * plus a form bonus that is scaled by charge the same way. Bare hands get a floor so an unarmed wolf is still
      * viable. Full-charge hits build Frenzy, so spam-clicking pays less than timed swings.
      */
@@ -50,8 +50,8 @@ public final class CombatListener implements Listener {
         if (s == null || !s.effectsApplied || !s.form.isMonster()) return;
 
         double charge = plugin.skills().chargeScale(p, s);
-        boolean holdingClaws = s.form == Form.WEREWOLF && plugin.hotbar().isClaws(p.getInventory().getItemInMainHand());
-        if (s.form == Form.WEREWOLF) {
+        boolean holdingClaws = s.form == Form.LYCAN && plugin.hotbar().isClaws(p.getInventory().getItemInMainHand());
+        if (s.form == Form.LYCAN) {
             PlayerData d = plugin.store().get(p);
             double k = 0.2 + 0.8 * charge * charge;
             double claw = plugin.skills().bloodMoon().clawMultiplier(s); // Blood Moon: bigger claws
@@ -69,7 +69,7 @@ public final class CombatListener implements Listener {
         double fullCharge = plugin.getConfig().getDouble("frenzy.full-charge", 0.9);
 
         // Lycan: remember whether the target was already bleeding BEFORE this hit adds its own bleed (see onBleedHeal)
-        s.bleedHeal = s.form == Form.WEREWOLF && validTarget && charge >= fullCharge
+        s.bleedHeal = s.form == Form.LYCAN && validTarget && charge >= fullCharge
                 && plugin.skills().isBleeding(e.getEntity());
 
         // Blood Moon: every full-charge hit sends an arc; every Nth one Rends (cashes in the target's bleed).
@@ -77,7 +77,7 @@ public final class CombatListener implements Listener {
         s.bmStrike = false;
         s.rendDamage = 0;
         s.rendSaved = null;
-        if (s.form == Form.WEREWOLF && validTarget && charge >= fullCharge
+        if (s.form == Form.LYCAN && validTarget && charge >= fullCharge
                 && plugin.skills().bloodMoon().active(s) && e.getEntity() instanceof LivingEntity struck) {
             s.bmStrike = true;
             s.rendCountBefore = s.rendCount;
@@ -144,8 +144,8 @@ public final class CombatListener implements Listener {
             plugin.passives().clawsHit(p, victim);
         }
 
-        // Frenzy threshold: with enough stacks a werewolf's claws leave a bleed
-        if (s.form == Form.WEREWOLF && validTarget
+        // Frenzy threshold: with enough stacks a Lycan's claws leave a bleed
+        if (s.form == Form.LYCAN && validTarget
                 && plugin.skills().frenzy(p) >= plugin.getConfig().getInt("frenzy.thresholds.werewolf-bleed.stacks", 3)) {
             plugin.skills().clawBleed(p, e.getEntity());
         }
@@ -164,7 +164,7 @@ public final class CombatListener implements Listener {
         s.fullChargeHit = false;
         if (!(e.getEntity() instanceof LivingEntity target)) return;
         var cfg = plugin.getConfig();
-        boolean wolf = s.form == Form.WEREWOLF;
+        boolean wolf = s.form == Form.LYCAN;
         boolean frost = s.form == Form.FROSTLING;
         boolean shade = s.form == Form.WRAITH;
         boolean draugrForm = s.form == Form.DRAUGR;
@@ -241,7 +241,7 @@ public final class CombatListener implements Listener {
         Session s = plugin.forms().peek(p);
         if (s == null || !s.bleedHeal) return;
         s.bleedHeal = false;
-        if (!s.effectsApplied || s.form != Form.WEREWOLF) return;
+        if (!s.effectsApplied || s.form != Form.LYCAN) return;
         // Ferocity: the lower the wolf is, the more a bleeding hit heals; overflow past full health becomes Gorge
         double heal = plugin.passives().bleedHeal(p, s);
         if (heal <= 0) return;
@@ -283,7 +283,7 @@ public final class CombatListener implements Listener {
         double rend = s.rendDamage;
         s.bmStrike = false;
         s.rendDamage = 0;
-        if (!s.effectsApplied || s.form != Form.WEREWOLF || !(e.getEntity() instanceof LivingEntity target)) return;
+        if (!s.effectsApplied || s.form != Form.LYCAN || !(e.getEntity() instanceof LivingEntity target)) return;
         final double hit = e.getFinalDamage();
         final Location at = target.getLocation();
         Bukkit.getScheduler().runTask(plugin, () -> bloodMoonStrike(p, target, at, hit, rend));
@@ -349,7 +349,7 @@ public final class CombatListener implements Listener {
         if (!(e.getDamager() instanceof Player p)) return;
         if (e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         Session s = plugin.forms().peek(p);
-        if (s == null || s.form != Form.WEREWOLF) return;
+        if (s == null || s.form != Form.LYCAN) return;
         double share = plugin.skills().bloodMoon().lifesteal(p, s);
         if (share <= 0 || !plugin.targeting().isTarget(p, e.getEntity())) return;
         double dealt = e.getFinalDamage();
@@ -491,7 +491,7 @@ public final class CombatListener implements Listener {
     public void onCombust(EntityCombustEvent e) {
         if (!(e.getEntity() instanceof Player p)) return;
         Session s = plugin.forms().peek(p);
-        if (s != null && s.effectsApplied && s.form == Form.WEREWOLF) plugin.passives().fireSlow(p);
+        if (s != null && s.effectsApplied && s.form == Form.LYCAN) plugin.passives().fireSlow(p);
     }
 
     /** Imps never target players. A Wraith is only noticed from close by, and never while cloaked. */

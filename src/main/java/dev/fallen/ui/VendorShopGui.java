@@ -133,7 +133,7 @@ public final class VendorShopGui implements Listener {
     /** Same icons as the upgrade screen's tabs. */
     public static Material icon(Form f) {
         return switch (f) {
-            case WEREWOLF -> Material.BONE;
+            case LYCAN -> Material.BONE;
             case FIEND -> Material.SOUL_LANTERN;
             case FROSTLING -> Material.PACKED_ICE;
             case WRAITH -> Material.PHANTOM_MEMBRANE;

@@ -41,7 +41,7 @@ public final class DialogChoiceUi implements ChoiceUi.View {
         // One line of body text: each button carries the form's name and role, the long description is its tooltip
 
         List<ActionButton> buttons = new ArrayList<>();
-        addButton(buttons, p, first, perm, Form.WEREWOLF, NamedTextColor.RED);
+        addButton(buttons, p, first, perm, Form.LYCAN, NamedTextColor.RED);
         addButton(buttons, p, first, perm, Form.FIEND, NamedTextColor.DARK_PURPLE);
         addButton(buttons, p, first, perm, Form.FROSTLING, NamedTextColor.AQUA);
         addButton(buttons, p, first, perm, Form.WRAITH, NamedTextColor.GRAY);

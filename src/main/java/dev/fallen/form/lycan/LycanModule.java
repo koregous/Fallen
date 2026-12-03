@@ -21,7 +21,7 @@ public final class LycanModule implements FormModule {
     public BleedManager bleed() { return bleed; }
     public BloodMoonSkill bloodMoon() { return bloodMoon; }
 
-    @Override public Form form() { return Form.WEREWOLF; }
+    @Override public Form form() { return Form.LYCAN; }
 
     @Override public void start(Map<Skill, ActiveSkill> ex) {
         ex.put(Skill.POUNCE, new PounceSkill(plugin));

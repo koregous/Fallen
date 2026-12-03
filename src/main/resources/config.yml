@@ -206,7 +206,7 @@ stagger:                        # hit-built poise: break it and the target is st
 
 hit-chain:                      # every full-charge melee hit on a valid target shortens cooldowns a little
   enabled: true
-  blood-moon-multiplier: 1.0    # werewolf hit-chain strength while Blood Moon is active (its attack speed already hits more often)
+  blood-moon-multiplier: 1.0    # Lycan hit-chain strength while Blood Moon is active (its attack speed already hits more often)
   werewolf:
     pounce-seconds: 0.5
     howl-seconds: 0.3
@@ -616,7 +616,7 @@ skills:
     slow-amplifier: 0                 # tier 2B (Miasma): Slowness I
     kill-heal: 2                      # tier 3: HP per kill inside the zone (the kill also leaves a Rot Field)
 
-  blood_moon:                   # werewolf ultimate (slot 3). Needs full Frenzy, spends all of it.
+  blood_moon:                   # Lycan ultimate (slot 3). Needs full Frenzy, spends all of it.
     ultimate: true
     cooldown: [90, 80, 80, 70]            # starts when Blood Moon ENDS, not when it is cast
     duration-seconds: [10, 12, 12, 14]

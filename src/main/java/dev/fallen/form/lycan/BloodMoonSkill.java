@@ -26,7 +26,7 @@ import java.time.Duration;
 import java.util.Locale;
 
 /**
- * Werewolf ultimate. Needs full Frenzy and spends all of it. For a short window the wolf is larger, faster, heals
+ * Lycan ultimate. Needs full Frenzy and spends all of it. For a short window the wolf is larger, faster, heals
  * from its hits and cannot be slowed or knocked back; kills extend the window. The cooldown starts when it ends,
  * and a wolf that ran out of enemies pays with a short Exhaustion.
  */
@@ -102,7 +102,7 @@ public final class BloodMoonSkill implements ActiveSkill {
                 if (!p.isOnline() || cur != s) { cancel(); return; }
                 if (cur.bloodMoonUntil == 0) { cancel(); return; } // ended elsewhere (dawn, form change, death)
                 long n = System.currentTimeMillis();
-                if (p.isDead() || !cur.effectsApplied || cur.form != Form.WEREWOLF) {
+                if (p.isDead() || !cur.effectsApplied || cur.form != Form.LYCAN) {
                     end(p, cur, false);
                     cancel();
                     return;

@@ -54,7 +54,7 @@ public final class PassiveEffects {
         removeForm(p);
         Tuning t = plugin.tuning();
         switch (form) {
-            case WEREWOLF -> {
+            case LYCAN -> {
                 double speed = t.val(Skill.PACK_INSTINCT, "speed", d.tier(Skill.PACK_INSTINCT));
                 addMod(p, Attribute.MOVEMENT_SPEED, speedKey, speed);
             }
@@ -249,7 +249,7 @@ public final class PassiveEffects {
         if (toHealth > 0) p.setHealth(p.getHealth() + toHealth);
         double over = amount - toHealth;
         double added = 0;
-        if (over > 0 && s != null && s.form == Form.WEREWOLF) {
+        if (over > 0 && s != null && s.form == Form.LYCAN) {
             double cap = gorgeCap(s);
             double abs = p.getAbsorptionAmount();
             s.gorge = Math.min(s.gorge, abs); // damage may have eaten into it
@@ -370,7 +370,7 @@ public final class PassiveEffects {
                 if (ghoulBlocks(p, type) && p.hasPotionEffect(type)) p.removePotionEffect(type);
             }
         }
-        if (form == Form.WEREWOLF) {
+        if (form == Form.LYCAN) {
             gorgeTick(p, plugin.forms().peek(p));
             if (p.getFireTicks() > 0) fireSlow(p);
             else clearFireSlow(p);
@@ -389,10 +389,10 @@ public final class PassiveEffects {
         return plugin.tuning().val(Skill.PACK_INSTINCT, "claw-floor", d.tier(Skill.PACK_INSTINCT));
     }
 
-    public void updateGlow(Collection<Player> werewolves) {
+    public void updateGlow(Collection<Player> lycans) {
         Set<UUID> desired = new HashSet<>();
         if (plugin.getConfig().getBoolean("skills.pack_instinct.glow", true)) {
-            for (Player p : werewolves) {
+            for (Player p : lycans) {
                 PlayerData d = plugin.store().get(p);
                 double r = plugin.tuning().val(Skill.PACK_INSTINCT, "glow-radius", d.tier(Skill.PACK_INSTINCT));
                 for (LivingEntity e : p.getWorld().getNearbyLivingEntities(p.getLocation(), r)) {

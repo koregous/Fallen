@@ -18,7 +18,7 @@ public final class Milestones {
         int reward = plugin.getConfig().getInt("milestones." + id, 0);
         if (reward > 0) {
             Form bucket = plugin.forms().isActive(p) ? plugin.forms().peek(p).form
-                    : (d.preferred() != null ? d.preferred() : Form.WEREWOLF);
+                    : (d.preferred() != null ? d.preferred() : Form.LYCAN);
             d.addEssence(bucket, reward);
             d.lifetimeEssence += reward;
         }

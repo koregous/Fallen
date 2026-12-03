@@ -255,9 +255,9 @@ and hit harder the longer a target stays sick. Every number is a first suggestio
 ## Class signatures (Class Signature Plan)
 - **Frenzy is spent on hit, not on cast.** Skills receive a `FrenzyTicket` and `commit()` it when they land: a missed Pounce or a Hexbolt that hits a wall keeps your stacks. Howl, Hellcircle and ultimates commit on cast.
 - Skills that land call `Session.grantFullCharge`, so the next swing is a full-charge hit.
-- Fiends build Frenzy from range (`frenzy.fiend-sources`). Thresholds (`frenzy.thresholds`): 3 stacks = werewolf claw bleed / longer Hexbolt marks; max = **Primed** (ultimate castable, cue + pulsing HUD star).
+- Fiends build Frenzy from range (`frenzy.fiend-sources`). Thresholds (`frenzy.thresholds`): 3 stacks = Lycan claw bleed / longer Hexbolt marks; max = **Primed** (ultimate castable, cue + pulsing HUD star).
 - **Skill 3 = ultimate**, config flag `skills.<id>.ultimate`, needs max Frenzy, refused casts cost nothing.
-- **Blood Moon** (werewolf): scale, attack speed, knockback immunity, lifesteal, x1.5 claws, x2 Frenzy gain, halved Pounce cooldown, slows/weakness stripped. Bleed heal scales as if you were at least `ferocity-floor` wounded and Gorge is larger and does not fade. Every `rend-every`th full-charge hit is a Rend (the target's remaining bleed times `rend-bleed-multiplier` plus `rend-flat-damage`, capped by `rend-max-damage`, then the bleed restarts), and every full-charge hit arcs `arc-damage-fraction` of its damage to one more enemy behind the target. Kills extend it (cap 20 s). Cooldown starts when it ends; natural end exhausts the wolf (tier 3 removes it).
+- **Blood Moon** (Lycan): scale, attack speed, knockback immunity, lifesteal, x1.5 claws, x2 Frenzy gain, halved Pounce cooldown, slows/weakness stripped. Bleed heal scales as if you were at least `ferocity-floor` wounded and Gorge is larger and does not fade. Every `rend-every`th full-charge hit is a Rend (the target's remaining bleed times `rend-bleed-multiplier` plus `rend-flat-damage`, capped by `rend-max-damage`, then the bleed restarts), and every full-charge hit arcs `arc-damage-fraction` of its damage to one more enemy behind the target. Kills extend it (cap 20 s). Cooldown starts when it ends; natural end exhausts the wolf (tier 3 removes it).
 - **Hunt** (Pounce tier 3): a landed Pounce chains up to 2 more leaps (60% damage, +1 Frenzy each).
 - **Cataclysm** (fiend): rooted channel with a shrinking telegraph, then a blast. Marked enemies take x1.5 and detonate on neighbours. More than 6 damage taken while channeling fizzles it (50% cooldown refund). Leaves burning ground.
 - **Ember Step** (Hellcircle tier 3): recast within 4 s to teleport to the circle; no charge or cooldown used.
@@ -298,7 +298,7 @@ Hearth respec, death penalty, real advancement toasts (needs a datapack). Backlo
 5b. Draugr: let zombies hit you and watch the Grudge bar; Maul hit spends 25%; Bonewall vs skeleton arrows; Reckoning end shockwave; halved regen.
 5c. Hollow: kill 4 mobs (the oldest Thrall is replaced); Scythe hit makes Thralls focus; Soul Harvest with no Thrall costs nothing; Legion does not evict ordinary Thralls; night ending removes every Thrall.
 5d. Ghoul: Fang full-charge hits add stacks and spam-clicks do not; Venom pulses speed up with stacks and Virulence shows on the action bar; potions, milk and golden apples are refused while rotten flesh works; kill a 3+ stack mob for a Rot Field (max 4); Pestilence with nothing poisoned costs nothing; Blight doubles pulse speed and cleans up on death, relog and dawn.
-6. Combat feel (werewolf): spam-click vs timed swings on a mob: timed swings must hit harder and build Frenzy, spam must not.
+6. Combat feel (Lycan): spam-click vs timed swings on a mob: timed swings must hit harder and build Frenzy, spam must not.
    If Frenzy never builds or charge always reads full/empty, the swing-vs-attack packet order assumption in
    `Session.hitReference` is the thing to check.
 7. Kill chain: kill a hostile right after Pounce/Hexbolt and watch the cooldown timers drop; kill a marked mob as Fiend for the refund.
