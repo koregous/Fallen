@@ -5,39 +5,24 @@
 # ==========================================================================
 
 form:
-  # permanent: you carry the form you chose all the time. The first choice is free, changing it later costs a
-  #            Sigil bought from the Vendor with Essence. Dusk, dawn and the switch window are not used.
-  # night:     the original behaviour: choose a form at dusk, it ends at dawn.
+  # permanent: you carry the form you chose all the time. The first choice is free. Changing it later costs a
+  #            little Essence (see switch: below). Dusk, dawn and the switch window are not used.
+  # night:     the lore mode: choose a form at dusk, it ends at dawn. Switching follows the switch window and is free.
   # Changing this and running /forms admin reload takes effect at once for everyone online.
   mode: permanent              # permanent | night
 
-sigil:
-  cooldown-seconds: 30         # after using a Sigil, how long before the next one works
-  material: ECHO_SHARD         # what Sigils look like. Existing Sigils keep working if you change it
-
-vendor:
-  enabled: true                # only used in permanent mode
-  mode: both                   # fixed | wandering | both  (wandering vendors are not built yet; only "fixed" does anything)
-  guard: warden                # warden | iron_golem
-  guard-ai: true               # false = guard stands still
-  price-by-tier: [10, 20, 35]  # sigil price, by unlock.tiers
-  price-humanity: 5
-  wandering:
-    spawn-interval-minutes: 20
-    interval-jitter-percent: 30
-    stay-minutes: 10
-    min-distance: 24
-    max-distance: 48
-    max-per-server: 2
-    announce-radius: 64
-    walk: true
-    directions: [north, north-east, east, south-east, south, south-west, west, north-west]
+switch:                        # permanent mode only: what changing form costs
+  cost-by-tier: [5, 10, 15]    # Essence per change, by the target form's price tier (unlock.tiers). Becoming human is free
+  cooldown-seconds: 30         # after a change, how long before the next one (the first choice is free and has no cooldown)
+  refund-legacy-sigils: true   # old Sigils found in an inventory on join are removed and paid back as Essence
 
 night:
   # Night mode only (form.mode: night). In permanent mode only enabled-worlds and reference-world still matter.
   reference-world: world        # the world whose night drives the dusk choice
-  # Night source: with FallenCovenant installed, night is whatever Covenant says (Covenant.isNight).
-  # Without it, Fallen falls back to plain world time (tick 12000 to 24000).
+  # Where night comes from:
+  #   world:    plain world time (tick 12000 to 24000). /time set night and /forms admin night on work.
+  #   covenant: whatever FallenCovenant says (Covenant.isNight). Needs FallenCovenant installed, else world is used.
+  source: world                 # world | covenant
   enabled-worlds: [world]       # worlds where players transform
   check-interval-ticks: 20
 
@@ -743,7 +728,7 @@ messages:
     - "<gray>Each night you may become a <red>Lycan</red>, a <dark_purple>Fiend</dark_purple>, a <aqua>Frostling</aqua>, a <#7F8FA6>Wraith</#7F8FA6>, a <#4F8A8B>Draugr</#4F8A8B>, a <#C9B37E>Hollow</#C9B37E> or a <#7FA02A>Ghoul</#7FA02A>.</gray>"
     - "<gray><white>Shift + Space</white> turns skill mode on and off. Hotbar <white>1 2 3</white> = skills (<green>green</green> ready, <red>red</red> cooling down, gray locked). <white>4</white> = your signature weapon. <white>5</white> shows Frenzy.</gray>"
     - "<gray>Press the number to cast. Skill 3 is your ultimate and needs full Frenzy.</gray>"
-    - "<gray><white>Shift + F</white> or <white>/forms</white> opens upgrades. Spend Essence earned from kills.</gray>"
+    - "<gray><white>/forms</white> opens your forms: unlock new ones and change into the ones you own. <white>Shift + F</white> or <white>/skills</white> opens upgrades. Spend Essence earned from kills.</gray>"
     - "<gray>Fully charged hits build <red>Frenzy</red>; skills spend it when they land. Kills and hits shorten cooldowns, so keep moving through the pack.</gray>"
     - "<gray>You may switch form until you earn Essence or the window ends.</gray>"
   dialog-first: "Night falls and the Fallen rise. Choose what you become until dawn. You can change your mind for a short while, until you earn Essence."
@@ -765,47 +750,40 @@ messages:
   dialog-controls: "Controls: Shift+Space toggles skill mode. Then keys 1-3 cast your skills, key 4 is your signature weapon, key 5 shows Frenzy. Shift+F opens upgrades."
 
   # ---- permanent mode (form.mode: permanent) ----
-  dialog-first-perm: "Welcome to the frontier. Choose the form you will carry. Changing it later needs a Sigil from the Vendor."
+  dialog-first-perm: "Welcome to the frontier. Choose the form you will carry. You can change it later for a little Essence, and unlock more forms in /forms."
+  dialog-locked-hint: "<gray>Locked forms are unlocked in <white>/forms</white> with Essence.</gray>"
+  dialog-locked-perm: "<gray><form> (<role>): <cost> Essence. Unlock it in <white>/forms</white>.</gray>"
   perm-became: "<gray>You are now a <form>.</gray>"
   perm-already: "<gray>You are already a <form>.</gray>"
-  perm-need-sigil: "<red>Changing form needs a <form> Sigil. Find the Vendor.</red>"
-  perm-locked: "<red>You have not unlocked <form>. The Vendor sells it for <cost> Essence.</red>"
-  unlock-at-vendor: "<gray>Forms are unlocked at the Vendor now. <white>/forms vendor</white> shows where.</gray>"
+  perm-locked: "<red>You have not unlocked <form>. Unlock it for <cost> Essence in <white>/forms</white>.</red>"
   bossbar-permanent: "<form> <dark_gray>•</dark_gray> <gold>Essence: <essence></gold>"
   mode-changed: "<gray>Form mode is now <white><mode></white>.</gray>"
 
-  # ---- sigils ----
-  sigil-name: "<form> Sigil"
-  sigil-name-human: "Sigil of Humanity"
-  sigil-lore:
-    - "<gray>Right-click to become a <form>.</gray>"
-    - "<dark_gray>Consumed on use.</dark_gray>"
-  sigil-used: "<gray>The sigil crumbles. You become a <form>.</gray>"
-  sigil-cooldown: "<red>The sigil is still cold. Wait <seconds>s.</red>"
-  sigil-disabled: "<gray>Sigils do nothing while forms follow the night.</gray>"
+  # ---- changing form (permanent mode) ----
+  switch-paid: "<gray>You become a <form>. <cost> Essence spent.</gray>"
+  switch-short: "<red>Becoming a <form> costs <cost> Essence. You have <have>.</red>"
+  switch-cooldown: "<red>You changed form a moment ago. Wait <seconds>s.</red>"
+  # ---- Forms screen (/forms) ----
+  forms-title: "Fallen: Forms"
+  forms-info: "<gold>Essence: <essence></gold>"
+  forms-info-current: "<gray>Current form: <form> (<gold><essence></gold>)</gray>"
+  forms-info-pool: "<gray>Spent from the form you wear first, then your others.</gray>"
+  forms-info-earn: "<gray>Earn Essence from kills while transformed.</gray>"
+  forms-current: "<green>You are this form.</green>"
+  forms-click-become: "<yellow>Click to become <form>.</yellow>"
+  forms-switch-cost: "<gray>Costs <gold><cost> Essence</gold> to change. You have <gold><have></gold>.</gray>"
+  forms-cooldown: "<red>Changed form too recently. Wait <seconds>s.</red>"
+  forms-night-switch: "<gray>Follows the switch window. Free.</gray>"
+  forms-locked-name: "<dark_gray><form> (locked)</dark_gray>"
+  forms-locked-click: "<yellow>Click to unlock: <cost> Essence</yellow> <gray>(you have <have>)</gray>"
+  forms-locked-confirm: "<gold>Click again to confirm.</gold>"
+  forms-confirm-bar: "<yellow>Click <form> again to spend <cost> Essence and unlock it.</yellow>"
+  forms-human: "<white>Become human</white>"
+  forms-human-lore: "<gray>Free.</gray>"
+  forms-upgrades: "<yellow>Upgrades</yellow>"
+  forms-upgrades-lore: "<gray>Spend Essence on skills.</gray>"
+  forms-close: "<red>Close</red>"
+  forms-prev: "<white>Previous page (<page>/<pages>)</white>"
+  forms-next: "<white>Next page (<page>/<pages>)</white>"
 
-  # ---- vendor shop ----
-  vendor-title: "The Vendor"
-  vendor-greeting: "<gray>\"Essence spends the same everywhere, friend.\"</gray>"
-  vendor-unlock: "<gold>Unlock <form></gold> <gray>(<cost> Essence)</gray>"
-  vendor-sigil: "<gold><form> Sigil</gold> <gray>(<cost> Essence)</gray>"
-  vendor-humanity: "<white>Sigil of Humanity</white> <gray>(<cost> Essence)</gray>"
-  vendor-owned: "<green>Owned</green>"
-  vendor-bought: "<green>Bought <item> for <cost> Essence.</green>"
-  vendor-short: "<red>That costs <cost> Essence. You have <have>.</red>"
-  vendor-need-unlock: "<red>Unlock <form> first.</red>"
-
-  # ---- vendor visits ----
-  vendor-arrive-bar: "<gold>A wandering vendor has set up camp <yellow><dist> blocks <dir></yellow></gold>"
-  vendor-arrive-chat: "<gold>[Vendor]</gold> <gray>A vendor is trading near <white><x>, <y>, <z></white> (<dist> blocks <dir>). Gone in about <minutes> min.</gray>"
-  vendor-leave: "<gray>The vendor packs up and leaves.</gray>"
-  vendor-where-none: "<gray>No vendor is trading right now. They turn up every so often near travellers.</gray>"
-  vendor-where-fixed: "<gray>The fixed vendor stands at <white><x>, <y>, <z></white>.</gray>"
-  vendor-where-active: "<gray>A vendor is near <white><x>, <y>, <z></white>, <minutes> min left.</gray>"
-
-  # ---- admin ----
-  vendor-set: "<green>Fixed vendor placed here.</green>"
-  vendor-removed: "<gray>Fixed vendor removed.</gray>"
-  vendor-spawned: "<green>Vendor sent to <player>.</green>"
-  vendor-skip: "<red>No vendor spawned: <reason>.</red>"
-  vendor-given: "<green>Gave <n> <form> Sigil to <player>.</green>"
+  legacy-sigil-refund: "<gray>Sigils are gone. Your old sigils were turned into <gold><essence> Essence</gold>.</gray>"

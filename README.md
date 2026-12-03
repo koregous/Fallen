@@ -7,7 +7,7 @@ Planned, not implemented: Harpy, Käiju and Siren.
 ## Requirements
 - Paper 26.2+ and **Java 25** (server and build)
 - Gradle 9.1+ (Java 25 support). No wrapper is included: run `gradle build`
-- **FallenCovenant** (soft dependency). With it, night is whatever Covenant says (`EventService.isNight`) and Fallen provides Covenant's `FormService`. Without it Fallen falls back to the plain world clock (tick 12000 to 24000, world `night.reference-world`). A pinned night clock therefore needs Covenant. Fallen is built against `fallencovenant-api` 1.9.0
+- **FallenCovenant** (soft dependency). Whenever it is installed Fallen provides Covenant's `FormService`. Night itself comes from `night.source`: `world` (default) is the plain world clock (tick 12000 to 24000, world `night.reference-world`), so `/time set night` works; `covenant` is opt-in and uses what Covenant says (`EventService.isNight`). Fallen is built against `fallencovenant-api` 1.9.0
 - Optional: LibsDisguises (visual disguises, driven by console commands in `config.yml`). **Disguises are off by default** (`disguises.enabled: false`): they were annoying to play with. Nothing else depends on them
 - Fallen bundles no third-party code or assets. Paper API and Covenant API are `compileOnly`
 
@@ -35,20 +35,22 @@ clickable chat buttons automatically.
   crashes mid-mode, they are restored from the player's data on next join. On death with keepInventory on they are put back into
   their slots at once; with keepInventory off they drop with the rest of your items.
 - Panes and the weapon cannot be dropped, moved, swapped to the off hand or placed.
-- `Shift + F` (`ui.sneak-swap-opens-upgrades`) or `/forms` opens the upgrade screen. Plain `F` is vanilla again. `/skills` is an alias of `/forms`.
+- `Shift + F` (`ui.sneak-swap-opens-upgrades`), `/skills` or `/forms upgrades` opens the **Upgrades** screen. `/forms` opens the **Forms** screen (unlock forms and change form). The Forms screen has an Upgrades button and the Upgrades screen has a Change form / Forms button. Plain `F` is vanilla again.
 - The old F-then-click scheme, the F-toggled skill bar, Q / number-key bar casting and every `controls.scheme` / `skill-bar.*` key are gone.
-- `/forms choose <lycan|fiend|frostling|wraith|draugr|hollow|ghoul|human>`, `/forms unlock [form]`, `/forms ask on|off`, `/forms optout on|off`, `/forms status`, `/forms help` (prints `messages.tutorial`)
+- `/forms` (Forms screen), `/forms upgrades`, `/forms choose <lycan|fiend|frostling|wraith|draugr|hollow|ghoul|human>`, `/forms unlock [form]`, `/forms ask on|off`, `/forms optout on|off`, `/forms status`, `/forms help` (prints `messages.tutorial`)
 - Admin (`fallen.admin`): `/forms admin essence give|set <player> <form> <n>`, `reset`, `respec`,
   `setform`, `unlock <player> <form>`, `night on|off` (moves the world clock), `dummy spawn|remove`, `reload`
 
-## Form modes, Sigils and the Vendor
+## Form modes and the Forms screen
 `form.mode` in `config.yml`:
-- `permanent` (default): you carry your form all the time, day or night, so it works under a pinned night. The first choice is free. Changing later costs a **Sigil** of the target form (right-click it, or `/forms choose <form>` with one in your inventory; `sigil.cooldown-seconds` apart). The **Sigil of Humanity** turns you human.
-- `night`: the original dusk-to-dawn behaviour. Sigils do nothing.
+- `permanent` (default): you carry your form all the time, day or night. The first choice is free. Changing later costs a little Essence by the target form's price tier (`switch.cost-by-tier`, default 5 / 10 / 15), with a cooldown (`switch.cooldown-seconds`, default 30). Becoming human, re-selecting your current form and the first choice are free.
+- `night`: the lore mode: choose a form at dusk, it ends at dawn. Switching follows the switch window and is free. Forms are still unlocked with Essence.
 
-`/forms admin reload` applies a mode change immediately. In permanent mode forms are bought at the **Vendor** (`/forms vendor` says where). Its shop sells form unlocks, Sigils (`vendor.price-by-tier`, by `unlock.tiers`) and the Sigil of Humanity (`vendor.price-humanity`), all for Essence, taken from the form you wear first, then your largest balance.
+`/forms admin reload` applies a mode change immediately.
 
-Admin (`fallen.admin.vendor`): `/forms vendor set | remove | status | give <player> <form> [n]`. The fixed vendor is saved in `vendors.yml` and is never written to the chunk, so it cannot be orphaned. Wandering vendors are not built yet. See `NOTES-Permanent.md`.
+**The Forms screen (`/forms`)** shows one icon per form, paged (21 a page), in both modes. An owned form is lit: click to become it (permanent mode charges the switch price and starts the cooldown). A locked form is dim: click once to arm, click again within 5 seconds to spend the Essence and unlock it. "Become human" is free. The corner shows your pooled Essence. Essence is paid from the form you wear first, then your largest balance. The first-join dialog lists every form; locked ones are text lines with their role and price. See `NOTES-Permanent.md`.
+
+The Vendor and Sigils are gone. Sigils still in an inventory on join are turned into Essence (`switch.refund-legacy-sigils`). `vendors.yml` is no longer read and can be deleted.
 
 ## Unlocking forms
 
@@ -56,7 +58,7 @@ Two forms are free (Lycan and Fiend by default). Every other form is bought once
 already have. The price comes from a tier (`unlock.tiers`, `unlock.tier-costs` in `config.yml`; defaults 40 / 90 / 160).
 Essence is taken from your current form first, then from your other forms, largest balance first.
 
-- `/forms unlock` lists every form with its price; `/forms unlock <form>` buys one. The dusk dialog and the chat buttons
+- Click a locked form in the Forms screen (`/forms`) to buy it. `/forms unlock` lists every form with its price and `/forms unlock <form>` buys one without confirmation. The dusk dialog and the chat buttons
   show locked forms with their price.
 - Players who used a form before this existed keep it (the form they chose, or any form with Essence or upgrades).
 - `/forms admin unlock <player> <form>` grants a form for free; `/forms admin setform` also unlocks it.
@@ -203,9 +205,10 @@ and hit harder the longer a target stays sick. Every number is a first suggestio
 - **Hexbolt (skill 1) now throws a Fire Charge.** It is an ItemDisplay moved by the plugin, so it cannot break or ignite blocks. Pierce, chain, mark and Frenzy behave as before.
 
 ## What is implemented
-- Night comes from FallenCovenant (soft dependency; without it, plain world time), per-night state persisted (relog cannot reset the switch window). Fallen provides Covenant's `FormService` (`isMonster`)
+- Night comes from `night.source` (`world` by default, `covenant` opt-in via FallenCovenant), per-night state persisted (relog cannot reset the switch window). Fallen provides Covenant's `FormService` (`isMonster`)
 - First-night dialog, "ask every dusk", last-form auto-apply with switch / stay-human buttons, opt-out
-- Essence form unlocks: free forms, tiered prices, `/forms unlock`, locked forms shown with their price, existing players grandfathered
+- Essence form unlocks: free forms, tiered prices, the Forms screen and `/forms unlock`, locked forms shown with their price, existing players grandfathered
+- Forms screen (paged, both modes), permanent-mode switch cost and cooldown, data-driven Upgrades tabs (paged past 7 forms)
 - Frostling: Frostborn (snow immunity, fire price), Frostblade, Icedust, Glacial Pulse, Winter Storm
 - Switch window (config) that closes early when Essence is earned
 - Wraith: Veilwalk (notice range, sneak speed, light price), Shadow Dagger backstabs, Shadowstep, Hollow Cloak, Eclipse
@@ -243,7 +246,7 @@ and hit harder the longer a target stays sick. Every number is a first suggestio
   to shine, so that has to be tuned there.
 
 ## Integration
-- **FallenCovenant** (soft dependency): night comes from Covenant, and `FallenFormService` provides Covenant's `FormService` (a player is a monster only while transformed).
+- **FallenCovenant** (soft dependency): `FallenFormService` provides Covenant's `FormService` (a player is a monster only while transformed). With `night.source: covenant`, night also comes from Covenant.
 - **Hooks for other plugins** (set at runtime, nothing else is required):
   - `FallenAPI.setBannerZoneProvider(...)` (Essence multiplier in zones, Howl tier 3 reveal and mark)
   - `FallenAPI.setRestrictionProvider(...)` (block casting during sieges)
@@ -306,6 +309,7 @@ Hearth respec, death penalty, real advancement toasts (needs a datapack). Backlo
 9. Warblocks: confirm monster players can place and own them (no restriction by design).
 10. Form unlocks: see the checklist in `NOTES-Unlock.md` (price, payment order, grandfathering, dialog and chat buttons, admin grant).
 11. Death in skill mode: see `NOTES-DeathFix.md` (keepInventory on and off, signature-weapon forms, crash recovery).
+12. Forms screen, switch cost and night source: see the checklist in `NOTES-Permanent.md`.
 
 ## License
 Fallen Source License (see `LICENSE`). You may modify and redistribute Fallen, but you must keep the name "Fallen" and the credit

@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "dev.fallen"
-version = "1.7.2"
+version = "1.7.3"
 
 repositories {
     // FallenCovenant API: run `mvn install` in the FallenCovenant project first
