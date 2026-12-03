@@ -76,18 +76,25 @@ public final class CombatListener implements Listener {
         // The bleed is consumed here, BEFORE this hit's own claws bleed refreshes below, so the loop keeps going.
         s.bmStrike = false;
         s.rendDamage = 0;
+        s.rendSaved = null;
         if (s.form == Form.WEREWOLF && validTarget && charge >= fullCharge
                 && plugin.skills().bloodMoon().active(s) && e.getEntity() instanceof LivingEntity struck) {
             s.bmStrike = true;
+            s.rendCountBefore = s.rendCount;
             s.rendCount++;
             if (s.rendCount >= (int) plugin.tuning().flat(Skill.BLOOD_MOON, "rend-every", 3)) {
-                double left = plugin.skills().bleed().consume(p, struck);
-                if (left > 0) { // a Rend needs the wolf's own bleed on the target; otherwise it waits for the next hit
+                // a Rend needs the wolf's own bleed on the target; otherwise it waits for the next hit.
+                // onRendSettled gives the bleed back if another plugin cancels the hit after this point.
+                var saved = plugin.skills().bleed().consume(p, struck);
+                if (saved != null && saved.remaining() > 0) {
                     var t = plugin.tuning();
                     s.rendCount = 0;
+                    s.rendSaved = saved;
                     s.rendDamage = Math.min(t.flat(Skill.BLOOD_MOON, "rend-max-damage", 8.0),
-                            left * t.flat(Skill.BLOOD_MOON, "rend-bleed-multiplier", 2.0)
+                            saved.remaining() * t.flat(Skill.BLOOD_MOON, "rend-bleed-multiplier", 2.0)
                                     + t.flat(Skill.BLOOD_MOON, "rend-flat-damage", 2.0));
+                } else if (saved != null) {
+                    plugin.skills().bleed().restore(saved); // nothing left to cash in: leave the bleed alone
                 }
             }
         }
@@ -244,6 +251,24 @@ public final class CombatListener implements Listener {
     }
 
     /**
+     * Rend takes the bleed while the hit is still being worked out (so this hit's own claws bleed starts a fresh one).
+     * If another plugin cancels the hit afterwards, no Rend happens, so the bleed and the counter go back.
+     * ignoreCancelled is off on purpose: this is the one handler that has to see cancelled hits.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onRendSettled(EntityDamageByEntityEvent e) {
+        if (!(e.getDamager() instanceof Player p)) return;
+        Session s = plugin.forms().peek(p);
+        if (s == null || s.rendSaved == null) return;
+        var saved = s.rendSaved;
+        s.rendSaved = null;
+        if (!e.isCancelled()) return;
+        plugin.skills().bleed().restore(saved);
+        s.rendCount = s.rendCountBefore;
+        s.rendDamage = 0;
+    }
+
+    /**
      * Blood Moon strikes, after the hit is final: Rend deals the cashed-in bleed at once, and the arc hits one more
      * enemy behind the target. Both go through dealQuiet / burst, which set isDealing(), so they never heal the
      * wolf, build Frenzy or trigger another strike. Applied next tick so the hit has landed first.
@@ -280,7 +305,7 @@ public final class CombatListener implements Listener {
             w.playSound(chest, org.bukkit.Sound.ENTITY_RAVAGER_ATTACK, 0.8f, 1.1f);
             plugin.stagger().damageNumber(p, target, rend, net.kyori.adventure.text.format.NamedTextColor.DARK_RED, true);
             plugin.stagger().floatText(p, at.clone().add(0, target.getHeight() + 0.9, 0),
-                    net.kyori.adventure.text.Component.text("REND", net.kyori.adventure.text.format.NamedTextColor.DARK_RED), 18);
+                    plugin.msg().raw("rend-text"), 18);
         }
 
         LivingEntity extra = arcTarget(p, target, at);

@@ -18,7 +18,7 @@ public enum Skill {
             "Buffs nearby allies and pulls weak mobs onto you. Spends all Frenzy to heal you, more the lower your health, and heals allies in range for a share.",
             "Cows every hostile in range (Slowness and Weakness). Larger radius", "Allies gain Speed", "Allies gain Strength", "Reveals hostile enemies"),
     BLOOD_MOON(Form.WEREWOLF, true, Material.REDSTONE, "Blood Moon",
-            "Ultimate. Needs full Frenzy. Grow, speed up and heal from your hits for a short window, as if already wounded. Your shield grows and holds. Every third full-charge hit Rends the target's bleed for extra damage, and every full-charge hit arcs to a second enemy. Kills extend it. You are exhausted when it ends.",
+            "Ultimate. Needs full Frenzy. Grow, speed up and heal from your hits for a short window, as if already wounded. Your shield grows and holds. Every few full-charge hits Rend the target's bleed for extra damage, and every full-charge hit arcs to a second enemy. Kills extend it. You are exhausted when it ends.",
             "Longer duration and shorter cooldown", "Lifesteal rises to 35%", "Each kill takes 1s off Pounce and Howl", "No exhaustion. Kills restore Frenzy"),
     SOUL_SIPHON(Form.FIEND, false, Material.SOUL_LANTERN, "Soul Siphon",
             "Kills restore health. Immune to fire. Low maximum health. Signature weapon: Infernal Orb (slot 4), right click shoots a bolt of fire.",

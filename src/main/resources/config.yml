@@ -626,7 +626,7 @@ skills:
     knockback-resistance: 1.0
     lifesteal: 0.20                       # share of final melee damage healed
     lifesteal-branch-a: 0.35              # tier 2A (and tier 3 on branch A)
-    ferocity-floor: 0.5                   # Blood Moon's bleed-heal scales as if you were at least this wounded (0..1)
+    ferocity-floor: 0.5                   # Blood Moon's bleed-heal and Howl scale as if you were at least this wounded (0..1). Blood Moon lifesteal is a flat share of damage and ignores it
     rend-every: 3                         # every Nth full-charge Blood Moon hit is a Rend (needs your own bleed on the target)
     rend-bleed-multiplier: 2.0            # Rend deals the bleed's remaining damage times this...
     rend-flat-damage: 2.0                 # ...plus this
@@ -722,6 +722,7 @@ messages:
   blood-moon-exhausted: "<gray>Exhausted</gray>"
   blood-moon-ended: "<gray>Blood Moon ends</gray>"
   cataclysm-fizzle: "<red>Cataclysm fizzled</red> <gray>(half the cooldown refunded)</gray>"
+  rend-text: "<dark_red>REND</dark_red>"
   cataclysm-refund: "<gold>Cataclysm kill: cooldown refunded</gold>"
   ember-blocked: "<red>Ember Step blocked</red>"
   ask-on: "<gray>You will be asked to choose a form every dusk.</gray>"

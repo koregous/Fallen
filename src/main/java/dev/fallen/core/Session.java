@@ -75,6 +75,9 @@ public final class Session {
     public boolean bmStrike;
     /** Damage Rend adds on this hit (0 = not a Rend), worked out before the hit's own bleed refreshes. */
     public double rendDamage;
+    /** The bleed Rend took on this hit, and the Rend counter before it, so a cancelled hit can give both back. */
+    public dev.fallen.form.lycan.BleedManager.Saved rendSaved;
+    public int rendCountBefore;
 
     // Gorge (Lycan): healing past full health becomes absorption. Only the part WE granted is tracked, so absorption
     // from golden apples or other plugins is never removed. Times are epoch ms.
