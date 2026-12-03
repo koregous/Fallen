@@ -1,5 +1,5 @@
 name: Fallen
-main: dev.fallen.FallenPlugin
+main: koregous.fallen.FallenPlugin
 version: '${version}'
 api-version: '26.2'
 authors: [ koregous ]

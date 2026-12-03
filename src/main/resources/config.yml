@@ -14,7 +14,6 @@ form:
 switch:                        # permanent mode only: what changing form costs
   cost-by-tier: [5, 10, 15]    # Essence per change, by the target form's price tier (unlock.tiers). Becoming human is free
   cooldown-seconds: 30         # after a change, how long before the next one (the first choice is free and has no cooldown)
-  refund-legacy-sigils: true   # old Sigils found in an inventory on join are removed and paid back as Essence
 
 night:
   # Night mode only (form.mode: night). In permanent mode only enabled-worlds and reference-world still matter.
@@ -785,5 +784,3 @@ messages:
   forms-close: "<red>Close</red>"
   forms-prev: "<white>Previous page (<page>/<pages>)</white>"
   forms-next: "<white>Next page (<page>/<pages>)</white>"
-
-  legacy-sigil-refund: "<gray>Sigils are gone. Your old sigils were turned into <gold><essence> Essence</gold>.</gray>"

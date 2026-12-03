@@ -48,7 +48,7 @@ clickable chat buttons automatically.
 
 `/forms admin reload` applies a mode change immediately.
 
-**The Forms screen (`/forms`)** shows one icon per form, paged (21 a page), in both modes. An owned form is lit: click to become it (permanent mode charges the switch price and starts the cooldown). A locked form is dim: click once to arm, click again within 5 seconds to spend the Essence and unlock it. "Become human" is free. The corner shows your pooled Essence. Essence is paid from the form you wear first, then your largest balance. The first-join dialog lists every form; locked ones are text lines with their role and price. See `NOTES-Permanent.md`.
+**The Forms screen (`/forms`)** shows one icon per form, paged (21 a page), in both modes. An owned form is lit: click to become it (permanent mode charges the switch price and starts the cooldown). A locked form is dim: click once to arm, click again within 5 seconds to spend the Essence and unlock it. "Become human" is free. The corner shows your pooled Essence. Essence is paid from the form you wear first, then your largest balance. The first-join dialog lists every form; locked ones are text lines with their role and price.
 
 The Vendor and Sigils are gone. Sigils still in an inventory on join are turned into Essence (`switch.refund-legacy-sigils`). `vendors.yml` is no longer read and can be deleted.
 
@@ -307,9 +307,6 @@ Hearth respec, death penalty, real advancement toasts (needs a datapack). Backlo
 7. Kill chain: kill a hostile right after Pounce/Hexbolt and watch the cooldown timers drop; kill a marked mob as Fiend for the refund.
 8. Ultimates: Frenzy to max (Primed cue once), key 3 below max refuses without cooldown, Blood Moon timer/cap/exhaustion and cleanup on death, relog, form change, dawn; Cataclysm telegraph, marked detonation, fizzle at 7+ damage; Ember Step window and blocked destinations; Hunt chain stops when no target is near.
 9. Warblocks: confirm monster players can place and own them (no restriction by design).
-10. Form unlocks: see the checklist in `NOTES-Unlock.md` (price, payment order, grandfathering, dialog and chat buttons, admin grant).
-11. Death in skill mode: see `NOTES-DeathFix.md` (keepInventory on and off, signature-weapon forms, crash recovery).
-12. Forms screen, switch cost and night source: see the checklist in `NOTES-Permanent.md`.
 
 ## License
 Fallen Source License (see `LICENSE`). You may modify and redistribute Fallen, but you must keep the name "Fallen" and the credit

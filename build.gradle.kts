@@ -2,7 +2,7 @@ plugins {
     java
 }
 
-group = "dev.fallen"
+group = "koregous.fallen"
 version = "1.7.3"
 
 repositories {
