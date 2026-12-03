@@ -10,9 +10,13 @@ import org.bukkit.persistence.PersistentDataType;
 import java.util.List;
 
 /**
- * Night as Covenant defines it when FallenCovenant is installed (Covenant {@code EventService.isNight}).
- * Without Covenant, night is plain world time: sunset (tick 12000) to the end of the day (tick 24000).
- * With Covenant present it stays the single source of truth.
+ * Where night comes from ({@code night.source}):
+ * <ul>
+ *   <li>{@code world} (default): plain world time, sunset (tick 12000) to the end of the day (tick 24000).
+ *       {@code /time set night} and {@code /forms admin night on} work as expected.</li>
+ *   <li>{@code covenant}: whatever FallenCovenant says (Covenant {@code EventService.isNight}). Opt-in, and only
+ *       used while FallenCovenant is actually enabled; otherwise world time is used.</li>
+ * </ul>
  *
  * <p>To prevent rapid setTime() cycles (e.g. a pinned night clock at 12800) from jumping
  * {@code getFullTime()} and causing rapid nightId increments, the nightId is tracked independently
@@ -32,8 +36,19 @@ public final class NightClock {
 
     public NightClock(FallenPlugin plugin) { this.plugin = plugin; }
 
-    /** Re-checked each call (cheap), so a Covenant that enables later or is reloaded is picked up. */
-    private boolean covenant() { return CovenantBridge.present(); }
+    /** The configured source: {@code "covenant"} or {@code "world"} (anything unrecognised counts as world). */
+    public String configuredSource() {
+        String v = plugin.getConfig().getString("night.source", "world");
+        return v != null && v.equalsIgnoreCase("covenant") ? "covenant" : "world";
+    }
+
+    /**
+     * Whether Covenant is the night source right now: asked for in the config AND installed. Re-checked each call
+     * (cheap), so a Covenant that enables later, a reload or a config change is picked up.
+     */
+    public boolean covenantSource() { return configuredSource().equals("covenant") && CovenantBridge.present(); }
+
+    private boolean covenant() { return covenantSource(); }
 
     public World reference() {
         World w = Bukkit.getWorld(plugin.getConfig().getString("night.reference-world", "world"));
@@ -79,6 +94,7 @@ public final class NightClock {
 
     /** Called when FallenCovenant fires NightStartEvent. */
     public void onCovenantNightStart(World w) {
+        if (!covenant()) return; // world time is the source: tickClock() advances the id
         ensureInitialized();
         advanceNightId(w);
         wasNight = true;
@@ -86,12 +102,13 @@ public final class NightClock {
 
     /** Called when FallenCovenant fires NightEndEvent. */
     public void onCovenantNightEnd(World w) {
+        if (!covenant()) return;
         ensureInitialized();
         wasNight = false;
         plugin.forms().onDawn();
     }
 
-    /** Polled by FormManager tick for standalone/vanilla mode without Covenant. */
+    /** Polled by the FormManager tick when world time is the night source. */
     public void tickClock() {
         if (covenant()) return;
         ensureInitialized();
