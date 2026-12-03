@@ -90,11 +90,15 @@ public final class DraugrManager {
 
     // ------------------------------------------------------------------ damage taken
 
-    /** HIGH priority: remember the raw hit, then let the Bonewall and Reckoning soften it. */
+    /**
+     * HIGH priority: remember the hit before Bonewall and Reckoning soften it. {@code lastRawDamage} is the base damage
+     * (before armor), {@code lastArmoredDamage} what is left after armor and resistance.
+     */
     public void modifyIncoming(Player p, Session s, EntityDamageEvent e) {
         if (!live(s)) return;
         long now = System.currentTimeMillis();
-        s.lastRawDamage = e.getFinalDamage();
+        s.lastRawDamage = e.getDamage();
+        s.lastArmoredDamage = e.getFinalDamage();
         s.wallAbsorbed = 0;
         if (s.wallUntil > now && s.wallCenter != null && covered(p, s, e)) {
             double red = plugin.tuning().flat(Skill.BONEWALL, "damage-reduction", 0.6);
@@ -130,7 +134,15 @@ public final class DraugrManager {
         long now = System.currentTimeMillis();
         var t = plugin.tuning();
         boolean reckoning = s.reckoningUntil > now;
-        double dmg = reckoning ? s.lastRawDamage * t.flat(Skill.RECKONING, "grudge-ratio", 1.0) : e.getFinalDamage();
+        double raw = s.lastRawDamage;        // before armor
+        double armored = s.lastArmoredDamage; // after armor and resistance, before Bonewall / Reckoning
+        // how much Bonewall / Reckoning took off this hit on top of armor (1.0 = nothing)
+        double softened = armored > 1.0E-6 ? Math.min(1.0, e.getFinalDamage() / armored) : 1.0;
+        // Armor still helps, but only by (1 - armor-grudge-share) of what it blocks: an armored Draugr banks a similar
+        // amount of Grudge to a bare one instead of almost none.
+        double share = Math.max(0, Math.min(1, t.flat(Skill.GRUDGE, "armor-grudge-share", 0.7)));
+        double weighted = armored + Math.max(0, raw - armored) * share;
+        double dmg = reckoning ? weighted * t.flat(Skill.RECKONING, "grudge-ratio", 1.0) : weighted * softened;
         double gain = dmg * t.flat(Skill.GRUDGE, "grudge-per-damage", 1.0);
         if (!reckoning) gain = Math.min(gain, t.flat(Skill.GRUDGE, "per-hit-cap", 6));
         double absorbedShare = s.wallAbsorbed * t.flat(Skill.BONEWALL, "absorb-grudge-share", 0.5);
@@ -140,13 +152,19 @@ public final class DraugrManager {
         s.wallAbsorbed = 0;
         addGrudge(s, gain + absorbedShare);
 
+        // Frenzy comes from the hit's base damage, with the remainder carried over so small hits still add up
+        double frenzyDamage = reckoning ? raw * t.flat(Skill.RECKONING, "grudge-ratio", 1.0) : raw * softened;
+        s.grudgeFrenzyFraction = Math.min(3.0, s.grudgeFrenzyFraction
+                + frenzyDamage / Math.max(0.5, t.flat(Skill.GRUDGE, "damage-per-frenzy", 4)));
         long cd = (long) t.flat(Skill.GRUDGE, "frenzy-cooldown-ms", 1500);
         if (now - s.grudgeFrenzyAt >= cd) {
-            int n = (int) (dmg / Math.max(0.5, t.flat(Skill.GRUDGE, "damage-per-frenzy", 4)));
-            if (blocked) n += (int) t.flat(Skill.BONEWALL, "block-frenzy", 1);
+            int earned = (int) s.grudgeFrenzyFraction;
+            int n = earned + (blocked ? (int) t.flat(Skill.BONEWALL, "block-frenzy", 1) : 0);
             if (n > 0) {
                 s.grudgeFrenzyAt = now;
-                plugin.skills().addFrenzy(p, Math.min(n, 3));
+                int given = Math.min(n, 3);
+                s.grudgeFrenzyFraction = Math.max(0, s.grudgeFrenzyFraction - Math.min(earned, given)); // keep the remainder
+                plugin.skills().addFrenzy(p, given);
             }
         }
         p.getWorld().spawnParticle(Particle.DUST, p.getLocation().add(0, 1, 0), 6, 0.3, 0.5, 0.3, 0,
@@ -383,6 +401,7 @@ public final class DraugrManager {
         s.wallAbsorbed = 0;
         s.reckoningUntil = 0;
         s.grudge = 0;
+        s.grudgeFrenzyFraction = 0;
     }
 
     /** Action bar line while nothing else is being said: the Grudge bar, or the Reckoning timer. */

@@ -455,10 +455,11 @@ skills:
   grudge:                       # passive + signature weapon (Bone Maul, slot 4, Stone Axe texture)
     cap: 20                           # most Grudge the bank holds (Reckoning doubles it while it runs)
     per-hit-cap: 6                    # most Grudge a single hit can add, so one creeper does not fill the bank
-    grudge-per-damage: 1.0            # Grudge per point of damage taken after armor
+    grudge-per-damage: 1.0            # Grudge per point of damage taken
+    armor-grudge-share: 0.7           # share of the damage armor blocks that still counts as Grudge (0 = after armor only, 1 = armor ignored)
     decay-delay-seconds: [5, 7, 7, 9] # quiet time before the bank starts to fade (tier 1: slower)
     decay-per-second: [1.0, 0.8, 0.8, 0.6]
-    damage-per-frenzy: 4              # 1 Frenzy per this much damage taken in one hit (max 3 per hit)
+    damage-per-frenzy: 4              # 1 Frenzy per this much base damage taken (before armor; fractions carry over, max 3 per hit)
     frenzy-cooldown-ms: 1500          # minimum time between damage-built Frenzy
     heal-on-kill: [1, 1.5, 2, 2]      # hearts' worth of health per hostile kill
     regen-multiplier: 0.5             # price: natural regeneration (food, saturation) is multiplied by this
@@ -503,7 +504,7 @@ skills:
     cooldown: [60, 55, 55, 45]
     duration-seconds: [5, 6, 6, 6]
     damage-reduction: 0.7             # damage taken while it runs
-    grudge-ratio: 1.0                 # share of the RAW (unreduced) damage banked as Grudge
+    grudge-ratio: 1.0                 # share of each hit banked as Grudge while it runs, before Reckoning's own reduction (armor weighted by grudge.armor-grudge-share)
     grudge-cap-multiplier: 2.0        # the bank holds this much more while it runs
     base-damage: 8                    # shockwave
     damage-per-grudge: 1.0

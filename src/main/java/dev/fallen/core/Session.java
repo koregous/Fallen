@@ -142,8 +142,12 @@ public final class Session {
     public double grudge;
     public long grudgeAt;
     public long grudgeFrenzyAt;
-    /** Damage of the hit being handled before Bonewall / Reckoning softened it (Reckoning banks all of it). */
+    /** Base damage of the hit being handled: before armor, Bonewall and Reckoning (EntityDamageEvent.getDamage()). */
     public double lastRawDamage;
+    /** Damage of the same hit after armor and resistance, before Bonewall / Reckoning (getFinalDamage() at HIGH priority). */
+    public double lastArmoredDamage;
+    /** Frenzy the Draugr has earned from damage taken but not yet received (fractions carry over between hits). */
+    public double grudgeFrenzyFraction;
     /** Damage the Bonewall soaked up in the hit being handled; half of it becomes Grudge. */
     public double wallAbsorbed;
     public long wallUntil;
