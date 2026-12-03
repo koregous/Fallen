@@ -23,7 +23,7 @@ public final class CovenantNightListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onNightEnd(NightEndEvent event) {
-        if (plugin.forms().permanent()) return; // forms do not end at dawn (Adversary's fake dawns included)
+        if (plugin.forms().permanent()) return; // forms do not end at dawn
         plugin.clock().onCovenantNightEnd(event.getWorld());
     }
 }

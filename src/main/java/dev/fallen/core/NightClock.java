@@ -10,11 +10,11 @@ import org.bukkit.persistence.PersistentDataType;
 import java.util.List;
 
 /**
- * Night as Adversary defines it when FallenCovenant is installed (Covenant {@code EventService.isNight}).
+ * Night as Covenant defines it when FallenCovenant is installed (Covenant {@code EventService.isNight}).
  * Without Covenant, night is plain world time: sunset (tick 12000) to the end of the day (tick 24000).
- * Adversary's night uses the same range; with Covenant present it stays the single source of truth.
+ * With Covenant present it stays the single source of truth.
  *
- * <p>To prevent rapid setTime() cycles (e.g. Adversary's fixed night pinning 12800) from jumping
+ * <p>To prevent rapid setTime() cycles (e.g. a pinned night clock at 12800) from jumping
  * {@code getFullTime()} and causing rapid nightId increments, the nightId is tracked independently
  * and persisted in the world's PersistentDataContainer.
  */
@@ -108,7 +108,7 @@ public final class NightClock {
 
     public long nightLength() { return DAY_TICKS - NIGHT_START; }
 
-    /** Ticks until dawn; 0 when it is not night (or in the moment Adversary has not yet ended it). */
+    /** Ticks until dawn; 0 when it is not night (or in the moment the night source has not yet ended it). */
     public long remainingTicks() {
         World w = reference();
         if (w == null || !isNight()) return 0;

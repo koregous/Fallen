@@ -36,7 +36,7 @@ vendor:
 night:
   # Night mode only (form.mode: night). In permanent mode only enabled-worlds and reference-world still matter.
   reference-world: world        # the world whose night drives the dusk choice
-  # Night source: with FallenCovenant installed, night is whatever Adversary says (Covenant.isNight).
+  # Night source: with FallenCovenant installed, night is whatever Covenant says (Covenant.isNight).
   # Without it, Fallen falls back to plain world time (tick 12000 to 24000).
   enabled-worlds: [world]       # worlds where players transform
   check-interval-ticks: 20

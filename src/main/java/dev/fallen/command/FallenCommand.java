@@ -318,8 +318,8 @@ public final class FallenCommand {
     }
 
     /**
-     * Night belongs to Adversary, so the override moves the reference world's clock and lets Adversary notice
-     * (it checks every 5 seconds), instead of keeping a second, private idea of night here.
+     * The override moves the reference world's clock and lets the night source (Covenant, or plain world time
+     * without it) notice, instead of keeping a second, private idea of night here.
      */
     private int night(CommandContext<CommandSourceStack> ctx, boolean on) {
         org.bukkit.World w = plugin.clock().reference();
@@ -332,7 +332,7 @@ public final class FallenCommand {
             return Command.SINGLE_SUCCESS;
         }
         w.setTime(on ? 13000L : 1000L);
-        say(ctx, "World time set. Adversary starts or ends the night within about 5 seconds.");
+        say(ctx, "World time set. The night starts or ends once the night source notices.");
         return Command.SINGLE_SUCCESS;
     }
 

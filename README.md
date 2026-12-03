@@ -7,7 +7,7 @@ Planned, not implemented: Harpy, Käiju and Siren.
 ## Requirements
 - Paper 26.2+ and **Java 25** (server and build)
 - Gradle 9.1+ (Java 25 support). No wrapper is included: run `gradle build`
-- **FallenCovenant** (soft dependency). With it, night is whatever FallenAdversary says (`EventService.isNight`) and Fallen provides Covenant's `FormService`. Without it Fallen falls back to the plain world clock (tick 12000 to 24000, world `night.reference-world`). A pinned night clock therefore needs Covenant. Fallen is built against `fallencovenant-api` 1.9.0
+- **FallenCovenant** (soft dependency). With it, night is whatever Covenant says (`EventService.isNight`) and Fallen provides Covenant's `FormService`. Without it Fallen falls back to the plain world clock (tick 12000 to 24000, world `night.reference-world`). A pinned night clock therefore needs Covenant. Fallen is built against `fallencovenant-api` 1.9.0
 - Optional: LibsDisguises (visual disguises, driven by console commands in `config.yml`). **Disguises are off by default** (`disguises.enabled: false`): they were annoying to play with. Nothing else depends on them
 - Fallen bundles no third-party code or assets. Paper API and Covenant API are `compileOnly`
 
@@ -39,7 +39,7 @@ clickable chat buttons automatically.
 - The old F-then-click scheme, the F-toggled skill bar, Q / number-key bar casting and every `controls.scheme` / `skill-bar.*` key are gone.
 - `/forms choose <lycan|fiend|frostling|wraith|draugr|hollow|ghoul|human>`, `/forms unlock [form]`, `/forms ask on|off`, `/forms optout on|off`, `/forms status`, `/forms help` (prints `messages.tutorial`)
 - Admin (`fallen.admin`): `/forms admin essence give|set <player> <form> <n>`, `reset`, `respec`,
-  `setform`, `unlock <player> <form>`, `night on|off` (moves the world clock; Adversary starts/ends the night), `dummy spawn|remove`, `reload`
+  `setform`, `unlock <player> <form>`, `night on|off` (moves the world clock), `dummy spawn|remove`, `reload`
 
 ## Form modes, Sigils and the Vendor
 `form.mode` in `config.yml`:
@@ -203,7 +203,7 @@ and hit harder the longer a target stays sick. Every number is a first suggestio
 - **Hexbolt (skill 1) now throws a Fire Charge.** It is an ItemDisplay moved by the plugin, so it cannot break or ignite blocks. Pierce, chain, mark and Frenzy behave as before.
 
 ## What is implemented
-- Night comes from FallenAdversary through FallenCovenant (soft dependency; without it, plain world time), per-night state persisted (relog cannot reset the switch window). Fallen provides Covenant's `FormService` (`isMonster`)
+- Night comes from FallenCovenant (soft dependency; without it, plain world time), per-night state persisted (relog cannot reset the switch window). Fallen provides Covenant's `FormService` (`isMonster`)
 - First-night dialog, "ask every dusk", last-form auto-apply with switch / stay-human buttons, opt-out
 - Essence form unlocks: free forms, tiered prices, `/forms unlock`, locked forms shown with their price, existing players grandfathered
 - Frostling: Frostborn (snow immunity, fire price), Frostblade, Icedust, Glacial Pulse, Winter Storm
@@ -239,18 +239,18 @@ and hit harder the longer a target stays sick. Every number is a first suggestio
   Hexbolt ignites and slows its target; Hellcircle erupts on cast and throws enemies into the air.
 - Base skill numbers were raised and cooldowns shortened so skills carry weight in a fight (Pounce 6, Hexbolt 5, cooldowns 7-20s).
   All of it is in `config.yml`; `/forms admin reload` applies it.
-- **Not in this plugin:** group spawns and elites at night come from Adversary. Fallen's AoE (Howl, Hellcircle) needs packs
+- **Not in this plugin:** group spawns and elites at night. Fallen's AoE (Howl, Hellcircle) needs packs
   to shine, so that has to be tuned there.
 
 ## Integration
-- **FallenCovenant** (soft dependency): night comes from Adversary, and `FallenFormService` provides Covenant's `FormService` (a player is a monster only while transformed).
+- **FallenCovenant** (soft dependency): night comes from Covenant, and `FallenFormService` provides Covenant's `FormService` (a player is a monster only while transformed).
 - **Hooks for other plugins** (set at runtime, nothing else is required):
   - `FallenAPI.setBannerZoneProvider(...)` (Essence multiplier in zones, Howl tier 3 reveal and mark)
   - `FallenAPI.setRestrictionProvider(...)` (block casting during sieges)
   - `FallenAPI.setAllyProvider(...)` (who Howl buffs and heals; without one, `skills.howl.ally-fallback` is `all` nearby players or `team` for the same scoreboard team)
-  - `FallenAPI.awardEssence(player, amount, reason)` (Adversary bosses, directives)
+  - `FallenAPI.awardEssence(player, amount, reason)` (bosses, directives)
 - Events: `FormChangeEvent`, `SkillCastEvent` (cancellable), `EssenceEarnEvent` (cancellable).
-- Adversary mobs count as hostile if they implement `Enemy`; add other ids to `targeting.extra-types`.
+- Mobs count as hostile if they implement `Enemy`; add other ids to `targeting.extra-types`.
 
 ## Class signatures (Class Signature Plan)
 - **Frenzy is spent on hit, not on cast.** Skills receive a `FrenzyTicket` and `commit()` it when they land: a missed Pounce or a Hexbolt that hits a wall keeps your stacks. Howl, Hellcircle and ultimates commit on cast.
@@ -272,7 +272,7 @@ and hit harder the longer a target stays sick. Every number is a first suggestio
 - Hollow Cloak (Wraith) and the Hollow form share a word. Skill ids are unaffected (`hollow_cloak` vs form `hollow`).
 
 ## Wraith: tuning notes
-- The pieces most likely to need a tweak on a real server: the backstab facing cone on mobs that turn their heads without turning their bodies; Adversary mobs that retarget
+- The pieces most likely to need a tweak on a real server: the backstab facing cone on mobs that turn their heads without turning their bodies; custom mobs that retarget
   through their own AI instead of the target event (the once-a-second drop in `PassiveEffects.tick` covers Veilwalk, and Hollow Cloak
   re-drops every 5 ticks); and `Attribute.SNEAKING_SPEED` if the attribute name differs on your Paper build.
 - No LibsDisguises command is configured for the Wraith (`disguises.apply.wraith` is unset): add one if you want a visual.

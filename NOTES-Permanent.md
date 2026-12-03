@@ -7,7 +7,7 @@ checklist below.
 
 ## What it does
 - `form.mode: permanent` (default): you carry your form all the time. No dusk, dawn, switch window or night check. Works
-  under Adversary's fixed night. `form.mode: night` is the old behaviour. `/forms admin reload` applies a mode change at
+  under a pinned night. `form.mode: night` is the old behaviour. `/forms admin reload` applies a mode change at
   once (all effects removed, everyone re-synced) and tells the sender `mode-changed`.
 - First choice is free (only Lycan/Fiend unless more are unlocked). After that, changing form costs one Sigil of the
   target form: right-click it, or `/forms choose <form>` with one in the inventory. Cooldown `sigil.cooldown-seconds`.
@@ -42,7 +42,7 @@ checklist below.
 - Sigil use is blocked on interactable blocks (chests, doors) unless sneaking, so holding one does not stop you opening things.
 
 ## Test checklist
-- [ ] Fixed night with Adversary: form persists through every fake dawn; boss bar shows form and Essence, no countdown.
+- [ ] Pinned night (`/time set night` and a daylight-cycle lock): form persists through every fake dawn; boss bar shows form and Essence, no countdown.
 - [ ] `form.mode: night` + `/forms admin reload`: dusk/dawn flow is back. Back to `permanent`: forms return, no leftovers.
 - [ ] Relog, death (keepInventory on and off) and server restart keep the form and the sigils.
 - [ ] New player: dialog lists only owned forms, no human button; picking one is free and sticks.
