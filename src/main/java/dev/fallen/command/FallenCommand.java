@@ -24,7 +24,6 @@ import org.bukkit.entity.Player;
 
 import java.util.List;
 import java.util.function.BiConsumer;
-import java.util.function.Predicate;
 
 public final class FallenCommand {
     private final FallenPlugin plugin;
@@ -33,17 +32,25 @@ public final class FallenCommand {
 
     public static void register(FallenPlugin plugin) {
         FallenCommand c = new FallenCommand(plugin);
-        plugin.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
-                event.registrar().register(c.build(), "Fallen forms, skills and upgrades", List.of("skills")));
+        plugin.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+            event.registrar().register(c.build(), "Fallen forms: unlock and change form");
+            event.registrar().register(c.skills(), "Fallen skill upgrades");
+        });
     }
 
     private LiteralCommandNode<CommandSourceStack> build() {
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("forms")
                 .executes(ctx -> {
                     Player p = self(ctx);
-                    if (p != null) plugin.menu().open(p);
+                    if (p != null) plugin.formsMenu().open(p);
                     return Command.SINGLE_SUCCESS;
                 });
+
+        root.then(Commands.literal("upgrades").executes(ctx -> {
+            Player p = self(ctx);
+            if (p != null) plugin.menu().open(p);
+            return Command.SINGLE_SUCCESS;
+        }));
 
         root.then(Commands.literal("help").executes(ctx -> {
             for (String line : plugin.getConfig().getStringList("messages.tutorial")) {
@@ -93,10 +100,6 @@ public final class FallenCommand {
         LiteralArgumentBuilder<CommandSourceStack> unlock = Commands.literal("unlock").executes(ctx -> {
             Player p = self(ctx);
             if (p == null) return 0;
-            if (plugin.forms().permanent()) { // forms are bought at the Vendor now
-                plugin.msg().send(p, "unlock-at-vendor");
-                return Command.SINGLE_SUCCESS;
-            }
             PlayerData d = plugin.store().get(p);
             for (Form f : Form.monsters()) {
                 boolean owned = plugin.unlocks().owns(d, f);
@@ -117,12 +120,20 @@ public final class FallenCommand {
             }
         }
         root.then(unlock);
-        root.then(vendor());
 
         root.then(toggle("ask", "ask-on", "ask-off", (d, v) -> d.alwaysAsk = v));
         root.then(toggle("optout", "optout-on", "optout-off", (d, v) -> d.optOut = v));
         root.then(admin());
         return root.build();
+    }
+
+    /** {@code /skills}: the upgrade screen (the old alias of /forms, which now opens the Forms screen). */
+    private LiteralCommandNode<CommandSourceStack> skills() {
+        return Commands.literal("skills").executes(ctx -> {
+            Player p = self(ctx);
+            if (p != null) plugin.menu().open(p);
+            return Command.SINGLE_SUCCESS;
+        }).build();
     }
 
     private LiteralArgumentBuilder<CommandSourceStack> toggle(String name, String onKey, String offKey,
@@ -139,63 +150,6 @@ public final class FallenCommand {
         setter.accept(plugin.store().get(p), v);
         plugin.store().save(p);
         plugin.msg().send(p, v ? onKey : offKey);
-        return Command.SINGLE_SUCCESS;
-    }
-
-    // ------------------------------------------------------------------ vendor
-
-    /** {@code /forms vendor} for everyone; the sub-commands need {@code fallen.admin.vendor}. */
-    private LiteralArgumentBuilder<CommandSourceStack> vendor() {
-        Predicate<CommandSourceStack> admin = src -> src.getSender().hasPermission("fallen.admin.vendor");
-        LiteralArgumentBuilder<CommandSourceStack> v = Commands.literal("vendor").executes(ctx -> {
-            Player p = self(ctx);
-            if (p != null) plugin.vendors().tellWhere(p);
-            return Command.SINGLE_SUCCESS;
-        });
-
-        v.then(Commands.literal("set").requires(admin).executes(ctx -> {
-            Player p = self(ctx);
-            if (p == null) return 0;
-            plugin.vendors().setFixed(p.getLocation());
-            plugin.msg().send(p, "vendor-set");
-            return Command.SINGLE_SUCCESS;
-        }));
-
-        v.then(Commands.literal("remove").requires(admin).executes(ctx -> {
-            if (!plugin.vendors().clearFixed()) {
-                say(ctx, "There is no fixed vendor.");
-                return 0;
-            }
-            plugin.msg().send(ctx.getSource().getSender(), "vendor-removed");
-            return Command.SINGLE_SUCCESS;
-        }));
-
-        v.then(Commands.literal("status").requires(admin).executes(ctx -> {
-            for (String line : plugin.vendors().statusLines()) say(ctx, line);
-            return Command.SINGLE_SUCCESS;
-        }));
-
-        // give <player> <form id or alias> [n]: hands out sigils ("human" is the Sigil of Humanity)
-        var give = Commands.literal("give").requires(admin);
-        var playerArg = Commands.argument("player", ArgumentTypes.player());
-        for (Form f : Form.values()) {
-            for (String name : f.commandIds()) {
-                playerArg.then(Commands.literal(name)
-                        .executes(ctx -> giveSigils(ctx, f, 1))
-                        .then(Commands.argument("n", IntegerArgumentType.integer(1, 64))
-                                .executes(ctx -> giveSigils(ctx, f, IntegerArgumentType.getInteger(ctx, "n")))));
-            }
-        }
-        v.then(give.then(playerArg));
-        return v;
-    }
-
-    private int giveSigils(CommandContext<CommandSourceStack> ctx, Form f, int n) throws CommandSyntaxException {
-        Player t = target(ctx);
-        if (t == null) return 0;
-        plugin.sigils().give(t, f, n);
-        plugin.store().save(t);
-        plugin.msg().send(ctx.getSource().getSender(), "vendor-given", Msg.n("n", n), Msg.form(f), Msg.t("player", t.getName()));
         return Command.SINGLE_SUCCESS;
     }
 
@@ -332,7 +286,9 @@ public final class FallenCommand {
             return Command.SINGLE_SUCCESS;
         }
         w.setTime(on ? 13000L : 1000L);
-        say(ctx, "World time set. The night starts or ends once the night source notices.");
+        say(ctx, plugin.clock().covenantSource()
+                ? "World time set. The night starts or ends once FallenCovenant notices."
+                : "World time set. The night starts or ends within a second.");
         return Command.SINGLE_SUCCESS;
     }
 

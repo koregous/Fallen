@@ -62,12 +62,20 @@ public final class ChoiceUi {
             p.sendMessage(line);
         }
         if (first) p.sendMessage(mm.deserialize("<gray>" + plugin.getConfig().getString("messages.dialog-controls", "") + "</gray>"));
+        if (plugin.forms().permanent()) {
+            for (Form f : Form.monsters()) { // the roster is shown in full; locked forms are unlocked in /forms
+                if (!plugin.unlocks().owns(d, f)) {
+                    p.sendMessage(plugin.msg().raw("dialog-locked-hint"));
+                    break;
+                }
+            }
+        }
         p.sendMessage(chatButtons(p));
     }
 
     /**
      * One button per form: switch if the player has it, otherwise unlock (with the price). In permanent mode only
-     * the forms the player owns are offered (unlocking happens at the Vendor) and there is no "stay human" button.
+     * the forms the player owns are offered (unlocking moves to the Forms screen) and there is no "stay human" button.
      */
     public Component chatButtons(Player p) {
         var fm = plugin.forms();

@@ -27,22 +27,22 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class UpgradeMenu implements Listener {
-    private static final int SLOT_TAB_LYCAN = 1;
-    private static final int SLOT_TAB_FIEND = 2;
-    private static final int SLOT_TAB_FROSTLING = 3;
-    private static final int SLOT_TAB_WRAITH = 4;
-    private static final int SLOT_TAB_DRAUGR = 5;
-    private static final int SLOT_TAB_HOLLOW = 6;
-    private static final int SLOT_TAB_GHOUL = 7;
-    private static final int SLOT_INFO = 8;
+    /** The tab row is slots 1-7 (7 forms a page); slots 0 and 8 page through the tabs when there are more. */
+    private static final int SLOT_TAB_PREV = 0;
+    private static final int SLOT_TAB_FIRST = 1;
+    private static final int TABS_PER_PAGE = 7;
+    private static final int SLOT_TAB_NEXT = 8;
     private static final int SLOT_HELP = 45;
+    private static final int SLOT_FORMS = 46;   // night mode only: permanent mode has "Change form" in SLOT_ASK
     private static final int SLOT_ASK = 47;
     private static final int SLOT_OPTOUT = 49;
+    private static final int SLOT_INFO = 51;
     private static final int SLOT_CLOSE = 53;
     private static final int COL_ICON = 0, COL_T1 = 2, COL_T2A = 4, COL_T2B = 5, COL_T3 = 7;
 
     static final class Holder implements InventoryHolder {
         Form tab;
+        int tabPage;
         Inventory inv;
         int confirmSlot = -1;
         long confirmAt;
@@ -58,10 +58,12 @@ public final class UpgradeMenu implements Listener {
         PlayerData d = plugin.store().get(p);
         Session s = plugin.forms().peek(p);
         Form pref = d.preferred(); // may be "human" in permanent mode, which has no tab
-        Form tab = s != null && s.effectsApplied && s.form.isMonster() ? s.form
-                : (pref != null && pref.isMonster() ? pref : Form.LYCAN);
+        List<Form> tabs = plugin.unlocks().owned(d);
+        Form tab = s != null && s.effectsApplied && s.form.isMonster() ? s.form : pref;
+        if (tab == null || !tabs.contains(tab)) tab = tabs.isEmpty() ? null : tabs.get(0);
         Holder h = new Holder();
         h.tab = tab;
+        h.tabPage = tab == null ? 0 : tabs.indexOf(tab) / TABS_PER_PAGE;
         h.inv = plugin.getServer().createInventory(h, 54, Component.text("Fallen: Upgrades"));
         render(p, h);
         p.openInventory(h.inv);
@@ -77,24 +79,32 @@ public final class UpgradeMenu implements Listener {
         ItemStack filler = item(Material.GRAY_STAINED_GLASS_PANE, Component.text(" "), List.of(), false);
         for (int i = 0; i < 54; i++) inv.setItem(i, filler);
 
-        inv.setItem(SLOT_TAB_LYCAN, tabItem(Form.LYCAN, Material.BONE, h.tab == Form.LYCAN, d));
-        inv.setItem(SLOT_TAB_FIEND, tabItem(Form.FIEND, Material.SOUL_LANTERN, h.tab == Form.FIEND, d));
-        inv.setItem(SLOT_TAB_FROSTLING, tabItem(Form.FROSTLING, Material.PACKED_ICE, h.tab == Form.FROSTLING, d));
-        inv.setItem(SLOT_TAB_WRAITH, tabItem(Form.WRAITH, Material.PHANTOM_MEMBRANE, h.tab == Form.WRAITH, d));
-        inv.setItem(SLOT_TAB_DRAUGR, tabItem(Form.DRAUGR, Material.BONE_BLOCK, h.tab == Form.DRAUGR, d));
-        inv.setItem(SLOT_TAB_HOLLOW, tabItem(Form.HOLLOW, Material.SKELETON_SKULL, h.tab == Form.HOLLOW, d));
-        inv.setItem(SLOT_TAB_GHOUL, tabItem(Form.GHOUL, Material.ROTTEN_FLESH, h.tab == Form.GHOUL, d));
-        inv.setItem(SLOT_INFO, item(Material.AMETHYST_SHARD,
-                line("Essence", NamedTextColor.GOLD),
-                List.of(line("Lycan: " + d.essence(Form.LYCAN), NamedTextColor.RED),
-                        line("Fiend: " + d.essence(Form.FIEND), NamedTextColor.DARK_PURPLE),
-                        line("Frostling: " + d.essence(Form.FROSTLING), NamedTextColor.AQUA),
-                        line("Wraith: " + d.essence(Form.WRAITH), NamedTextColor.GRAY),
-                        line("Draugr: " + d.essence(Form.DRAUGR), Form.DRAUGR.color()),
-                        line("Hollow: " + d.essence(Form.HOLLOW), Form.HOLLOW.color()),
-                        line("Ghoul: " + d.essence(Form.GHOUL), Form.GHOUL.color()),
-                        line("Earn Essence from kills while transformed.", NamedTextColor.GRAY)), false));
+        // Tabs come from the forms the player owns, so a new form needs no menu code. Paged past 7.
+        List<Form> tabs = plugin.unlocks().owned(d);
+        int pages = Math.max(1, (tabs.size() + TABS_PER_PAGE - 1) / TABS_PER_PAGE);
+        h.tabPage = Math.max(0, Math.min(h.tabPage, pages - 1));
+        if (h.tab != null && !tabs.contains(h.tab)) h.tab = tabs.isEmpty() ? null : tabs.get(0);
+        for (int i = 0; i < TABS_PER_PAGE; i++) {
+            int n = h.tabPage * TABS_PER_PAGE + i;
+            if (n >= tabs.size()) break;
+            Form f = tabs.get(n);
+            inv.setItem(SLOT_TAB_FIRST + i, tabItem(f, f == h.tab, d));
+        }
+        if (pages > 1) {
+            if (h.tabPage > 0) inv.setItem(SLOT_TAB_PREV, item(Material.ARROW, line("Previous forms", NamedTextColor.WHITE), List.of(), false));
+            if (h.tabPage < pages - 1) inv.setItem(SLOT_TAB_NEXT, item(Material.ARROW, line("More forms", NamedTextColor.WHITE), List.of(), false));
+        }
+        List<Component> info = new ArrayList<>();
+        if (h.tab != null) info.add(line(h.tab.display() + ": " + d.essence(h.tab), h.tab.color()));
+        info.add(line("All forms: " + plugin.unlocks().spendable(d), NamedTextColor.GOLD));
+        info.add(line("Skills are bought with the Essence of the form you are viewing.", NamedTextColor.GRAY));
+        info.add(line("Earn Essence from kills while transformed.", NamedTextColor.GRAY));
+        inv.setItem(SLOT_INFO, item(Material.AMETHYST_SHARD, line("Essence", NamedTextColor.GOLD), info, false));
 
+        if (h.tab == null) { // owns no form (every form is locked and none is free)
+            inv.setItem(SLOT_CLOSE, item(Material.RED_STAINED_GLASS_PANE, line("Close", NamedTextColor.RED), List.of(), false));
+            return;
+        }
         List<Skill> skills = Skill.forForm(h.tab);
         // order: passive first, then actives
         List<Skill> ordered = new ArrayList<>();
@@ -114,20 +124,23 @@ public final class UpgradeMenu implements Listener {
         inv.setItem(SLOT_HELP, item(Material.BOOK, line("How it works", NamedTextColor.YELLOW),
                 List.of(line("Shift + Space toggles skill mode: keys 1-3 cast, key 4 = signature weapon.", NamedTextColor.GRAY),
                         line("Skill 3 is every form's ultimate and needs full Frenzy.", NamedTextColor.GRAY),
-                        line("Shift + F opens this screen.", NamedTextColor.GRAY),
+                        line("Shift + F opens this screen. /forms opens your forms.", NamedTextColor.GRAY),
                         line("Tier 2 is a permanent A/B choice.", NamedTextColor.GRAY)), false));
         if (plugin.forms().permanent()) {
-            // "Ask every dusk" means nothing without dusk: this slot changes form instead
+            // "Ask every dusk" means nothing without dusk: this slot opens the Forms screen instead
             Session cs = plugin.forms().peek(p);
             Form cur = cs != null ? cs.form : Form.HUMAN;
             inv.setItem(SLOT_ASK, item(Material.NETHER_STAR, line("Change form", NamedTextColor.GOLD),
                     List.of(line("Current: " + cur.display(), cur.color()),
-                            line("Changing needs a Sigil from the Vendor.", NamedTextColor.GRAY),
-                            line("Click to choose.", NamedTextColor.GRAY)), false));
+                            line("Changing costs a little Essence.", NamedTextColor.GRAY),
+                            line("Click to open the Forms screen.", NamedTextColor.GRAY)), false));
         } else {
             inv.setItem(SLOT_ASK, item(Material.COMPARATOR, line("Ask every dusk: " + (d.alwaysAsk ? "ON" : "OFF"),
                     d.alwaysAsk ? NamedTextColor.GREEN : NamedTextColor.RED),
                     List.of(line("Click to toggle.", NamedTextColor.GRAY)), d.alwaysAsk));
+            inv.setItem(SLOT_FORMS, item(Material.NETHER_STAR, line("Forms", NamedTextColor.GOLD),
+                    List.of(line("Unlock forms with Essence.", NamedTextColor.GRAY),
+                            line("Click to open the Forms screen.", NamedTextColor.GRAY)), false));
         }
         inv.setItem(SLOT_OPTOUT, item(Material.BARRIER, line("Opt out of transforming: " + (d.optOut ? "ON" : "OFF"),
                 d.optOut ? NamedTextColor.RED : NamedTextColor.GREEN),
@@ -135,8 +148,8 @@ public final class UpgradeMenu implements Listener {
         inv.setItem(SLOT_CLOSE, item(Material.RED_STAINED_GLASS_PANE, line("Close", NamedTextColor.RED), List.of(), false));
     }
 
-    private ItemStack tabItem(Form f, Material icon, boolean selected, PlayerData d) {
-        return item(icon, Component.text(f.display(), f.color()).decoration(TextDecoration.ITALIC, false),
+    private ItemStack tabItem(Form f, boolean selected, PlayerData d) {
+        return item(f.icon(), Component.text(f.display(), f.color()).decoration(TextDecoration.ITALIC, false),
                 List.of(line(selected ? "Viewing" : "Click to view", NamedTextColor.GRAY),
                         line("Essence: " + d.essence(f), NamedTextColor.GOLD)), selected);
     }
@@ -212,19 +225,22 @@ public final class UpgradeMenu implements Listener {
         PlayerData d = plugin.store().get(p);
 
         switch (slot) {
-            case SLOT_TAB_LYCAN -> { h.tab = Form.LYCAN; render(p, h); return; }
-            case SLOT_TAB_FIEND -> { h.tab = Form.FIEND; render(p, h); return; }
-            case SLOT_TAB_FROSTLING -> { h.tab = Form.FROSTLING; render(p, h); return; }
-            case SLOT_TAB_WRAITH -> { h.tab = Form.WRAITH; render(p, h); return; }
-            case SLOT_TAB_DRAUGR -> { h.tab = Form.DRAUGR; render(p, h); return; }
-            case SLOT_TAB_HOLLOW -> { h.tab = Form.HOLLOW; render(p, h); return; }
-            case SLOT_TAB_GHOUL -> { h.tab = Form.GHOUL; render(p, h); return; }
+            case SLOT_TAB_PREV -> {
+                if (h.tabPage > 0) { h.tabPage--; render(p, h); }
+                return;
+            }
+            case SLOT_TAB_NEXT -> {
+                List<Form> all = plugin.unlocks().owned(d);
+                if ((h.tabPage + 1) * TABS_PER_PAGE < all.size()) { h.tabPage++; render(p, h); }
+                return;
+            }
+            case SLOT_FORMS -> {
+                if (!plugin.forms().permanent()) plugin.formsMenu().open(p);
+                return;
+            }
             case SLOT_ASK -> {
                 if (plugin.forms().permanent()) {
-                    p.closeInventory();
-                    Bukkit.getScheduler().runTask(plugin, () -> { // after the inventory has closed
-                        if (p.isOnline()) plugin.choiceUi().show(p, false);
-                    });
+                    plugin.formsMenu().open(p);
                     return;
                 }
                 d.alwaysAsk = !d.alwaysAsk;
@@ -249,7 +265,19 @@ public final class UpgradeMenu implements Listener {
             default -> { }
         }
 
+        if (slot >= SLOT_TAB_FIRST && slot < SLOT_TAB_FIRST + TABS_PER_PAGE) { // a form tab
+            List<Form> tabs = plugin.unlocks().owned(d);
+            int n = h.tabPage * TABS_PER_PAGE + (slot - SLOT_TAB_FIRST);
+            if (n < tabs.size()) {
+                h.tab = tabs.get(n);
+                h.confirmSlot = -1;
+                render(p, h);
+            }
+            return;
+        }
+
         // skill rows
+        if (h.tab == null) return;
         int row = slot / 9 - 1;
         int col = slot % 9;
         if (row < 0 || row > 3) return;
