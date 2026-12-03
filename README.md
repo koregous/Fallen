@@ -94,7 +94,7 @@ ranged fire, Frostling is slow and burst; the Wraith is the one that rewards *wh
   guaranteed backstab (no facing check) and counts as fully charged. A cast with nowhere to land costs nothing.
   Tier 1: longer blink, Speed on arrival. 2A: the guaranteed window lasts 5 s. 2B: enemies where you vanished lose track of you and
   are slowed. Tier 3: second charge; a kill soon after a Shadowstep gives the charge back.
-- **2 Hollow Cloak.** 2 s of invisibility; worn armor is hidden from other players too (`skills.hollow_cloak.hide-armor`). Mobs lose track of you and cannot retarget while it lasts. **Attacking breaks it, and
+- **2 Hollow Cloak.** 2 s of invisibility; you are hidden from other players completely, armor and held items included (`skills.hollow_cloak.vanish`). Mobs lose track of you and cannot retarget while it lasts. **Attacking breaks it, and
   that hit is a guaranteed backstab.** Taking damage breaks it too (not at tier 3). Tier 1: longer, shorter cooldown.
   2A: Speed II while cloaked. 2B: the hit that breaks it stuns the target for 1 s.
 - **3 Eclipse (ultimate).** Needs full Frenzy, spends all of it. A zone of darkness spreads around you (blinds and slows every

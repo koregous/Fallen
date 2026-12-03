@@ -8,7 +8,6 @@ import dev.fallen.model.Skill;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -16,14 +15,10 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
-import java.util.EnumMap;
-import java.util.Map;
 
 /**
  * Everything the Wraith shares between its passive, weapon and skills: what counts as a backstab, the Hollow Cloak
@@ -147,38 +142,32 @@ public final class WraithManager {
         }
         World w = p.getWorld();
         w.playSound(p.getLocation(), Sound.ENTITY_PHANTOM_SWOOP, 0.8f, 0.6f);
-        w.spawnParticle(Particle.LARGE_SMOKE, p.getLocation().add(0, 1, 0), 25, 0.3, 0.6, 0.3, 0.02);
+        p.spawnParticle(Particle.LARGE_SMOKE, p.getLocation().add(0, 1, 0), 25, 0.3, 0.6, 0.3, 0.02);
         dropTargets(p, plugin.getConfig().getDouble("skills.hollow_cloak.lose-track-radius", 24), true);
-        hideArmor(p);
+        vanish(p);
     }
 
-    // The Invisibility effect alone leaves worn armor visible, so the cloak also sends every viewer a fake
-    // "nothing equipped" packet for the Wraith's armor slots (client-side only: the real inventory is untouched).
-    private static final EquipmentSlot[] ARMOR_SLOTS = {
-            EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET };
+    // Invisibility alone leaves worn armor and held items visible, and fake equipment packets get overwritten by the
+    // server, so the cloak hides the whole player from every other player with hideEntity instead. The Wraith keeps
+    // Invisibility for their own view. A hidden player can still hit and be hit.
 
-    /** Hides the Wraith's armor from everyone else. Re-sent every cloak tick: the server re-sends the real armor whenever it changes or a viewer walks into range. */
-    private void hideArmor(Player p) {
-        if (!plugin.getConfig().getBoolean("skills.hollow_cloak.hide-armor", true)) return;
-        Map<EquipmentSlot, ItemStack> bare = new EnumMap<>(EquipmentSlot.class);
-        for (EquipmentSlot slot : ARMOR_SLOTS) bare.put(slot, new ItemStack(Material.AIR));
-        sendArmor(p, bare);
-    }
-
-    /** Shows the Wraith's real armor again (always sent when a cloak ends, even if hide-armor was switched off meanwhile). */
-    private void showArmor(Player p) {
-        Map<EquipmentSlot, ItemStack> real = new EnumMap<>(EquipmentSlot.class);
-        for (EquipmentSlot slot : ARMOR_SLOTS) {
-            ItemStack item = p.getInventory().getItem(slot);
-            real.put(slot, item == null ? new ItemStack(Material.AIR) : item);
+    /**
+     * Hides the Wraith from everyone else. Repeated every cloak tick so players who join, respawn or change world
+     * mid-cloak are covered too (they may see the Wraith for up to a quarter of a second).
+     */
+    private void vanish(Player p) {
+        if (!plugin.getConfig().getBoolean("skills.hollow_cloak.vanish", true)) return;
+        for (Player viewer : Bukkit.getOnlinePlayers()) {
+            if (viewer.equals(p)) continue;
+            viewer.hideEntity(plugin, p);
         }
-        sendArmor(p, real);
     }
 
-    private void sendArmor(Player p, Map<EquipmentSlot, ItemStack> items) {
-        for (Player viewer : p.getWorld().getPlayers()) {
-            if (viewer.equals(p) || !viewer.canSee(p)) continue;
-            viewer.sendEquipmentChange(p, items);
+    /** Shows the Wraith again. Always runs when a cloak ends, even if {@code vanish} was switched off meanwhile. */
+    private void reveal(Player p) {
+        for (Player viewer : Bukkit.getOnlinePlayers()) {
+            if (viewer.equals(p)) continue;
+            viewer.showEntity(plugin, p);
         }
     }
 
@@ -188,7 +177,7 @@ public final class WraithManager {
         s.cloakUntil = 0;
         s.cloakSurvivesDamage = false;
         p.removePotionEffect(PotionEffectType.INVISIBILITY); // only reached when a cloak was running (see the guard above)
-        showArmor(p);
+        reveal(p);
         World w = p.getWorld();
         if (!quiet) w.playSound(p.getLocation(), Sound.ENTITY_PHANTOM_AMBIENT, 0.7f, 1.4f);
         w.spawnParticle(Particle.SMOKE, p.getLocation().add(0, 1, 0), 18, 0.3, 0.6, 0.3, 0.02);
@@ -212,8 +201,9 @@ public final class WraithManager {
                 continue;
             }
             dropTargets(p, plugin.getConfig().getDouble("skills.hollow_cloak.lose-track-radius", 24), true);
-            hideArmor(p);
-            p.getWorld().spawnParticle(Particle.SMOKE, p.getLocation().add(0, 0.8, 0), 3, 0.25, 0.5, 0.25, 0.005);
+            vanish(p);
+            // smoke goes to the Wraith only, so it does not show other players where the Wraith is
+            p.spawnParticle(Particle.SMOKE, p.getLocation().add(0, 0.8, 0), 3, 0.25, 0.5, 0.25, 0.005);
         }
     }
 

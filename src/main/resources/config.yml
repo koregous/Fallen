@@ -433,7 +433,7 @@ skills:
     cooldown: [16, 14, 14, 12]
     duration-seconds: [2, 3, 3, 4]
     lose-track-radius: 24             # mobs this close that target you let go, and cannot retarget while cloaked
-    hide-armor: true                  # also hide worn armor from other players while cloaked (client-side only, restored when the cloak ends)
+    vanish: true                      # hide you completely from other players while cloaked (armor and held items included); you still see yourself. Allies cannot see you either
     stun-seconds: 1.0                 # tier 2B: the hit that breaks the cloak stuns the target
   eclipse:                      # skill 3: the Wraith ultimate. Needs full Frenzy, spends all of it on cast.
     ultimate: true
