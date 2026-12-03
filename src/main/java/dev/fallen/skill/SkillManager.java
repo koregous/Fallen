@@ -81,6 +81,7 @@ public final class SkillManager {
     public boolean isDealing() { return dealing; }
 
     public BloodMoonSkill bloodMoon() { return lycan.bloodMoon(); }
+    public dev.fallen.form.lycan.HowlSkill howl() { return lycan.howl(); }
     public CataclysmSkill cataclysm() { return fiend.cataclysm(); }
     public InfernalOrb orb() { return fiend.orb(); }
     public BleedManager bleed() { return lycan.bleed(); }
@@ -103,6 +104,7 @@ public final class SkillManager {
     /** Damage credited to the caster (kills give Essence). Skips the Lycan claw override. */
     public void deal(Player caster, Skill skill, LivingEntity target, double amount) {
         touch(caster, skill, target);
+        amount *= howl().markMultiplier(caster, target); // Howl tier 3: marked enemies take extra damage from this wolf
         dealing = true;
         try {
             target.damage(amount, caster);

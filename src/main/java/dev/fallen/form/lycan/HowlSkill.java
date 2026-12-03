@@ -21,10 +21,45 @@ import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
+import org.bukkit.entity.Entity;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 public final class HowlSkill implements ActiveSkill {
+    /** Tier 3 Hunter's Mark: who marked this enemy and until when (epoch ms). */
+    private record Mark(UUID caster, long until) {}
+
     private final FallenPlugin plugin;
+    private final Map<UUID, Mark> marks = new HashMap<>();
 
     public HowlSkill(FallenPlugin plugin) { this.plugin = plugin; }
+
+    /**
+     * Hunter's Mark (Howl tier 3): damage multiplier the caster deals to an enemy their Howl marked, 1.0 when it is not
+     * marked (or marked by someone else, or the mark ran out). Applies to the Lycan's melee hits and skill damage.
+     */
+    public double markMultiplier(Player caster, Entity target) {
+        if (marks.isEmpty()) return 1.0;
+        Mark m = marks.get(target.getUniqueId());
+        if (m == null) return 1.0;
+        if (m.until() <= System.currentTimeMillis() || !target.isValid()) {
+            marks.remove(target.getUniqueId());
+            return 1.0;
+        }
+        if (!m.caster().equals(caster.getUniqueId())) return 1.0;
+        return 1.0 + Math.max(0, plugin.tuning().flat(Skill.HOWL, "mark-bonus", 0.15));
+    }
+
+    /** Drops every mark this wolf placed (form ended, death, quit). */
+    public void clearMarks(Player caster) {
+        marks.values().removeIf(m -> m.caster().equals(caster.getUniqueId()));
+    }
+
+    private void mark(Player caster, LivingEntity e, int ticks) {
+        marks.put(e.getUniqueId(), new Mark(caster.getUniqueId(), System.currentTimeMillis() + ticks * 50L));
+    }
 
     @Override
     public void cast(Player p, PlayerData d, int tier, int choice, FrenzyTicket ticket) {
@@ -100,16 +135,23 @@ public final class HowlSkill implements ActiveSkill {
             }
         }
 
-        // tier 3: reveal hostile enemies in a wider radius
+        // tier 3 (Hunter's Mark): reveal enemies in a wider radius and mark them for extra damage from this wolf
         if (tier >= 3) {
+            long now = System.currentTimeMillis();
+            marks.values().removeIf(m -> m.until() <= now);
             double reveal = radius * t.flat(Skill.HOWL, "reveal-multiplier", 2.0);
             int ticks = (int) (t.flat(Skill.HOWL, "reveal-seconds", 8) * 20);
             for (LivingEntity e : w.getNearbyLivingEntities(c, reveal)) {
-                if (plugin.targeting().isTarget(p, e)) glow(e, ticks);
+                if (!plugin.targeting().isTarget(p, e)) continue;
+                glow(e, ticks);
+                mark(p, e, ticks);
             }
             BannerZoneProvider bz = plugin.api().bannerZones();
             if (bz != null) {
-                for (LivingEntity e : bz.capturingEnemies(p)) glow(e, ticks);
+                for (LivingEntity e : bz.capturingEnemies(p)) {
+                    glow(e, ticks);
+                    mark(p, e, ticks);
+                }
             }
         }
     }

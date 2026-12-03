@@ -329,8 +329,9 @@ skills:
     cow-seconds: [0, 3, 3, 3]     # tier 1: Slowness II + Weakness on every hostile in range
     buff-seconds: 8
     weak-mob-max-health: 30
-    reveal-multiplier: 2.0
-    reveal-seconds: 8
+    reveal-multiplier: 2.0        # tier 3: enemies within this many times the Howl radius glow and are marked
+    reveal-seconds: 8             # how long the glow and the mark last
+    mark-bonus: 0.15              # tier 3 Hunter's Mark: you deal this much extra damage (0.15 = +15%) to enemies your Howl marked; 0 = reveal only
   hexbolt:                      # skill 1: throws a Fire Charge (a visual only: it never breaks or burns blocks)
     cooldown: [7, 6, 6, 5]
     speed: [1.2, 1.8, 1.8, 1.8]    # blocks per tick

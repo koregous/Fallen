@@ -245,7 +245,7 @@ and hit harder the longer a target stays sick. Every number is a first suggestio
 ## Integration
 - **FallenCovenant** (soft dependency): night comes from Adversary, and `FallenFormService` provides Covenant's `FormService` (a player is a monster only while transformed).
 - **Hooks for other plugins** (set at runtime, nothing else is required):
-  - `FallenAPI.setBannerZoneProvider(...)` (Essence multiplier in zones, Howl tier 3 reveal)
+  - `FallenAPI.setBannerZoneProvider(...)` (Essence multiplier in zones, Howl tier 3 reveal and mark)
   - `FallenAPI.setRestrictionProvider(...)` (block casting during sieges)
   - `FallenAPI.setAllyProvider(...)` (who Howl buffs and heals; without one, `skills.howl.ally-fallback` is `all` nearby players or `team` for the same scoreboard team)
   - `FallenAPI.awardEssence(player, amount, reason)` (Adversary bosses, directives)

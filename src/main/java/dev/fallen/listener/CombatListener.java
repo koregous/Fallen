@@ -63,6 +63,8 @@ public final class CombatListener implements Listener {
                 double floor = plugin.passives().clawFloor(d) * k * claw;
                 e.setDamage(Math.max(withGear, floor));
             }
+            // Howl tier 3: an enemy this wolf marked takes extra damage
+            e.setDamage(e.getDamage() * plugin.skills().howl().markMultiplier(p, e.getEntity()));
         }
 
         boolean validTarget = plugin.targeting().isTarget(p, e.getEntity());

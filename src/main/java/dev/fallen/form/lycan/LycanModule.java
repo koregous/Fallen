@@ -15,23 +15,29 @@ public final class LycanModule implements FormModule {
     private final FallenPlugin plugin;
     private BleedManager bleed;
     private BloodMoonSkill bloodMoon;
+    private HowlSkill howl;
 
     public LycanModule(FallenPlugin plugin) { this.plugin = plugin; }
 
     public BleedManager bleed() { return bleed; }
     public BloodMoonSkill bloodMoon() { return bloodMoon; }
+    public HowlSkill howl() { return howl; }
 
     @Override public Form form() { return Form.LYCAN; }
 
     @Override public void start(Map<Skill, ActiveSkill> ex) {
         ex.put(Skill.POUNCE, new PounceSkill(plugin));
-        ex.put(Skill.HOWL, new HowlSkill(plugin));
+        howl = new HowlSkill(plugin);
+        ex.put(Skill.HOWL, howl);
         bleed = new BleedManager(plugin);
         bloodMoon = new BloodMoonSkill(plugin);
         ex.put(Skill.BLOOD_MOON, bloodMoon);
     }
 
-    @Override public void abort(Player p, Session s) { bloodMoon.end(p, s, false); }
+    @Override public void abort(Player p, Session s) {
+        bloodMoon.end(p, s, false);
+        howl.clearMarks(p);
+    }
 
     @Override public void onKillPre(Player killer, Session s, long now) {
         if (s.bloodMoonUntil > now) bloodMoon.onKill(killer, s);

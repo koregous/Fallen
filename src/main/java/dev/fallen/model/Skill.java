@@ -16,7 +16,7 @@ public enum Skill {
             "Hunt: a landed Pounce chains to up to 2 more enemies (60% damage, +1 Frenzy each). Second charge"),
     HOWL(Form.LYCAN, true, Material.GOAT_HORN, "Howl",
             "Buffs nearby allies and pulls weak mobs onto you. Spends all Frenzy to heal you, more the lower your health, and heals allies in range for a share.",
-            "Cows every hostile in range (Slowness and Weakness). Larger radius", "Allies gain Speed", "Allies gain Strength", "Reveals hostile enemies"),
+            "Cows every hostile in range (Slowness and Weakness). Larger radius", "Allies gain Speed", "Allies gain Strength", "Reveals enemies in a wider radius and marks them: you deal extra damage to them for a few seconds"),
     BLOOD_MOON(Form.LYCAN, true, Material.REDSTONE, "Blood Moon",
             "Ultimate. Needs full Frenzy. Grow, speed up and heal from your hits for a short window, as if already wounded. Your shield grows and holds. Every few full-charge hits Rend the target's bleed for extra damage, and every full-charge hit arcs to a second enemy. Kills extend it. You are exhausted when it ends.",
             "Longer duration and shorter cooldown", "Lifesteal rises to 35%", "Each kill takes 1s off Pounce and Howl", "No exhaustion. Kills restore Frenzy"),
