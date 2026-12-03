@@ -36,10 +36,7 @@ public final class ChoiceUi {
         if (dialog != null) {
             try {
                 dialog.show(p, first);
-                // "pending" talks about dusk; permanent mode has no dusk, so only the fallback buttons follow
-                if (!plugin.forms().permanent()) p.sendMessage(plugin.msg().prefixed("pending"));
-                p.sendMessage(chatButtons(p));
-                return;
+                return; // the chat buttons are only the fallback for when the dialog fails to open
             } catch (Throwable t) {
                 plugin.getLogger().warning("Dialog failed, falling back to chat: " + t);
                 dialog = null;

@@ -1,9 +1,7 @@
 package dev.fallen.ui;
 
 import dev.fallen.FallenPlugin;
-import dev.fallen.core.Msg;
 import dev.fallen.model.Form;
-import dev.fallen.model.PlayerData;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.DialogBase;
@@ -40,25 +38,17 @@ public final class DialogChoiceUi implements ChoiceUi.View {
         String intro = perm ? cfg.getString("messages.dialog-first-perm") // one-argument lookup: built-in fallback
                 : cfg.getString(first ? "messages.dialog-first" : "messages.dialog-ask", "");
         body.add(DialogBody.plainMessage(Component.text(intro == null ? "" : intro)));
-        PlayerData data = plugin.store().get(p);
-        for (Form f : Form.monsters()) {
-            Component line = Component.text(cfg.getString("messages.dialog-" + f.id(), ""), f.color());
-            if (!plugin.unlocks().owns(data, f)) {
-                line = line.append(plugin.msg().raw("locked-suffix", Msg.n("cost", plugin.unlocks().cost(f))));
-            }
-            body.add(DialogBody.plainMessage(line));
-        }
-        if (first) body.add(DialogBody.plainMessage(Component.text(cfg.getString("messages.dialog-controls", ""), NamedTextColor.GRAY)));
+        // One line of body text: each button carries the form's name and role, the long description is its tooltip
 
         List<ActionButton> buttons = new ArrayList<>();
-        addButton(buttons, p, first, perm, Form.WEREWOLF, "Become a Lycan", NamedTextColor.RED);
-        addButton(buttons, p, first, perm, Form.FIEND, "Become a Fiend", NamedTextColor.DARK_PURPLE);
-        addButton(buttons, p, first, perm, Form.FROSTLING, "Become a Frostling", NamedTextColor.AQUA);
-        addButton(buttons, p, first, perm, Form.WRAITH, "Become a Wraith", NamedTextColor.GRAY);
-        addButton(buttons, p, first, perm, Form.DRAUGR, "Become a Draugr", NamedTextColor.DARK_AQUA);
-        addButton(buttons, p, first, perm, Form.HOLLOW, "Become a Hollow", NamedTextColor.YELLOW);
-        addButton(buttons, p, first, perm, Form.GHOUL, "Become a Ghoul", NamedTextColor.GREEN);
-        addButton(buttons, p, first, perm, Form.HUMAN, "Stay human tonight", NamedTextColor.GRAY);
+        addButton(buttons, p, first, perm, Form.WEREWOLF, NamedTextColor.RED);
+        addButton(buttons, p, first, perm, Form.FIEND, NamedTextColor.DARK_PURPLE);
+        addButton(buttons, p, first, perm, Form.FROSTLING, NamedTextColor.AQUA);
+        addButton(buttons, p, first, perm, Form.WRAITH, NamedTextColor.GRAY);
+        addButton(buttons, p, first, perm, Form.DRAUGR, NamedTextColor.DARK_AQUA);
+        addButton(buttons, p, first, perm, Form.HOLLOW, NamedTextColor.YELLOW);
+        addButton(buttons, p, first, perm, Form.GHOUL, NamedTextColor.GREEN);
+        addButton(buttons, p, first, perm, Form.HUMAN, NamedTextColor.GRAY);
 
         Component title = mm.deserialize(cfg.getString("messages.welcome-title", "Night falls"));
         Dialog dialog = Dialog.create(b -> b.empty()
@@ -69,6 +59,8 @@ public final class DialogChoiceUi implements ChoiceUi.View {
                         .build())
                 .type(DialogType.multiAction(buttons).columns(1).build()));
         p.showDialog(dialog);
+        // the controls are shown once, as their own message, instead of padding the dialog
+        if (first) p.sendMessage(Component.text(cfg.getString("messages.dialog-controls", ""), NamedTextColor.GRAY));
     }
 
     /**
@@ -76,12 +68,16 @@ public final class DialogChoiceUi implements ChoiceUi.View {
      * owns, and "Become human" only when this is not the free first choice.
      */
     private void addButton(List<ActionButton> buttons, Player p, boolean first, boolean perm,
-                           Form f, String label, NamedTextColor color) {
-        if (perm) {
-            if (f == Form.HUMAN ? first : !plugin.unlocks().owns(plugin.store().get(p), f)) return;
-            if (f == Form.HUMAN) label = "Become human";
-        }
-        buttons.add(button(p, f, label, color));
+                           Form f, NamedTextColor color) {
+        if (perm && (f == Form.HUMAN ? first : !plugin.unlocks().owns(plugin.store().get(p), f))) return;
+        buttons.add(button(p, f, label(f, perm), color));
+    }
+
+    /** "Wraith · Assassin": the form and its one-word role (messages.dialog-role-<id>). */
+    private String label(Form f, boolean perm) {
+        if (f == Form.HUMAN) return perm ? "Become human" : "Stay human tonight";
+        String role = plugin.getConfig().getString("messages.dialog-role-" + f.id(), "");
+        return role.isEmpty() ? f.display() : f.display() + " \u00b7 " + role;
     }
 
     private ActionButton button(Player p, Form f, String label, NamedTextColor color) {
@@ -89,15 +85,20 @@ public final class DialogChoiceUi implements ChoiceUi.View {
         boolean locked = !perm && f.isMonster() && !plugin.unlocks().owns(plugin.store().get(p), f);
         Component text = Component.text(
                 locked ? "Unlock " + f.display() + " (" + plugin.unlocks().cost(f) + " Essence)" : label, color);
-        Component tip;
+        String status;
         if (perm) {
-            tip = Component.text(plugin.forms().firstChoicePending(plugin.store().get(p))
+            status = plugin.forms().firstChoicePending(plugin.store().get(p))
                     ? "Your first choice is free"
-                    : "Costs one " + f.display() + " Sigil (you hold " + plugin.sigils().count(p, f) + ")");
+                    : "Costs one " + f.display() + " Sigil (you hold " + plugin.sigils().count(p, f) + ")";
         } else {
-            tip = Component.text(locked ? "Paid with Essence earned as a form you already have"
-                    : f.isMonster() ? "Transform until dawn" : "Skip tonight");
+            status = locked ? "Paid with Essence earned as a form you already have"
+                    : f.isMonster() ? "Transform until dawn" : "Skip tonight";
         }
+        String description = f.isMonster() ? plugin.getConfig().getString("messages.dialog-" + f.id(), "") : "";
+        Component tip = description.isEmpty()
+                ? Component.text(status)
+                : Component.text(description).append(Component.newline()).append(Component.newline())
+                        .append(Component.text(status, NamedTextColor.GRAY));
         return ActionButton.create(
                 text,
                 tip,

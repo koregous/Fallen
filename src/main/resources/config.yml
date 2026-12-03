@@ -754,6 +754,13 @@ messages:
   dialog-hollow: "Hollow: a hollowed shell that raises the dead. Every kill raises a Thrall to fight for you, and your Soul Scythe sends them after what you hit. Low maximum health, and enemies turn on your Thralls."
   dialog-ghoul: "Ghoul: a slow, rotting killer. Stack venom, let fights run long, leave poison fields behind. Your blood is tainted: you cannot drink potions or milk, or eat anything but rotten food."
   dialog-fiend: "Fiend: ranged curses and area control. Infernal Orb shoots fire on right click. Low maximum health."
+  dialog-role-werewolf: "Melee"
+  dialog-role-fiend: "Ranged"
+  dialog-role-frostling: "Control"
+  dialog-role-wraith: "Assassin"
+  dialog-role-draugr: "Tank"
+  dialog-role-hollow: "Summoner"
+  dialog-role-ghoul: "Poison"
   dialog-controls: "Controls: Shift+Space toggles skill mode. Then keys 1-3 cast your skills, key 4 is your signature weapon, key 5 shows Frenzy. Shift+F opens upgrades."
 
   # ---- permanent mode (form.mode: permanent) ----
