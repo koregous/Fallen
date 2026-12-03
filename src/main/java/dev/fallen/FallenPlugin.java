@@ -64,6 +64,8 @@ public final class FallenPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        // Fallen Source License 2c: this credit must appear in the startup log
+        getLogger().info("Fallen by koregous");
         msg = new Msg(this);
         tuning = new Tuning(this);
         store = new DataStore(this);
@@ -104,6 +106,7 @@ public final class FallenPlugin extends JavaPlugin {
 
         forms.start();
         vendors.start();
+        warnWanderingVendor();
         skills.start();
         marks.start();
         stagger.start();
@@ -126,7 +129,18 @@ public final class FallenPlugin extends JavaPlugin {
         reloadConfig();
         boolean modeChanged = forms.onConfigReload();
         vendors.refresh(); // the vendor may have been switched on or off, or the mode changed
+        warnWanderingVendor();
         return modeChanged;
+    }
+
+    /** Wandering vendors are not built yet: say so, so nobody waits for one that will never come. */
+    private void warnWanderingVendor() {
+        if (!forms.permanent() || !getConfig().getBoolean("vendor.enabled", true)) return;
+        String mode = getConfig().getString("vendor.mode", "both");
+        if ("wandering".equalsIgnoreCase(mode) || "both".equalsIgnoreCase(mode)) {
+            getLogger().warning("vendor.mode is '" + mode + "', but wandering vendors are not implemented yet: "
+                    + "only the fixed vendor (/forms vendor set) appears.");
+        }
     }
 
     public Msg msg() { return msg; }
