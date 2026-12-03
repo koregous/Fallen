@@ -3,6 +3,7 @@ package dev.fallen.model;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
+import org.bukkit.Material;
 
 public enum Form {
     HUMAN("human", "Human", NamedTextColor.GRAY),
@@ -29,6 +30,20 @@ public enum Form {
     public TextColor color() { return color; }
     public Component displayName() { return Component.text(display, color); }
     public boolean isMonster() { return this != HUMAN; }
+
+    /** The icon shared by the Forms screen and the Upgrades tabs. */
+    public Material icon() {
+        return switch (this) {
+            case LYCAN -> Material.BONE;
+            case FIEND -> Material.SOUL_LANTERN;
+            case FROSTLING -> Material.PACKED_ICE;
+            case WRAITH -> Material.PHANTOM_MEMBRANE;
+            case DRAUGR -> Material.BONE_BLOCK;
+            case HOLLOW -> Material.SKELETON_SKULL;
+            case GHOUL -> Material.ROTTEN_FLESH;
+            default -> Material.PAPER;
+        };
+    }
 
     /** Every transformable form (everything except HUMAN), in menu order. */
     public static Form[] monsters() {

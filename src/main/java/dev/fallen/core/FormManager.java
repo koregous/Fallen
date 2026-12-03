@@ -13,7 +13,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.EquipmentSlot;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -26,7 +25,7 @@ import java.util.UUID;
  * <ul>
  *   <li>{@code night}: the night cycle. Dusk, form choice, switch window, dawn.</li>
  *   <li>{@code permanent}: the chosen form is carried at all times. The first choice is free; changing it later
- *       costs a Sigil. Nothing here depends on night or day.</li>
+ *       costs a little Essence ({@link SwitchService}). Nothing here depends on night or day.</li>
  * </ul>
  */
 public final class FormManager {
@@ -71,6 +70,7 @@ public final class FormManager {
     public void onJoin(Player p) {
         PlayerData d = plugin.store().get(p);
         plugin.unlocks().grandfather(p);
+        plugin.legacySigils().refund(p); // one-time: sigils no longer exist
         Session s = session(p);
         plugin.passives().remove(p);
         if (permanentMode) {
@@ -167,7 +167,7 @@ public final class FormManager {
         s.form = Form.HUMAN;
 
         Form pref = d.preferred();
-        // "human" can be stored in permanent mode (Sigil of Humanity); it is not a night form
+        // "human" can be stored in permanent mode; it is not a night form
         if (pref != null && (!pref.isMonster() || !plugin.unlocks().owns(d, pref))) pref = null;
 
         if (d.optOut) {
@@ -236,7 +236,7 @@ public final class FormManager {
             int balance = d.essence(f);
             p.sendMessage(plugin.msg().prefixed("dawn", Msg.form(f), Msg.n("kills", d.nightKills),
                     Msg.n("essence", d.nightEssence), Msg.n("balance", balance)));
-            p.sendMessage(button("btn-upgrades", "/forms"));
+            p.sendMessage(button("btn-upgrades", "/forms upgrades"));
         }
         d.nightActive = false;
         d.nightPending = false;
@@ -260,7 +260,7 @@ public final class FormManager {
     /** Player-driven form choice (dialog, chat button or command). */
     public void choose(Player p, Form f) {
         if (permanentMode) {
-            choosePermanent(p, f, null);
+            choosePermanent(p, f);
             return;
         }
         Session s = session(p);
@@ -308,10 +308,6 @@ public final class FormManager {
     /** Player-driven unlock of a form with Essence (dialog button, chat button or /forms unlock). */
     public void unlock(Player p, Form f) {
         Msg m = plugin.msg();
-        if (permanentMode) { // forms are bought at the Vendor now
-            m.send(p, "unlock-at-vendor");
-            return;
-        }
         var o = plugin.unlocks().unlock(p, f);
         switch (o.result()) {
             case OK -> {
@@ -383,7 +379,7 @@ public final class FormManager {
         s.resumed = true;
         s.choiceShown = false;
         s.lockNotified = false;
-        Form f = d.preferred(); // "human" is a valid stored form here (Sigil of Humanity)
+        Form f = d.preferred(); // "human" is a valid stored form here
         if (f == null || (f.isMonster() && !plugin.unlocks().owns(d, f))) f = Form.HUMAN;
         applyPermanent(p, s, d, f);
     }
@@ -408,16 +404,12 @@ public final class FormManager {
         if (from != f) Bukkit.getPluginManager().callEvent(new FormChangeEvent(p, from, f));
     }
 
-    /** Sigil right-click: like {@link #choose} but the sigil in {@code hand} is the one that gets spent. */
-    public void useSigil(Player p, Form f, EquipmentSlot hand) {
-        choosePermanent(p, f, hand);
-    }
-
     /**
-     * Permanent-mode form change. The first choice is free (and only for monster forms). After that it costs one
-     * Sigil of the target form: taken from {@code hand} when given, otherwise from anywhere in the inventory.
+     * Permanent-mode form change. The first choice is free (and only for monster forms). After that it costs
+     * Essence by the target form's price tier ({@code switch.cost-by-tier}), paid from the pooled balance, and starts
+     * the cooldown ({@code switch.cooldown-seconds}). Becoming human and re-selecting the current form are free.
      */
-    private void choosePermanent(Player p, Form f, EquipmentSlot hand) {
+    private void choosePermanent(Player p, Form f) {
         Session s = session(p);
         PlayerData d = plugin.store().get(p);
         Msg m = plugin.msg();
@@ -426,43 +418,41 @@ public final class FormManager {
             m.send(p, "perm-locked", Msg.form(f), Msg.n("cost", plugin.unlocks().cost(f)));
             return;
         }
-        if (f == s.form) {
-            m.send(p, "perm-already", Msg.form(f));
-            return;
-        }
 
-        if (hand == null && f.isMonster() && firstChoicePending(d)) {
-            d.introSeen = true;
-            d.form = f.id();
-            s.choiceShown = false;
-            applyPermanent(p, s, d, f);
-            m.send(p, "perm-became", Msg.form(f));
-            plugin.store().save(p);
-            p.saveData();
-            return;
-        }
-
-        if (!plugin.sigils().has(p, f, hand)) {
-            m.send(p, "perm-need-sigil", Msg.form(f));
-            return;
-        }
+        SwitchService sw = plugin.switches();
         long now = System.currentTimeMillis();
-        if (now < s.sigilReadyAt) {
-            m.send(p, "sigil-cooldown", Msg.n("seconds", (int) Math.ceil((s.sigilReadyAt - now) / 1000.0)));
+        boolean first = f.isMonster() && firstChoicePending(d);
+        SwitchRules.Decision dec = sw.decide(s, d, f, first, now);
+        int cost = sw.cost(f);
+        switch (dec) {
+            case SAME -> {
+                m.send(p, "perm-already", Msg.form(f));
+                return;
+            }
+            case COOLDOWN -> {
+                m.send(p, "switch-cooldown", Msg.n("seconds", sw.secondsLeft(s, now)));
+                return;
+            }
+            case NOT_ENOUGH -> {
+                m.send(p, "switch-short", Msg.form(f), Msg.n("cost", cost), Msg.n("have", plugin.unlocks().spendable(d)));
+                return;
+            }
+            default -> { }
+        }
+        // Pay before d.form changes: the worn form's Essence is spent first.
+        if (dec == SwitchRules.Decision.PAY && !sw.pay(d, cost)) {
+            m.send(p, "switch-short", Msg.form(f), Msg.n("cost", cost), Msg.n("have", plugin.unlocks().spendable(d)));
             return;
         }
-        if (!plugin.sigils().consume(p, f, hand)) { // raced with another click: nothing was spent
-            m.send(p, "perm-need-sigil", Msg.form(f));
-            return;
-        }
-        s.sigilReadyAt = now + Math.max(0L, plugin.getConfig().getLong("sigil.cooldown-seconds", 30)) * 1000L;
+        if (dec != SwitchRules.Decision.FIRST_FREE) sw.startCooldown(s, now);
         d.introSeen = true;
-        d.form = f.id();
+        d.form = f.id(); // "human" is a valid permanent form
         s.choiceShown = false;
         applyPermanent(p, s, d, f);
-        m.send(p, "sigil-used", Msg.form(f));
+        if (dec == SwitchRules.Decision.PAY) m.send(p, "switch-paid", Msg.form(f), Msg.n("cost", cost));
+        else m.send(p, "perm-became", Msg.form(f));
         plugin.store().save(p);
-        p.saveData(); // the spent sigil and the new form must reach disk together
+        p.saveData(); // the spent Essence and the new form must reach disk together
     }
 
     /** Re-reads the stored form (admin reset or data edits) and re-asks the first-choice question if needed. */
