@@ -21,7 +21,7 @@ Jar: `build/libs/Fallen-1.7.0.jar`. The Paper API version is set in `gradle.prop
 change the version in `build.gradle.kts` (Fallen uses nothing added after 1.9.0).
 
 **Status.** The plugin runs on the author's server. The death-bug fix and the Essence form unlocks were added after the last server test and are
-untested in game: see `NOTES-DeathFix.md` and `NOTES-Unlock.md` for what changed and the checklists. The per-form "tuning notes" below list
+untested in game. The per-form "tuning notes" below list
 what is most likely to need a tweak. If `ui/DialogChoiceUi.java` does not compile on your Paper build, delete it: the dusk choice falls back to
 clickable chat buttons automatically.
 
