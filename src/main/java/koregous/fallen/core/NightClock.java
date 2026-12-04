@@ -135,6 +135,8 @@ public final class NightClock {
 
     public boolean worldEnabled(World w) {
         List<String> list = plugin.getConfig().getStringList("night.enabled-worlds");
+        // An empty list or "*" means every world, so the Nether, the End and any extra dimension work too.
+        if (list.isEmpty() || list.contains("*")) return true;
         return list.contains(w.getName());
     }
 }

@@ -22,7 +22,8 @@ night:
   #   world:    plain world time (tick 12000 to 24000). /time set night and /forms admin night on work.
   #   covenant: whatever FallenCovenant says (Covenant.isNight). Needs FallenCovenant installed, else world is used.
   source: world                 # world | covenant
-  enabled-worlds: [world]       # worlds where players transform
+  enabled-worlds: ["*"]         # worlds where players transform. "*" (or an empty list) = every world, Nether and End included.
+                                # To limit it, list exact world names, e.g. [world, world_nether, world_the_end]
   check-interval-ticks: 20
 
 switch-window-seconds: 180      # after transforming, how long the player may switch forms
