@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "koregous.fallen"
-version = "1.7.3"
+version = "1.7.4"
 
 repositories {
     // FallenCovenant API: run `mvn install` in the FallenCovenant project first
