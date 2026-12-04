@@ -38,7 +38,7 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * Fiend ultimate. Needs full Frenzy and spends all of it. The Fiend stands rooted for a short channel while a
  * telegraph shrinks over the target area, then the area is hit hard. Marked enemies take extra damage and
- * detonate, hurting their neighbours: the payoff for the Hexbolt mark. Taking too much damage during the channel
+ * detonate, hurting their neighbours: the payoff for the Hexfire mark. Taking too much damage during the channel
  * fizzles it.
  */
 public final class CataclysmSkill implements ActiveSkill {

@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Hexbolt marks: marked entities take bonus damage. */
+/** Hexfire marks: marked entities take bonus damage. */
 public final class MarkManager {
     private record Mark(long expiresAt, double bonus, boolean spread, long durationMs) { }
 

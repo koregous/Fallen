@@ -83,6 +83,7 @@ public final class SkillManager {
     public BloodMoonSkill bloodMoon() { return lycan.bloodMoon(); }
     public koregous.fallen.form.lycan.HowlSkill howl() { return lycan.howl(); }
     public CataclysmSkill cataclysm() { return fiend.cataclysm(); }
+    public koregous.fallen.form.fiend.HexboltSkill hexbolt() { return fiend.hexbolt(); }
     public InfernalOrb orb() { return fiend.orb(); }
     public BleedManager bleed() { return lycan.bleed(); }
     public WraithManager wraith() { return wraith.manager(); }
@@ -212,7 +213,7 @@ public final class SkillManager {
             return;
         }
         if (now < s.globalCdEnd) return;
-        if (s.channelUntil > now) {
+        if (s.channelUntil > now || s.hexChargeUntil > now) {
             p.sendActionBar(plugin.msg().raw("skill-channeling"));
             return;
         }
@@ -537,7 +538,7 @@ public final class SkillManager {
 
     /**
      * A transformed player killed a hostile. Feeds the kill chain: Frenzy, shorter cooldowns, and for a Fiend a
-     * full Hexbolt refund when the kill was a marked enemy. wasMarked must be read before the mark is removed.
+     * full Hexfire refund when the kill was a marked enemy. wasMarked must be read before the mark is removed.
      */
     public void onKill(Player killer, LivingEntity victim, boolean wasMarked) {
         Session s = plugin.forms().peek(killer);

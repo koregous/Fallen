@@ -56,6 +56,11 @@ public final class Session {
     public double channelDamageTaken;
     public boolean channelKilled;
 
+    // Hexfire (fiend skill 1) charge. hexChargeUntil = 0 means not charging. Separate from the Cataclysm channel
+    // so each one's fizzle rules and refunds stay its own.
+    public long hexChargeUntil;
+    public double hexChargeDamage;
+
     // Ember Step (Hellcircle tier 3): recast Hellcircle before emberStepUntil to teleport to the circle's center.
     public long emberStepUntil;
     public Location emberStepCenter;

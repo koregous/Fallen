@@ -120,7 +120,7 @@ public final class CombatListener implements Listener {
         }
 
         if (charge >= fullCharge && validTarget) {
-            // a Fiend's melee hit is worth the same as anyone's: its bonus Frenzy comes from skills (see Hexbolt, Hellcircle).
+            // a Fiend's melee hit is worth the same as anyone's: its bonus Frenzy comes from skills (see Hexfire, Hellcircle).
             // A Wraith only feeds Frenzy and hit-chains with backstabs: the dagger is too fast for plain hits to count.
             if (!wraith || backstab) {
                 plugin.skills().addFrenzy(p, plugin.getConfig().getInt("frenzy.per-hit", 1));
@@ -361,13 +361,14 @@ public final class CombatListener implements Listener {
         }
     }
 
-    /** Cataclysm channel: too much damage taken while channeling breaks it. */
+    /** Cataclysm channel and Hexfire charge: too much damage taken while channeling breaks it. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onChannelDamage(EntityDamageEvent e) {
         if (!(e.getEntity() instanceof Player p)) return;
         Session s = plugin.forms().peek(p);
-        if (s == null || s.channelUntil == 0) return;
-        plugin.skills().cataclysm().onDamaged(p, e.getFinalDamage());
+        if (s == null || (s.channelUntil == 0 && s.hexChargeUntil == 0)) return;
+        if (s.channelUntil != 0) plugin.skills().cataclysm().onDamaged(p, e.getFinalDamage());
+        if (s.hexChargeUntil != 0) plugin.skills().hexbolt().onDamaged(p, e.getFinalDamage());
     }
 
     /** Arm swings feed the attack-charge timer (a miss resets charge just like a hit). */
@@ -378,7 +379,7 @@ public final class CombatListener implements Listener {
         if (s != null) s.noteSwing(System.currentTimeMillis());
     }
 
-    /** Fiend fire immunity and Hexbolt mark bonus. */
+    /** Fiend fire immunity and Hexfire mark bonus. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDamage(EntityDamageEvent e) {
         Entity ent = e.getEntity();

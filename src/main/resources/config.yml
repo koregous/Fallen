@@ -121,8 +121,8 @@ frenzy:                         # hit-built resource: full-charge hits fill it, 
   # A Fiend can reach max Frenzy from range, without ever swinging. Kills also give +1 (kill-chain.frenzy).
   fiend-sources:
     orb-hit: 1                  # an Infernal Orb bolt that lands (0 = none)
-    hexbolt-burning-target: 1   # Hexbolt hit on a burning target
-    hexbolt-marked-target: 1    # Hexbolt hit on an already marked target
+    hexbolt-burning-target: 1   # Hexfire hit on a burning target
+    hexbolt-marked-target: 1    # Hexfire hit on an already marked target
     hellcircle-marked-pulse: 1  # a Hellcircle pulse that touches a marked enemy (at most once per pulse)
   frostling-sources:
     pulse-burst: 1              # Glacial Pulse burst at least one slowed enemy
@@ -149,7 +149,7 @@ frenzy:                         # hit-built resource: full-charge hits fill it, 
       stacks: 3
       pulses: 2
       damage: 1.0
-    fiend-mark-bonus:           # Hexbolt marks last longer when cast with this many stacks
+    fiend-mark-bonus:           # Hexfire marks last longer when cast with this many stacks
       stacks: 3
       seconds: 2
 
@@ -160,7 +160,7 @@ stagger:                        # hit-built poise: break it and the target is st
   skill-min-damage: 3           # skill hits below this (bleeds, pulses) do not count
   skill-poise:                  # per direct skill hit
     pounce: 3
-    hexbolt: 2
+    hexbolt: 1                  # per bolt: a full volley is 3, under the threshold of 5
     hellcircle: 2
     cataclysm: 5
     howl: 0
@@ -229,7 +229,7 @@ kill-chain:                     # killing a hostile shortens cooldowns: momentum
   fiend:
     hexbolt-seconds: 2.0
     hellcircle-seconds: 2.0
-    hexbolt-refund-on-marked-kill: true   # killing a marked enemy gives a Hexbolt charge back at once
+    hexbolt-refund-on-marked-kill: true   # killing a marked enemy gives a Hexfire charge back at once
   frostling:
     icedust-seconds: 2.0
     glacial_pulse-seconds: 2.0
@@ -316,20 +316,27 @@ skills:
     reveal-multiplier: 2.0        # tier 3: enemies within this many times the Howl radius glow and are marked
     reveal-seconds: 8             # how long the glow and the mark last
     mark-bonus: 0.15              # tier 3 Hunter's Mark: you deal this much extra damage (0.15 = +15%) to enemies your Howl marked; 0 = reveal only
-  hexbolt:                      # skill 1: throws a Fire Charge (a visual only: it never breaks or burns blocks)
-    cooldown: [7, 6, 6, 5]
+  hexbolt:                      # skill 1: charge Fire Charges (a visual only: they never break or burn blocks), then fire a volley
+    cooldown: [8, 7, 7, 6]      # starts when the volley is RELEASED (cycle = charge + cooldown)
+    charge-seconds: [2.5, 2.3, 2.3, 2.0]   # you are slowed and can be interrupted while charging
+    bolts: 3                    # Fire Charges per volley; one forms every charge-seconds / (bolts + 1)
+    bolt-gap-ticks: 2           # delay between bolts of the volley
+    fan-degrees: 3              # angle between neighbouring bolts (each bolt follows your aim at its own release)
+    charge-slow-amplifier: 2    # Slowness while charging (0 = I, 2 = III, -1 = none)
+    fizzle-damage-threshold: 6  # damage taken while charging that breaks it
+    fizzle-refund: 0.5          # share of the cooldown given back when it fizzles
     speed: [1.2, 1.8, 1.8, 1.8]    # blocks per tick
     range: 32
-    damage: 5
-    frenzy-damage: 1.0            # per Frenzy stack spent
-    ignite-ticks: [0, 60, 60, 60] # tier 1: bolt sets the target ablaze
-    slow-ticks: [0, 40, 40, 40]   # tier 1: and slows it (Slowness II)
+    damage: 3.5                   # PER BOLT (a full volley is about 12 with the mark's bonus). Keep >= stagger.skill-min-damage
+    frenzy-damage: 0.3            # per Frenzy stack spent, added to EACH bolt
+    ignite-ticks: [0, 60, 60, 60] # tier 1: bolts set the target ablaze
+    slow-ticks: [0, 40, 40, 40]   # tier 1: and slow it (Slowness II)
     mark-seconds: 8
     mark-bonus: [0.25, 0.25, 0.25, 0.30]
-    pierce-max: 3
-    chain-count: 2
+    pierce-max: 2                 # tier 2 A: each bolt passes through this many enemies
+    chain-count: 2                # tier 2 B: once per volley, from the first bolt that lands
     chain-radius: 6
-    chain-damage: 2
+    chain-damage: 3
     spread-radius: 6
   hellcircle:
     cooldown: [16, 14, 14, 12]
@@ -707,6 +714,7 @@ messages:
   blood-moon-timer: "<dark_red>BLOOD MOON</dark_red> <gray><time>s</gray>"
   blood-moon-exhausted: "<gray>Exhausted</gray>"
   blood-moon-ended: "<gray>Blood Moon ends</gray>"
+  hexbolt-fizzle: "<red>Hexfire fizzled</red> <gray>(half the cooldown refunded)</gray>"
   cataclysm-fizzle: "<red>Cataclysm fizzled</red> <gray>(half the cooldown refunded)</gray>"
   rend-text: "<dark_red>REND</dark_red>"
   cataclysm-refund: "<gold>Cataclysm kill: cooldown refunded</gold>"

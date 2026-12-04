@@ -19,7 +19,7 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
 /**
- * The Fiend's signature weapon. Right click shoots a bolt of fire (a lighter Hexbolt: no mark, no Frenzy).
+ * The Fiend's signature weapon. Right click shoots a bolt of fire (a lighter Hexfire: no mark, no Frenzy).
  * Numbers live under skills.soul_siphon.orb-* and follow the Soul Siphon tier.
  */
 public final class InfernalOrb {
@@ -32,7 +32,7 @@ public final class InfernalOrb {
         if (s == null || !s.effectsApplied || s.form != Form.FIEND || p.isDead()
                 || p.getGameMode() == GameMode.SPECTATOR) return;
         long now = System.currentTimeMillis();
-        if (now < s.orbReadyAt || s.channelUntil > now) return;
+        if (now < s.orbReadyAt || s.channelUntil > now || s.hexChargeUntil > now) return;
 
         var t = plugin.tuning();
         PlayerData d = plugin.store().get(p);
