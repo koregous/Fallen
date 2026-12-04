@@ -202,7 +202,7 @@ and hit harder the longer a target stays sick. Every number is a first suggestio
 
 ## Fiend
 - **Infernal Orb (signature weapon, slot 4, Fire Charge texture).** Right click (1.7 s cooldown) shoots a bolt of fire: 3 damage and ignites. Soul Siphon tier 1: longer burn. Tier 2: +2 damage. Tier 3: longest burn. No mark. Each bolt that lands builds Frenzy (`frenzy.fiend-sources.orb-hit`, default 1).
-- **Hexbolt (skill 1) now throws a Fire Charge.** It is an ItemDisplay moved by the plugin, so it cannot break or ignite blocks. Pierce, chain, mark and Frenzy behave as before.
+- **Hexbolt is now Hexfire (skill 1), a charged volley.** (Internal id, config keys and saved data keep the `hexbolt` name.) Casting starts a slowed 2.5 s charge: three Fire Charges form and orbit you, then fire in a tight fan (the cooldown starts at the release). Taking more than `fizzle-damage-threshold` damage while charging fizzles it and refunds half the cooldown. Fire Charges are ItemDisplays moved by the plugin, so they cannot break or ignite blocks. The volley is one cast: Frenzy is spent on the first bolt that lands, the Frenzy for burning/marked targets and the chain (tier 2 B) are paid once per volley, per-bolt damage is 3.5 (about 12 total) and per-bolt poise is 1. Tier 1 shortens the charge (2.3 s), tier 3 to 2.0 s.
 
 ## What is implemented
 - Night comes from `night.source` (`world` by default, `covenant` opt-in via FallenCovenant), per-night state persisted (relog cannot reset the switch window). Fallen provides Covenant's `FormService` (`isMonster`)
@@ -216,7 +216,7 @@ and hit harder the longer a target stays sick. Every number is a first suggestio
 - Hollow: Soulbound Thralls, Soul Scythe, Bone Spear, Soul Harvest, Legion
 - Ghoul: Contagion (Venom, Virulence, Feast, Rot Fields, Tainted Blood), Venom Fang, Toxic Vial, Pestilence, Blight
 - Lycan: Pack Instinct (speed, night vision, hostile glow, claw bonus on top of your weapon, Claws weapon, slowed while burning), Pounce, Howl
-- Fiend: Soul Siphon (heal on kill, fire immunity, low max health), Hexbolt, Hellcircle (+ imps)
+- Fiend: Soul Siphon (heal on kill, fire immunity, low max health), Hexfire, Hellcircle (+ imps)
 - Combat loop (see below): Frenzy meter, kill chains, claws that respect gear, tier-1 upgrades with a new effect
 - Tier 1 / 2 (A or B) / 3 upgrades, Essence per form, all numbers in `config.yml`
 - Essence from hostile kills (chance, ranges, per-mob overrides, spawner/egg exclusion)
@@ -231,15 +231,15 @@ and hit harder the longer a target stays sick. Every number is a first suggestio
   server, because the server may reset its own charge before the damage event fires. Spam-clicking deals weak hits and
   builds no Frenzy.
 - **Frenzy** (every form, `frenzy:` in config): fully charged hits on a valid target add stacks (Fiend gets +1 for a
-  hit on a Hexbolt-marked enemy). Casting any skill spends all stacks: Pounce and Hexbolt gain damage per stack, Hellcircle
+  hit on a Hexfire-marked enemy). Casting any skill spends all stacks: Pounce and Hexfire gain damage per stack, Hellcircle
   gains damage per pulse, Howl heals you per stack (more the lower your health; allies in range get `ally-heal-share` of it). Stacks fall off after `decay-seconds` without a gain. Shown in the action bar.
 - **Hit chains** (`hit-chain:`): every full-charge hit on a valid target takes a little off each skill's cooldown (default 0.3-0.5 s). Spam-clicks do nothing. Kill chains stack on top.
 - **Stagger** (`stagger:`): full-charge hits and direct skill hits fill a hidden poise bar. Break it and the target is slowed, weakened and takes +30% damage for 1.5 s, and you gain 1 Frenzy. Sparks warn at 60% poise; bosses are immune; a 4 s immunity follows so nothing is stun-locked.
 - **Hit feedback** (`feedback:`): sound pitch rises with Frenzy, slash and sparks per full-charge hit, damage numbers only you can see, a quiet ping when a skill is ready.
 - **Kill chains** (`kill-chain:`): every hostile kill takes seconds off the form's skill cooldowns and adds a Frenzy stack.
-  A Fiend killing a marked enemy gets a Hexbolt charge back immediately.
+  A Fiend killing a marked enemy gets a Hexfire charge back immediately.
 - **Tier 1 now changes the feel:** Pounce landing grants 2 Frenzy and a Speed burst; Howl cows every hostile in range;
-  Hexbolt ignites and slows its target; Hellcircle erupts on cast and throws enemies into the air.
+  Hexfire ignites and slows its target; Hellcircle erupts on cast and throws enemies into the air.
 - Base skill numbers were raised and cooldowns shortened so skills carry weight in a fight (Pounce 6, Hexbolt 5, cooldowns 7-20s).
   All of it is in `config.yml`; `/forms admin reload` applies it.
 - **Not in this plugin:** group spawns and elites at night. Fallen's AoE (Howl, Hellcircle) needs packs
@@ -256,9 +256,9 @@ and hit harder the longer a target stays sick. Every number is a first suggestio
 - Mobs count as hostile if they implement `Enemy`; add other ids to `targeting.extra-types`.
 
 ## Class signatures (Class Signature Plan)
-- **Frenzy is spent on hit, not on cast.** Skills receive a `FrenzyTicket` and `commit()` it when they land: a missed Pounce or a Hexbolt that hits a wall keeps your stacks. Howl, Hellcircle and ultimates commit on cast.
+- **Frenzy is spent on hit, not on cast.** Skills receive a `FrenzyTicket` and `commit()` it when they land: a missed Pounce or a Hexfire that hits a wall keeps your stacks. Howl, Hellcircle and ultimates commit on cast.
 - Skills that land call `Session.grantFullCharge`, so the next swing is a full-charge hit.
-- Fiends build Frenzy from range (`frenzy.fiend-sources`). Thresholds (`frenzy.thresholds`): 3 stacks = Lycan claw bleed / longer Hexbolt marks; max = **Primed** (ultimate castable, cue + pulsing HUD star).
+- Fiends build Frenzy from range (`frenzy.fiend-sources`). Thresholds (`frenzy.thresholds`): 3 stacks = Lycan claw bleed / longer Hexfire marks; max = **Primed** (ultimate castable, cue + pulsing HUD star).
 - **Skill 3 = ultimate**, config flag `skills.<id>.ultimate`, needs max Frenzy, refused casts cost nothing.
 - **Blood Moon** (Lycan): scale, attack speed, knockback immunity, lifesteal, x1.5 claws, x2 Frenzy gain, halved Pounce cooldown, slows/weakness stripped. Bleed heal scales as if you were at least `ferocity-floor` wounded and Gorge is larger and does not fade. Every `rend-every`th full-charge hit is a Rend (the target's remaining bleed times `rend-bleed-multiplier` plus `rend-flat-damage`, capped by `rend-max-damage`, then the bleed restarts), and every full-charge hit arcs `arc-damage-fraction` of its damage to one more enemy behind the target. Kills extend it (cap 20 s). Cooldown starts when it ends; natural end exhausts the wolf (tier 3 removes it).
 - **Hunt** (Pounce tier 3): a landed Pounce chains up to 2 more leaps (60% damage, +1 Frenzy each).
@@ -304,7 +304,7 @@ Hearth respec, death penalty, real advancement toasts (needs a datapack). Backlo
 6. Combat feel (Lycan): spam-click vs timed swings on a mob: timed swings must hit harder and build Frenzy, spam must not.
    If Frenzy never builds or charge always reads full/empty, the swing-vs-attack packet order assumption in
    `Session.hitReference` is the thing to check.
-7. Kill chain: kill a hostile right after Pounce/Hexbolt and watch the cooldown timers drop; kill a marked mob as Fiend for the refund.
+7. Kill chain: kill a hostile right after Pounce/Hexfire and watch the cooldown timers drop; kill a marked mob as Fiend for the refund.
 8. Ultimates: Frenzy to max (Primed cue once), key 3 below max refuses without cooldown, Blood Moon timer/cap/exhaustion and cleanup on death, relog, form change, dawn; Cataclysm telegraph, marked detonation, fizzle at 7+ damage; Ember Step window and blocked destinations; Hunt chain stops when no target is near.
 9. Warblocks: confirm monster players can place and own them (no restriction by design).
 
