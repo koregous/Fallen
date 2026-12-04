@@ -91,6 +91,7 @@ public final class FallenPlugin extends JavaPlugin {
         pm.registerEvents(new CombatListener(this), this);
         pm.registerEvents(menu, this);
         pm.registerEvents(formsMenu, this);
+        pm.registerEvents(dummies, this);
 
         Bukkit.getServicesManager().register(FallenAPI.class, api, this, ServicePriority.Normal);
         if (CovenantBridge.present()) CovenantBridge.register(this);
@@ -101,6 +102,7 @@ public final class FallenPlugin extends JavaPlugin {
         skills.start();
         marks.start();
         stagger.start();
+        dummies.start();
         for (Player p : Bukkit.getOnlinePlayers()) forms.onJoin(p); // safe on /reload
     }
 

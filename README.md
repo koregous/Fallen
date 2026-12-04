@@ -221,7 +221,7 @@ and hit harder the longer a target stays sick. Every number is a first suggestio
 - Tier 1 / 2 (A or B) / 3 upgrades, Essence per form, all numbers in `config.yml`
 - Essence from hostile kills (chance, ranges, per-mob overrides, spawner/egg exclusion)
 - Boss bar (Essence tonight + dawn timer), dawn summary, XP-bar cooldown display
-- Training dummies, milestone rewards (stand-in for advancements)
+- Training dummy (a Husk with a live DPS / effects panel), milestone rewards (stand-in for advancements)
 - Events: `FormChangeEvent`, `SkillCastEvent`, `EssenceEarnEvent`; service `FallenAPI`
 
 ## Combat loop
@@ -296,7 +296,7 @@ Hearth respec, death penalty, real advancement toasts (needs a datapack). Backlo
    grants immunity (try a potion of poison inside it); `/weather thunder` in a snowy biome for natural snow; lava/fire hurts 1.5x.
 2. `/forms admin night on`, join fresh: dialog appears, escape then `/forms choose` reopens it.
 3. Relog mid-night: same form, window not reset.
-4. Dummy: `/forms admin dummy spawn`, hit with every skill for the checkmarks.
+4. Dummy: `/forms admin dummy spawn` (a no-AI Husk, topped up so it never runs out). Its panel shows DPS, last/peak hit, fight total and the effects on it (bleed, venom, marks, stagger, frost, burn); hit it with every skill for the action bar checkmarks. Old armor-stand dummies are swapped for Husks when they load.
 5. LibsDisguises: disguises are off by default; set `disguises.enabled: true` and confirm the apply/remove commands if you want them back.
 5b. Draugr: let zombies hit you and watch the Grudge bar; Maul hit spends 25%; Bonewall vs skeleton arrows; Reckoning end shockwave; halved regen.
 5c. Hollow: kill 4 mobs (the oldest Thrall is replaced); Scythe hit makes Thralls focus; Soul Harvest with no Thrall costs nothing; Legion does not evict ordinary Thralls; night ending removes every Thrall.

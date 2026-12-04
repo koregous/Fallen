@@ -98,7 +98,10 @@ milestones:                     # one-time Essence rewards
   open_upgrades: 1
   training_complete: 3
 
-dummies:
+dummies:                        # /forms admin dummy spawn: a Husk with no AI, topped up so it never runs out
+  health: 80                    # keep this below stagger.immune-max-health, or it counts as a boss and cannot be staggered
+  dps-window-seconds: 5         # the DPS on its panel is the damage of this many last seconds
+  idle-reset-seconds: 8         # no damage for this long = the next hit starts a new fight (Total, Peak and Hits reset)
   count-ultimates: false        # true = training_complete also needs the ultimate to hit a dummy
 
 feedback:

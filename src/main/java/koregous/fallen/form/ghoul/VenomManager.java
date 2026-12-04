@@ -265,8 +265,6 @@ public final class VenomManager {
 
         t.getWorld().spawnParticle(Particle.DUST, t.getLocation().add(0, t.getHeight() * 0.5, 0),
                 3 + Math.min(6, v.stacks), 0.2, 0.3, 0.2, 0, VENOM_DUST);
-        if (plugin.dummies().isDummy(t)) return; // dummies show the cloud but are never worn down (and never feed you)
-
         double hp = t.getHealth();
         if (hp - dmg <= 0) {
             plugin.skills().dealQuiet(src, t, hp + 1000); // lethal: real damage, so the kill and its Essence count
@@ -274,7 +272,8 @@ public final class VenomManager {
             return;
         }
         t.setHealth(hp - dmg);
-        if (v.stacks >= (int) c(src, "feast-min-stacks")) feast(src, c(src, "feast-heal"));
+        // a dummy takes the damage (so the panel shows it) but never feeds you
+        if (v.stacks >= (int) c(src, "feast-min-stacks") && !plugin.dummies().isDummy(t)) feast(src, c(src, "feast-heal"));
     }
 
     /** Feast: poisoned enemies feed the Ghoul a little, at most feast-max-per-second. */

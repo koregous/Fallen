@@ -2,7 +2,6 @@ package koregous.fallen.skill;
 
 import koregous.fallen.FallenPlugin;
 import org.bukkit.NamespacedKey;
-import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -53,7 +52,6 @@ public final class Targeting {
         if (e == null || e.equals(caster) || e instanceof Player) return false;
         if (!(e instanceof LivingEntity) || e.isDead() || !e.isValid()) return false;
         if (isImp(e)) return false;
-        if (e instanceof ArmorStand) return plugin.dummies().isDummy(e);
         if (e instanceof Enemy) return true;
         List<String> extra = plugin.getConfig().getStringList("targeting.extra-types");
         return extra.contains(e.getType().getKey().getKey());

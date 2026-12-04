@@ -122,7 +122,7 @@ public final class SkillManager {
     }
 
     public void touch(Player caster, Skill skill, Entity target) {
-        if (plugin.dummies().isDummy(target)) plugin.dummies().notifyHit(caster, skill);
+        if (plugin.dummies().isDummy(target)) plugin.dummies().notifyHit(caster, skill, target);
     }
 
     // ------------------------------------------------------------------ skill mode
