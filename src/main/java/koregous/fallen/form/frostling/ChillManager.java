@@ -17,7 +17,7 @@ import java.util.UUID;
 
 /**
  * The Frostling combo. Frostblade hits, Icedust, the frost trail and the Winter Storm build Chill stacks on an enemy;
- * at {@code chill.threshold} stacks it freezes; a frozen enemy is what Glacial Pulse shatters. Stacks fade a few
+ * at {@code chill.threshold} stacks it freezes; a frozen enemy is what Cold Snap shatters. Stacks fade a few
  * seconds after the last one, and a thawed or shattered enemy cannot be chilled again for a short moment, so nothing
  * can be locked down forever.
  */
@@ -99,7 +99,7 @@ public final class ChillManager {
         if (frenzy > 0) plugin.skills().addFrenzy(src, frenzy);
     }
 
-    /** Breaks a freeze (Glacial Pulse). Returns true if the target was frozen. */
+    /** Breaks a freeze (Cold Snap). Returns true if the target was frozen. */
     public boolean shatter(LivingEntity e) {
         Chill c = records.get(e.getUniqueId());
         long now = System.currentTimeMillis();

@@ -34,7 +34,9 @@ public final class DataStore {
         if (json == null) return new PlayerData();
         try {
             PlayerData d = gson.fromJson(json, PlayerData.class);
-            return d == null ? new PlayerData() : d;
+            if (d == null) return new PlayerData();
+            d.migrate();
+            return d;
         } catch (JsonParseException ex) {
             plugin.getLogger().warning("Corrupt Fallen data for " + p.getName() + ", starting fresh.");
             return new PlayerData();

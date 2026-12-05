@@ -139,7 +139,7 @@ public final class Session {
     // Fiend: Infernal Orb right-click cooldown (epoch ms)
     public long orbReadyAt;
 
-    // Frostling: Winter Storm (counts as snow weather) and Glacial Pulse's short self-root.
+    // Frostling: Winter Storm (counts as snow weather) and Cold Snap's short self-root.
     public long stormUntil;
     public long rootUntil;
 

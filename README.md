@@ -81,8 +81,8 @@ Third night form. Identity: skate around, chill enemies until they freeze, then 
   shattered). A thawed or shattered enemy cannot be chilled again for a few seconds. All numbers: `chill:` in `config.yml`.
 - **1 Icedust (Dust Burst).** Instant cone of frost dust, 5 blocks, 80 degrees: damage, Slowness I, a small push and 1 Chill stack
   (2 from tier 1). Cooldown 3 s. Needs line of sight. 2A: 50% farther. 2B: Hoarfrost, +1 stack on already chilled enemies.
-- **2 Glacial Pulse (shatter).** Pulse around you. **Frozen enemies shatter** for big burst damage; everything else takes light
-  damage, a Chill stack and a slow. No root by default (`root-seconds`). 2A: bigger shatter. 2B: Cold Snap, a shatter spreads 2
+- **2 Cold Snap (shatter).** Pulse around you. **Frozen enemies shatter** for big burst damage; everything else takes light
+  damage, a Chill stack and a slow. No root by default (`root-seconds`). 2A: bigger shatter. 2B: Creeping Frost, a shatter spreads 2
   Chill stacks to enemies near it. Tier 3: each shattered enemy refunds cooldown.
 - **3 Winter Storm (ultimate).** Needs full Frenzy, spends it all (each stack adds 0.5 s). A storm follows you, slows and chills
   every enemy inside, and counts as snow weather for you, so Frostborn immunity is on while it lasts.
@@ -218,7 +218,7 @@ and hit harder the longer a target stays sick. Every number is a first suggestio
 - First-night dialog, "ask every dusk", last-form auto-apply with switch / stay-human buttons, opt-out
 - Essence form unlocks: free forms, tiered prices, the Forms screen and `/forms unlock`, locked forms shown with their price, existing players grandfathered
 - Forms screen (paged, both modes), permanent-mode switch cost and cooldown, data-driven Upgrades tabs (paged past 7 forms)
-- Frostling: Frostborn (snow immunity, fire price, Skater), Frostblade, Chill, Icedust (Dust Burst), Glacial Pulse (shatter), Winter Storm
+- Frostling: Frostborn (snow immunity, fire price, Skater), Frostblade, Chill, Icedust (Dust Burst), Cold Snap (shatter), Winter Storm
 - Switch window (config) that closes early when Essence is earned
 - Wraith: Veilwalk (notice range, sneak speed, light price), Shadow Dagger backstabs, Shadowstep, Hollow Cloak, Eclipse
 - Draugr: Grudge bank, Bone Maul, Bonewall, Grave Slam, Reckoning
@@ -302,7 +302,7 @@ Hearth respec, death penalty, real advancement toasts (needs a datapack). Backlo
    items return on toggle-off, death (with and without keepInventory), form change, dawn, relog; `kill -9` the server in skill mode and rejoin.
    Panes turn green/red/gray correctly; Frenzy pane count follows hits.
 1b. Frostling: Frostblade stats and Slowness on hit; full-charge hits build Chill (check on the dummy panel), 4 stacks freeze; Dust Burst cone,
-   push and Chill; Glacial Pulse shatters a frozen dummy; speed on snow/ice and the sprint trail (circle a mob); Storm follows you and
+   push and Chill; Cold Snap shatters a frozen dummy; speed on snow/ice and the sprint trail (circle a mob); Storm follows you and
    grants immunity (try a potion of poison and a Husk hit inside it); `/weather thunder` in a snowy biome for natural snow; lava/fire hurts 1.5x.
 2. `/forms admin night on`, join fresh: dialog appears, escape then `/forms choose` reopens it.
 3. Relog mid-night: same form, window not reset.

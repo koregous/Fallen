@@ -136,7 +136,7 @@ public final class PassiveEffects {
             PotionEffectType.RAID_OMEN, PotionEffectType.TRIAL_OMEN);
     private boolean bypassCleanse;
 
-    /** Runs an action that gives the player one of their OWN negative effects (e.g. Glacial Pulse's root). */
+    /** Runs an action that gives the player one of their OWN negative effects (e.g. Cold Snap's root). */
     public void bypassCleanse(Runnable action) {
         bypassCleanse = true;
         try { action.run(); } finally { bypassCleanse = false; }
@@ -156,7 +156,7 @@ public final class PassiveEffects {
         return w.getHighestBlockYAt(loc, HeightMap.MOTION_BLOCKING) < p.getEyeLocation().getBlockY();
     }
 
-    /** Takes every negative effect off a Frostling (except their own Glacial Pulse root while it lasts). */
+    /** Takes every negative effect off a Frostling (except their own Cold Snap root while it lasts). */
     public void cleanseNow(Player p) {
         Session s = plugin.forms().peek(p);
         boolean rooted = s != null && s.rootUntil > System.currentTimeMillis();

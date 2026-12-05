@@ -29,6 +29,14 @@ public final class PlayerData {
     public int nightEssence;
     public int nightKills;
 
+    /** Brings data saved under old skill ids up to date (Glacial Pulse is now Cold Snap). */
+    public void migrate() {
+        for (Map<String, Integer> m : java.util.List.of(tiers, choices)) {
+            Integer old = m.remove("glacial_pulse");
+            if (old != null) m.putIfAbsent("cold_snap", old);
+        }
+    }
+
     public Form preferred() { return Form.byId(form); }
     public int tier(Skill s) { return tiers.getOrDefault(s.id(), 0); }
     public void setTier(Skill s, int t) { tiers.put(s.id(), t); }

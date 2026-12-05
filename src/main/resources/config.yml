@@ -55,7 +55,7 @@ frostborn:                      # when Frostborn's cleanse is active
   require-open-sky: true        # roofs and caves do not count as being out in the snow
   storm-counts-as-snow: true    # standing in your own Winter Storm counts too
 
-chill:                          # Frostling combo: Frostblade, Icedust, the trail and the storm build Chill; full Chill freezes; Glacial Pulse shatters
+chill:                          # Frostling combo: Frostblade, Icedust, the trail and the storm build Chill; full Chill freezes; Cold Snap shatters
   threshold: 4                  # stacks that freeze an enemy
   duration-seconds: 4           # stacks fade this long after the last one
   freeze-seconds: 1.6
@@ -137,7 +137,7 @@ frenzy:                         # hit-built resource: full-charge hits fill it, 
     hexbolt-marked-target: 1    # Hexfire hit on an already marked target
     hellcircle-marked-pulse: 1  # a Hellcircle pulse that touches a marked enemy (at most once per pulse)
   frostling-sources:
-    pulse-burst: 1              # Glacial Pulse shattered at least one frozen enemy
+    pulse-burst: 1              # Cold Snap shattered at least one frozen enemy
     freeze: 1                   # an enemy you froze (full Chill)
   # A Wraith's plain full-charge hits build NOTHING (the dagger is too fast for that): only these do.
   # A backstab also counts as a normal full-charge hit (frenzy.per-hit), so the default total is 2 per backstab.
@@ -179,7 +179,7 @@ stagger:                        # hit-built poise: break it and the target is st
     howl: 0
     blood_moon: 0
     icedust: 2
-    glacial_pulse: 2
+    cold_snap: 2
     winter_storm: 0
     shadowstep: 0
     hollow_cloak: 0
@@ -214,7 +214,7 @@ hit-chain:                      # every full-charge melee hit on a valid target 
     cataclysm-seconds: 0.5
   frostling:
     icedust-seconds: 0.5
-    glacial_pulse-seconds: 0.3
+    cold_snap-seconds: 0.3
     winter_storm-seconds: 0.3
   wraith:                       # backstabs only (see frenzy.wraith-sources)
     shadowstep-seconds: 0.5
@@ -245,7 +245,7 @@ kill-chain:                     # killing a hostile shortens cooldowns: momentum
     hexbolt-refund-on-marked-kill: true   # killing a marked enemy gives a Hexfire charge back at once
   frostling:
     icedust-seconds: 2.0
-    glacial_pulse-seconds: 2.0
+    cold_snap-seconds: 2.0
     winter_storm-seconds: 1.5
   wraith:
     shadowstep-seconds: 2.0
@@ -397,7 +397,7 @@ skills:
     push: 0.6                     # small knockback
     slow-seconds: 2
     slow-amplifier: 0             # Slowness I
-  glacial_pulse:                    # skill 2: shatters frozen enemies, chills everything else
+  cold_snap:                    # skill 2: shatters frozen enemies, chills everything else
     cooldown: [8, 7, 7, 5]
     root-seconds: [0, 0, 0, 0]    # optional root before the pulse (off: the Frostling is a skater)
     radius: [5, 6.5, 6.5, 6.5]
@@ -406,7 +406,7 @@ skills:
     burst-branch-a-mult: 1.5      # tier 2A
     chilled-damage: 3             # enemies that are not frozen: light damage, Chill and a slow
     chill-stacks: 1
-    spread-stacks: 2              # tier 2B (Cold Snap): Chill stacks a shatter spreads to enemies near it
+    spread-stacks: 2              # tier 2B (Creeping Frost): Chill stacks a shatter spreads to enemies near it
     spread-radius: 4
     slow-seconds: 3
     slow-amplifier: 0

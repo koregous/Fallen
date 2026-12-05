@@ -24,16 +24,16 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Skill 2, Glacial Pulse (the shatter): a pulse of frost around the caster. Enemies that are frozen shatter for big burst damage;
+ * Skill 2, Cold Snap (the shatter): a pulse of frost around the caster. Enemies that are frozen shatter for big burst damage;
  * everything else is chilled, slowed and lightly hurt, so the pulse also sets the next shatter up. An optional root
  * before the pulse ({@code root-seconds}, off by default) is still supported.
  */
-public final class GlacialPulseSkill implements ActiveSkill {
-    private static final Skill SK = Skill.GLACIAL_PULSE;
+public final class ColdSnapSkill implements ActiveSkill {
+    private static final Skill SK = Skill.COLD_SNAP;
     private final FallenPlugin plugin;
     private final FrostEffects frost;
 
-    public GlacialPulseSkill(FallenPlugin plugin, FrostEffects frost) {
+    public ColdSnapSkill(FallenPlugin plugin, FrostEffects frost) {
         this.plugin = plugin;
         this.frost = frost;
     }
@@ -84,7 +84,7 @@ public final class GlacialPulseSkill implements ActiveSkill {
         for (double r = 1; r <= radius; r += Math.max(1, radius / 4)) FrostEffects.ring(c, r, (int) (12 + r * 6), 0.3);
         w.spawnParticle(Particle.SNOWFLAKE, c.clone().add(0, 1, 0), 40, radius / 3, 0.5, radius / 3, 0.05);
 
-        // who is frozen is decided before anything happens, so a Glacial Pulse cannot make a chain of shatters in one pulse
+        // who is frozen is decided before anything happens, so a Cold Snap cannot make a chain of shatters in one pulse
         List<LivingEntity> targets = new ArrayList<>();
         Set<UUID> frozenAtStart = new HashSet<>();
         for (LivingEntity e : w.getNearbyLivingEntities(c, radius)) {

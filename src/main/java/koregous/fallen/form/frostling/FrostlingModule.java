@@ -30,7 +30,7 @@ public final class FrostlingModule implements FormModule {
         skater.start();
         winterStorm = new WinterStormSkill(plugin, frost);
         ex.put(Skill.ICEDUST, new IcedustSkill(plugin, frost));
-        ex.put(Skill.GLACIAL_PULSE, new GlacialPulseSkill(plugin, frost));
+        ex.put(Skill.COLD_SNAP, new ColdSnapSkill(plugin, frost));
         ex.put(Skill.WINTER_STORM, winterStorm);
     }
 
