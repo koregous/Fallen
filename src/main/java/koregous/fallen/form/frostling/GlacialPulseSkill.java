@@ -36,7 +36,8 @@ public final class GlacialPulseSkill implements ActiveSkill {
         int rootTicks = (int) Math.round(plugin.tuning().val(SK, "root-seconds", tier) * 20);
         Location c = p.getLocation();
         c.getWorld().playSound(c, Sound.BLOCK_POWDER_SNOW_STEP, 1f, 0.6f);
-        if (rootTicks <= 0) {
+        // no root while Frostborn's immunity is on (snow or your own Winter Storm): you cannot be slowed then
+        if (rootTicks <= 0 || plugin.passives().snowProtected(p)) {
             pulse(p, tier, choice, ticket);
             return;
         }

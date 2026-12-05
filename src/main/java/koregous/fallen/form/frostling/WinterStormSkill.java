@@ -49,6 +49,7 @@ public final class WinterStormSkill implements ActiveSkill {
         if (old != null) old.cancel();
         final long end = System.currentTimeMillis() + ms;
         s.stormUntil = end;
+        plugin.passives().cleanseNow(p); // anything already on you comes off the moment the storm starts
         p.getWorld().playSound(p.getLocation(), Sound.WEATHER_RAIN_ABOVE, 1.2f, 0.6f);
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 0.7f);
 
@@ -64,6 +65,7 @@ public final class WinterStormSkill implements ActiveSkill {
                     return;
                 }
                 ticks += 5;
+                plugin.passives().cleanseNow(p); // the storm keeps you clean, whatever got through
                 Location c = p.getLocation(); // follows the caster
                 World w = c.getWorld();
                 // the cloud: snow falling from above, a ring marking the edge

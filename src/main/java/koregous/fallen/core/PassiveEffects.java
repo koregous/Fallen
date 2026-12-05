@@ -132,7 +132,8 @@ public final class PassiveEffects {
             PotionEffectType.SLOWNESS, PotionEffectType.MINING_FATIGUE, PotionEffectType.NAUSEA,
             PotionEffectType.BLINDNESS, PotionEffectType.HUNGER, PotionEffectType.WEAKNESS, PotionEffectType.POISON,
             PotionEffectType.WITHER, PotionEffectType.LEVITATION, PotionEffectType.DARKNESS, PotionEffectType.UNLUCK,
-            PotionEffectType.INFESTED, PotionEffectType.OOZING, PotionEffectType.WEAVING, PotionEffectType.BAD_OMEN);
+            PotionEffectType.INFESTED, PotionEffectType.OOZING, PotionEffectType.WEAVING, PotionEffectType.BAD_OMEN,
+            PotionEffectType.RAID_OMEN, PotionEffectType.TRIAL_OMEN);
     private boolean bypassCleanse;
 
     /** Runs an action that gives the player one of their OWN negative effects (e.g. Glacial Pulse's root). */
@@ -153,6 +154,16 @@ public final class PassiveEffects {
         if (loc.getBlock().getTemperature() > cfg.getDouble("frostborn.max-snow-temperature", 0.15)) return false; // rain, not snow
         if (!cfg.getBoolean("frostborn.require-open-sky", true)) return true;
         return w.getHighestBlockYAt(loc, HeightMap.MOTION_BLOCKING) < p.getEyeLocation().getBlockY();
+    }
+
+    /** Takes every negative effect off a Frostling (except their own Glacial Pulse root while it lasts). */
+    public void cleanseNow(Player p) {
+        Session s = plugin.forms().peek(p);
+        boolean rooted = s != null && s.rootUntil > System.currentTimeMillis();
+        for (PotionEffectType t : NEGATIVE) {
+            if (rooted && t == PotionEffectType.SLOWNESS) continue;
+            if (p.hasPotionEffect(t)) p.removePotionEffect(t);
+        }
     }
 
     /** True when this effect must not land on the player right now. */
@@ -357,12 +368,7 @@ public final class PassiveEffects {
         }
         if (form == Form.FROSTLING && snowProtected(p)) {
             // cleanse what was already on the player when the snow started
-            Session s = plugin.forms().peek(p);
-            boolean rooted = s != null && s.rootUntil > System.currentTimeMillis();
-            for (PotionEffectType t : NEGATIVE) {
-                if (rooted && t == PotionEffectType.SLOWNESS) continue; // Glacial Pulse's own root
-                if (p.hasPotionEffect(t)) p.removePotionEffect(t);
-            }
+            cleanseNow(p);
         }
         if (form == Form.GHOUL) {
             // cleanse what was already on the player (the effect event only stops new ones)
