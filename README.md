@@ -66,167 +66,35 @@ Essence is taken from your current form first, then from your other forms, large
 - Default tiers: Lycan and Fiend 1 (free), Frostling, Ghoul and Draugr 2, Wraith and Hollow 3. Forms not listed in `unlock.tiers` are tier 2.
 - Stored data: the `unlocked` list on the player. Free forms are never listed there.
 
-## Frostling
-Third night form. Identity: skate around, chill enemies until they freeze, then shatter them.
-- **Frostborn (passive).** While it snows on you (cold biome, open sky) or you stand in your own Winter Storm: immune to every
-  negative effect, and existing ones are cleansed (the storm re-checks every quarter second). Price: every fire source (fire, lava,
-  magma, blaze and ghast fire) deals `skills.frostborn.fire-damage-multiplier` (1.5, set 2.0 for the harsh version).
-  **Skater:** faster on snow, snow layers, ice and your own frost trail (`skater-speed` by tier). Sprinting on the ground lays a
-  frost trail (4 s, particles only, no blocks); enemies standing on it are slowed and get a Chill stack every second, so skating
-  circles around a mob chills it. The boost is read before the trail is laid, so a straight sprint over bare ground is not
-  boosted by its own trail.
-- **Frostblade (signature weapon, slot 4).** 6 damage, 1.6 attack speed. Tier 1: hits apply Slowness I. Tier 2: +2 damage.
-  Tier 3: Slowness II, longer. Every **full-charge** hit adds a Chill stack.
-- **Chill.** Stacks fade 4 s after the last one; at 4 stacks the enemy freezes for 1.6 s (bosses are only slowed, but can still be
-  shattered). A thawed or shattered enemy cannot be chilled again for a few seconds. All numbers: `chill:` in `config.yml`.
-- **1 Icedust (Dust Burst).** Instant cone of frost dust, 5 blocks, 80 degrees: damage, Slowness I, a small push and 1 Chill stack
-  (2 from tier 1). Cooldown 3 s. Needs line of sight. 2A: 50% farther. 2B: Hoarfrost, +1 stack on already chilled enemies.
-- **2 Cold Snap (shatter).** Pulse around you. **Frozen enemies shatter** for big burst damage; everything else takes light
-  damage, a Chill stack and a slow. No root by default (`root-seconds`). 2A: bigger shatter. 2B: Creeping Frost, a shatter spreads 2
-  Chill stacks to enemies near it. Tier 3: each shattered enemy refunds cooldown.
-- **3 Winter Storm (ultimate).** Needs full Frenzy, spends it all (each stack adds 0.5 s). A storm follows you, slows and chills
-  every enemy inside, and counts as snow weather for you, so Frostborn immunity is on while it lasts.
-- Frenzy builds from full-charge hits, kills, freezing an enemy and shatters, and adds damage to Icedust and the shatter.
-- Upgrade tiers 1-3 (and the 2A/2B branches) for all four skills are suggestions: all numbers are in `config.yml`.
+## Forms
 
-## Wraith
-Fourth night form. Identity: hit-and-run assassin. Position behind the target, strike, vanish. Lycan is melee bleed, Fiend is
-ranged fire, Frostling is slow and burst; the Wraith is the one that rewards *where* you stand.
-- **Veilwalk (passive).** Hostile mobs only notice you from `notice-range` blocks (10 at base, 6 at tier 3; sneaking shrinks it by
-  x0.6). A mob that already targets you from farther away lets go within a second. Sneaking is faster (sneaking-speed attribute
-  bonus), so creeping up is viable. Price: **Slowness I while the light level at your head is 12 or higher** (14 at tier 3), so
-  torch-lit bases hurt.
-- **Shadow Dagger (signature weapon, slot 4, Iron Sword texture).** 4 damage, 2.4 attack speed. A full-charge hit from behind
-  (inside a 70 degree cone around directly behind the target) is a **backstab**: +50% damage (65% at tier 1, 90% at tier 3).
-  Backstabs build Frenzy and shorten cooldowns. **Hits from the front build neither**: at 2.4 attack speed a full-charge hit is
-  available about every 0.4 s, so letting plain hits feed Frenzy, hit-chains and stagger would run those systems roughly twice
-  as fast as Lycan's. (A front hit still adds half a poise point: `stagger.wraith-front-hit-multiplier`.)
-- **1 Shadowstep.** Blink up to 8 blocks along your aim, or **behind the enemy you are looking at**. Your next hit within 3 s is a
-  guaranteed backstab (no facing check) and counts as fully charged. A cast with nowhere to land costs nothing.
-  Tier 1: longer blink, Speed on arrival. 2A: the guaranteed window lasts 5 s. 2B: enemies where you vanished lose track of you and
-  are slowed. Tier 3: second charge; a kill soon after a Shadowstep gives the charge back.
-- **2 Hollow Cloak.** 2 s of invisibility; you are hidden from other players completely, armor and held items included (`skills.hollow_cloak.vanish`). Mobs lose track of you and cannot retarget while it lasts. **Attacking breaks it, and
-  that hit is a guaranteed backstab.** Taking damage breaks it too (not at tier 3). Tier 1: longer, shorter cooldown.
-  2A: Speed II while cloaked. 2B: the hit that breaks it stuns the target for 1 s.
-- **3 Eclipse (ultimate).** Needs full Frenzy, spends all of it. A zone of darkness spreads around you (blinds and slows every
-  enemy in it, mobs forget you), then you blink between up to 5 of them, nearest first, backstabbing each one. Each Frenzy stack
-  adds damage. **You cannot be hurt while it runs.** 2A: each hit also bleeds. 2B: larger zone, longer blindness.
-  Tier 3: up to 6 targets, each kill restores Frenzy. With no enemy in the zone the cast is refused and costs nothing.
-- **Frenzy.** Backstabs build it (`frenzy.per-hit` plus `frenzy.wraith-sources.backstab`), and so does every kill made within 4 s of a
-  Shadowstep (`frenzy.wraith-sources.shadowstep-kill` (default 1, not in the shipped config)). Kills also feed the normal kill chain.
-- **Why it feels different.** Shadowstep to a target's back, backstab (Frenzy and cooldown cuts), cloak, backstab again from the
-  cloak. Standing in front of something and trading hits is the one thing it is bad at.
-- All numbers are in `config.yml` (`skills.veilwalk`, `shadowstep`, `hollow_cloak`, `eclipse`, `frenzy.wraith-sources`,
-  `hit-chain.wraith`, `kill-chain.wraith`). Upgrade tiers are suggestions.
+Seven forms are implemented: **Lycan**, **Fiend**, **Frostling**, **Wraith**, **Draugr**, **Hollow**, and **Ghoul**. Three more are planned (Harpy, Raiju, Siren) but not yet built.
 
-## Lycan
-- **Claws (signature weapon, slot 4, Shears texture).** 7 damage, 1.2 attack speed. Full-charge hits make the target bleed
-  (0.25 damage every second, ignores armor, refreshed by the next hit). Pack Instinct tier 1: longer bleed. Tier 2: +2 damage. Tier 3: longest bleed.
-  By default the Claws' damage is the whole hit (`weapon-includes-claw-bonus: false`).
-- **Bleed heal (Ferocity).** A full-charge hit on a target that is *already* bleeding (Claws, Pounce, Eclipse or the Frenzy claw bleed) heals you
-  `bleed-heal-min` HP at full health, rising to `bleed-heal-max` once you are at or below `bleed-heal-low-health` of your health, capped per hit by
-  `bleed-heal-cap` (all under `skills.pack_instinct`). The hit that applies the bleed does not heal. Spam-clicks, bleed ticks and skill
-  damage never heal. Stacks with Blood Moon lifesteal.
-- **Gorge.** Healing past full health becomes absorption up to `gorge-cap` HP. It starts fading at `gorge-fade-rate` HP/s after `gorge-fade-seconds`
-  without a hit. In Blood Moon the cap is `blood_moon.blood-moon-gorge-cap` and nothing fades until the phase ends. Only the absorption Gorge granted is
-  removed (death, relog, form change, dawn), never golden-apple absorption.
-- **New downside:** Slowness I while you are on fire (`skills.pack_instinct.fire-slow-*`).
+Each form has:
+- A **passive ability** with a tradeoff (power for a price)
+- A **signature weapon** (hotbar slot 4 in skill mode)
+- **Three skills** (slots 1, 2, 3) - skill 3 is always an ultimate that requires full Frenzy
+- A **Frenzy system** that builds from combat (full-charge hits, kills, and form-specific actions)
+- **Tiered upgrades** (tier 1, tier 2 with A/B branch choices, tier 3) purchased with Essence
 
-## Draugr
-Fifth night form. Identity: take the hit, bank it, give it back. The only form that wants to be in the middle of the pack, and the
-only one whose Frenzy comes mostly from being hit. Every number below is a first suggestion in `config.yml`.
-- **Grudge (passive).** Damage you take after armor (attacks, projectiles, explosions, magic; not falls, fire or starvation) is
-  banked as Grudge (cap 20, at most 6 per hit). It fades 1/s after 5 s without a gain. Kills heal you (1 health at base). **Price:
-  natural regeneration is halved** (`skills.grudge.regen-multiplier`). Tier 1: Grudge fades more slowly. Tier 2: Maul +2 damage.
-  Tier 3: Grudge the Maul spends also heals you.
-- **Bone Maul (signature weapon, slot 4, Stone Axe texture).** 9 damage, 0.8 attack speed, knockback. A **full-charge** hit spends 25%
-  of the bank as bonus damage (1 per Grudge spent). With no Grudge it is slow and plain. Right click does not strip logs.
-- **Bonewall (skill 1).** A ward of bone 2.5 blocks in front of you (5 wide, 3 high, 3 s). It stops enemy projectiles, shoves enemies
-  off its plane and absorbs 60% of blows that come from its front while you stand behind it. Half of what it absorbs becomes Grudge,
-  and a soaked hit builds Frenzy. **It is a ward, not a solid wall:** it uses no blocks, so there is nothing to grief or restore, and
-  a mob that is already past it is only pushed. 2A: wider, throws enemies harder. 2B: bursts into shards when it expires. Tier 3:
-  longest wall, blocked hits bank more Grudge.
-- **Grave Slam (skill 2).** Slam the ground around you (radius 4), throwing enemies up. Spends up to half the bank for extra damage;
-  Grudge is only spent if it hits something. Hitting 3+ enemies builds Frenzy. 2A: +2 radius. 2B: leaves a slowing patch for 4 s.
-  Tier 3: a smaller aftershock 0.8 s later.
-- **Reckoning (skill 3, ultimate).** 5 s of 70% less damage in which **every blow is banked at its raw, unreduced value** (cap doubles),
-  then the whole bank is released in a shockwave (radius 7). The cooldown starts on cast. 2A (Dread): +50% shockwave damage. 2B (Grave
-  Quake): wider, slows what it hits. Tier 3: kills extend the window by 1 s (up to +5 s). Dying or the night ending cancels it with no shockwave.
-- **Frenzy:** 1 per 4 damage taken in one hit (1.5 s apart, max 3), a Bonewall block, a Grave Slam that hits 3+, plus normal full-charge
-  hits and kills.
+**For detailed form documentation** including skills, upgrade paths, mechanics, and strategies, see the **[Fallen Wiki](https://github.com/koregous/Fallen/wiki)**.
 
-## Hollow
-Sixth night form. Identity: fragile, but never alone. A hollowed shell that raises the dead. (Not to be confused with the Wraith's
-skill *Hollow Cloak*; rename one if the overlap bothers you.)
-- **Soulbound (passive).** Every hostile **you** kill raises a **Thrall** (a Vex, 10 health, 4 damage, 25 s), up to 3 at once. Raising a
-  fourth replaces the oldest. Thralls are tagged like Hellcircle imps, so they are never valid targets, drop nothing and give no Essence.
-  **Price:** -6 max health (3 hearts; 4 lost at tier 3), and hostile mobs within 8 blocks of a Thrall that were targeting you switch to
-  it (up to 3 per Thrall per half second). Tier 1: Thralls last 32 s. Tier 2: Scythe +2 damage. Tier 3: cap 4, only 2 hearts lost, 40 s.
-- **Soul Scythe (signature weapon, slot 4, Netherite Hoe texture).** 5 damage, 1.4 attack speed, +1 reach. **Any** hit sends every Thrall
-  after its target. Right click does not till soil.
-- **Bone Spear (skill 1).** A piercing line (14 blocks) that damages and **marks** every enemy it crosses (8 s). Thralls prefer marked
-  enemies. A marked enemy dying (to you or a Thrall) builds Frenzy. Spends Frenzy for damage. 2A: passes through walls. 2B: a marked
-  enemy that dies raises a free Thrall. Tier 3: longer marks, harder hit.
-- **Soul Harvest (skill 2).** Consume your nearest Thrall: you heal 3 and it explodes (radius 4). With no Thrall the cast is refused and
-  costs nothing. 2A: consume every Thrall. 2B: the blast leaves an 8 s Thrall behind. Tier 3: larger blast, double heal.
-- **Legion (skill 3, ultimate).** Six empowered Thralls (x1.5 damage) that **do not count toward your limit**, for 10 s plus 0.5 s per
-  Frenzy stack. 2A: +2 Thralls. 2B: Thralls burst when their time runs out. Tier 3: a Thrall that falls during Legion returns once.
-- **Frenzy:** every 2 enemies killed by your Thralls, a marked kill, plus normal full-charge hits and kills.
-
-## Ghoul
-Seventh night form (form id `ghoul`, display name "Ghoul", color `0x7FA02A`). Identity: **no burst, all patience.** Weak in the
-first seconds of a fight, then the poison snowballs. Where the Lycan has one flat bleed, the Ghoul builds *stacks* that tick faster
-and hit harder the longer a target stays sick. Every number is a first suggestion in `config.yml` (`skills.contagion`, `toxic_vial`,
-`pestilence`, `blight`).
-- **Venom (core mechanic, `VenomManager`).** A custom DoT modelled on `BleedManager` (vanilla Poison cannot kill): one record per
-  target, damage takes health directly (no armor, no hurt flash, no poise), and a lethal pulse goes through `dealQuiet` so the kill
-  and its Essence are credited to the Ghoul. Each stack adds 0.2 per pulse (cap 10, 12 at tier 3). Pulse interval is
-  `max(0.4, 1.0 - 0.06 x stacks)` s. Lasts 6 s, refreshed by every new stack, all stacks expire together. **Virulence:** every
-  1.5 s of continuous poison the Venom deals +10% more, up to +100% at 15 s; it resets when the Venom expires. **Boss scaling:** each
-  pulse also deals 0.2% of max health per stack, capped at 1.5 per pulse. Applies to every valid hostile target (undead too; see
-  `undead-resist`). Venom pulses never build Frenzy or poise, and never feed lifesteal effects.
-- **Contagion (passive).** Immune to Poison, Wither and Hunger. **Price, Tainted Blood:** only rotten flesh, spider eye, poisonous
-  potato and pufferfish can be consumed (`allowed-food`); potions, milk, golden apples, honey and normal food are refused with a
-  message. **Feast (the only healing):** a pulse on a target with 5+ stacks heals 0.15 HP (at most 1 HP/s); a poisoned enemy dying
-  heals 1 HP. Training dummies never feed you. **Rot:** an enemy that dies with 3+ stacks (to anyone) leaves a Rot Field (radius 2.5,
-  6 s) that adds 1 stack per second to enemies inside and to nobody else (never other players). Max 4 per Ghoul, oldest fades.
-  Particles only. Tier 1: Venom lasts 8 s. Tier 2: Fang +2 damage. Tier 3: stack cap 12, Rot Fields last 9 s, Fang hits add 2 stacks.
-- **Venom Fang (signature weapon, slot 4, Golden Sword texture).** 4 damage, 1.4 attack speed. Only a **full-charge** hit adds a stack.
-- **1 Toxic Vial.** An arcing vial (range 14, an ItemDisplay, so it never breaks blocks). A direct hit adds 3 stacks, and wherever it
-  lands it bursts into a poison field (radius 3, 5 s, 1 stack per second). Frenzy is spent only on a direct hit, for extra stacks.
-  Cooldown 10 s. Tier 1: larger field, shorter cooldown. 2A Lingering: 8 s field. 2B Weeping: Weakness I inside. Tier 3: second charge.
-- **2 Pestilence.** Aim at an enemy with 2+ stacks (or it takes the nearest poisoned one): half its stacks (rounded up) are copied to
-  every enemy within 6 blocks, newly infected enemies share its Venom clock. Refused with no cost if nothing is poisoned or nobody is
-  near. Tier 1: radius 8, shorter cooldown. 2A Epidemic: copies all stacks. 2B Carrier: enemies infected this way leave a Rot Field
-  on death whatever their stacks. Tier 3: infected enemies keep passing 1 stack per second to neighbors for 6 s.
-- **3 Blight (ultimate).** Needs full Frenzy, spends all (each stack adds 0.5 s). A radius 8 zone follows you for 8 s: enemies inside
-  gain 1 stack per 0.5 s, their Venom pulses at **twice the speed** and Virulence builds twice as fast. It adds no burst. Cooldown 90 s
-  from cast. 2A Plague: stack cap 20 inside. 2B Miasma: Slowness I inside. Tier 3: kills inside heal 2 HP and leave a Rot Field, shorter cooldown.
-- **Frenzy:** full-charge Fang hits, kills, +1 for a kill on a target with 5+ stacks, +1 for a Pestilence that reaches 3+ enemies.
-  Hit-chain: Vial 0.5 s, Pestilence 0.3 s, Blight 0.5 s. Kill-chain: Vial and Pestilence 2 s.
-- **Assumptions the design left open:** Blight tier 1 is "longer zone (10 s) and shorter cooldown (80 s)", tier 3 cooldown 70 s;
-  Pestilence cooldown 14/12/10 s; Vial extra stacks are 1 per 2 Frenzy (rounded up); Virulence multiplies flat and percent damage
-  together (after the percent cap); the action bar shows the Venom stacks and Virulence of the enemy you look at.
-- Not built: Ghoul allies/co-op immunity to fields (fields never affect other players, as the design assumed).
-
-## Fiend
-- **Infernal Orb (signature weapon, slot 4, Fire Charge texture).** Right click (1.7 s cooldown) shoots a bolt of fire: 3 damage and ignites. Soul Siphon tier 1: longer burn. Tier 2: +2 damage. Tier 3: longest burn. No mark. Each bolt that lands builds Frenzy (`frenzy.fiend-sources.orb-hit`, default 1).
-- **Hexbolt is now Hexfire (skill 1), a charged volley.** (Internal id, config keys and saved data keep the `hexbolt` name.) Casting starts a slowed 2.5 s charge: three Fire Charges form and orbit you, then fire in a tight fan (the cooldown starts at the release). Taking more than `fizzle-damage-threshold` damage while charging fizzles it and refunds half the cooldown. Fire Charges are ItemDisplays moved by the plugin, so they cannot break or ignite blocks. The volley is one cast: Frenzy is spent on the first bolt that lands, the Frenzy for burning/marked targets and the chain (tier 2 B) are paid once per volley, per-bolt damage is 3.5 (about 12 total) and per-bolt poise is 1. Tier 1 shortens the charge (2.3 s), tier 3 to 2.0 s.
-
+**Quick form identities:**
+- **Lycan:** Melee bleed with sustain. Fast, aggressive, heals from bleeding targets. Ultimate: Blood Moon rampage.
+- **Fiend:** Ranged fire damage. Mark enemies, summon imps, rain fire. Ultimate: Cataclysm blast.
+- **Frostling:** Skate and chill. Build Chill stacks to freeze, then shatter for burst. Ultimate: Winter Storm.
+- **Wraith:** Hit-and-run assassin. Backstabs, blinks, invisibility. Ultimate: Eclipse (chain backstabs).
+- **Draugr:** Tank and retaliate. Bank damage taken, spend it back. Ultimate: Reckoning (invulnerable window + shockwave).
+- **Hollow:** Fragile summoner. Raise thrall minions from kills. Ultimate: Legion (empowered thralls).
+- **Ghoul:** Patient poison. Stack Venom over time for escalating damage. Ultimate: Blight (poison zone).
 ## What is implemented
 - Night comes from `night.source` (`world` by default, `covenant` opt-in via FallenCovenant), per-night state persisted (relog cannot reset the switch window). Fallen provides Covenant's `FormService` (`isMonster`)
 - First-night dialog, "ask every dusk", last-form auto-apply with switch / stay-human buttons, opt-out
 - Essence form unlocks: free forms, tiered prices, the Forms screen and `/forms unlock`, locked forms shown with their price, existing players grandfathered
 - Forms screen (paged, both modes), permanent-mode switch cost and cooldown, data-driven Upgrades tabs (paged past 7 forms)
-- Frostling: Frostborn (snow immunity, fire price, Skater), Frostblade, Chill, Icedust (Dust Burst), Cold Snap (shatter), Winter Storm
+- **Seven complete forms** with passives, signature weapons, three skills each, Frenzy systems, and tiered upgrades. See the [wiki](https://github.com/koregous/Fallen/wiki) for details.
 - Switch window (config) that closes early when Essence is earned
-- Wraith: Veilwalk (notice range, sneak speed, light price), Shadow Dagger backstabs, Shadowstep, Hollow Cloak, Eclipse
-- Draugr: Grudge bank, Bone Maul, Bonewall, Grave Slam, Reckoning
-- Hollow: Soulbound Thralls, Soul Scythe, Bone Spear, Soul Harvest, Legion
-- Ghoul: Contagion (Venom, Virulence, Feast, Rot Fields, Tainted Blood), Venom Fang, Toxic Vial, Pestilence, Blight
-- Lycan: Pack Instinct (speed, night vision, hostile glow, claw bonus on top of your weapon, Claws weapon, slowed while burning), Pounce, Howl
-- Fiend: Soul Siphon (heal on kill, fire immunity, low max health), Hexfire, Hellcircle (+ imps)
-- Combat loop (see below): Frenzy meter, kill chains, claws that respect gear, tier-1 upgrades with a new effect
+- Combat loop (see below): Frenzy meter, kill chains, attack charge tracking, tier-1 upgrades with new effects
 - Tier 1 / 2 (A or B) / 3 upgrades, Essence per form, all numbers in `config.yml`
 - Essence from hostile kills (chance, ranges, per-mob overrides, spawner/egg exclusion)
 - Boss bar (Essence tonight + dawn timer), dawn summary, XP-bar cooldown display
