@@ -60,6 +60,7 @@ public final class SkillManager {
     private DraugrModule draugr;
     private HollowModule hollow;
     private GhoulModule ghoul;
+    private FrostlingModule frostling;
 
     public SkillManager(FallenPlugin plugin) { this.plugin = plugin; }
 
@@ -70,8 +71,9 @@ public final class SkillManager {
         draugr = new DraugrModule(plugin);
         hollow = new HollowModule(plugin);
         ghoul = new GhoulModule(plugin);
+        frostling = new FrostlingModule(plugin);
         // Registry: the only place that names every form. Order = start order = abort order.
-        for (FormModule m : new FormModule[]{lycan, fiend, new FrostlingModule(plugin), wraith, draugr, hollow, ghoul}) {
+        for (FormModule m : new FormModule[]{lycan, fiend, frostling, wraith, draugr, hollow, ghoul}) {
             modules.put(m.form(), m);
             m.start(executors);
         }
@@ -90,6 +92,7 @@ public final class SkillManager {
     public DraugrManager draugr() { return draugr.manager(); }
     public HollowManager hollow() { return hollow.manager(); }
     public VenomManager venom() { return ghoul.venom(); }
+    public koregous.fallen.form.frostling.ChillManager chill() { return frostling.chill(); }
 
     /** The module for a form, or null for forms without one. */
     public FormModule module(Form f) { return modules.get(f); }

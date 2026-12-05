@@ -55,6 +55,14 @@ frostborn:                      # when Frostborn's cleanse is active
   require-open-sky: true        # roofs and caves do not count as being out in the snow
   storm-counts-as-snow: true    # standing in your own Winter Storm counts too
 
+chill:                          # Frostling combo: Frostblade, Icedust, the trail and the storm build Chill; full Chill freezes; Glacial Pulse shatters
+  threshold: 4                  # stacks that freeze an enemy
+  duration-seconds: 4           # stacks fade this long after the last one
+  freeze-seconds: 1.6
+  refreeze-immune-seconds: 3    # after a thaw: no new Chill for this long
+  shatter-immune-seconds: 2     # after a shatter
+  boss-slow-amplifier: 2        # bosses (max health at/above stagger.immune-max-health) are slowed instead of frozen, and can still be shattered
+
 bossbar:
   enabled: true
 
@@ -129,7 +137,8 @@ frenzy:                         # hit-built resource: full-charge hits fill it, 
     hexbolt-marked-target: 1    # Hexfire hit on an already marked target
     hellcircle-marked-pulse: 1  # a Hellcircle pulse that touches a marked enemy (at most once per pulse)
   frostling-sources:
-    pulse-burst: 1              # Glacial Pulse burst at least one slowed enemy
+    pulse-burst: 1              # Glacial Pulse shattered at least one frozen enemy
+    freeze: 1                   # an enemy you froze (full Chill)
   # A Wraith's plain full-charge hits build NOTHING (the dagger is too fast for that): only these do.
   # A backstab also counts as a normal full-charge hit (frenzy.per-hit), so the default total is 2 per backstab.
   wraith-sources:
@@ -368,28 +377,40 @@ skills:
     weapon-attack-speed: 1.6
     weapon-slow-amplifier: [-1, 0, 0, 1]   # -1 = no slow. Tier 1 adds Slowness I, tier 3 Slowness II
     weapon-slow-seconds: [0, 2, 2, 3]
-  icedust:                   # skill 1
-    cooldown: [7, 6, 6, 5]
+    weapon-chill-stacks: 1            # Chill stacks a full-charge Frostblade hit adds (see the chill section)
+    # Skater: faster on snow, ice and your own frost trail (a fraction of base speed, like pack_instinct speed)
+    skater-speed: [0.15, 0.2, 0.2, 0.3]
+    trail-seconds: 4                  # how long the frost trail left while sprinting lasts
+    trail-max-cells: 40
+    trail-chill-stacks: 1             # once a second, to every enemy standing on the trail (0 = none)
+    trail-slow-amplifier: 0
+  icedust:                      # skill 1: Dust Burst, an instant cone in front of you
+    cooldown: [3, 2.5, 2.5, 2]    # short on purpose: it is the spammable opener
     max-charges: [1, 1, 1, 2]
-    range: 10                     # blocks the fangs run
+    range: 5                      # blocks
     range-branch-a-mult: 1.5      # tier 2A
-    fan-angle-degrees: 20         # tier 2B: three fangs, this far apart
-    damage: 5
-    frenzy-damage: 1.5            # per Frenzy stack spent (only spent when a fang lands)
-    slow-seconds: 3
+    cone-half-angle-degrees: 40   # 40 = an 80 degree fan
+    damage: 3
+    frenzy-damage: 1.5            # per Frenzy stack spent (only spent when the burst lands)
+    chill-stacks: [1, 2, 2, 2]    # Chill stacks per enemy hit (tier 1: two)
+    hoarfrost-extra-stacks: 1     # tier 2B: extra stacks on an enemy that was already chilled
+    push: 0.6                     # small knockback
+    slow-seconds: 2
     slow-amplifier: 0             # Slowness I
-    freeze-seconds: [0, 0.8, 0.8, 0.8]   # tier 1: enemies hit are immobilized
-  glacial_pulse:                # skill 2
-    cooldown: [12, 10, 10, 8]
-    root-seconds: [0.3, 0.3, 0.3, 0]     # the caster is rooted this long before the pulse (tier 3: none)
+  glacial_pulse:                    # skill 2: shatters frozen enemies, chills everything else
+    cooldown: [8, 7, 7, 5]
+    root-seconds: [0, 0, 0, 0]    # optional root before the pulse (off: the Frostling is a skater)
     radius: [5, 6.5, 6.5, 6.5]
-    damage: 8                     # burst on an enemy that already had Slowness
-    frenzy-damage: 1.0
+    damage: 14                    # shatter: burst on a frozen enemy
+    frenzy-damage: 1.5            # per Frenzy stack spent (only spent on a shatter)
     burst-branch-a-mult: 1.5      # tier 2A
-    freeze-branch-b-seconds: 1.0  # tier 2B
-    slow-seconds: 3               # applied to enemies without Slowness
+    chilled-damage: 3             # enemies that are not frozen: light damage, Chill and a slow
+    chill-stacks: 1
+    spread-stacks: 2              # tier 2B (Cold Snap): Chill stacks a shatter spreads to enemies near it
+    spread-radius: 4
+    slow-seconds: 3
     slow-amplifier: 0
-    refund-per-burst: [0, 0, 0, 1.5]     # tier 3: seconds of cooldown back per burst enemy
+    refund-per-burst: [0, 0, 0, 1.5]     # tier 3: seconds of cooldown back per shattered enemy
     refund-max-seconds: 9
   winter_storm:                 # skill 3: the Frostling ultimate. Needs full Frenzy, spends all of it on cast.
     ultimate: true
@@ -400,6 +421,7 @@ skills:
     slow-amplifier: 0
     slow-amplifier-branch-b: 1    # tier 2B: Slowness II
     pulse-damage: 2               # tier 2A: every second to enemies inside
+    chill-stacks: 1               # Chill stacks every second to enemies inside (0 = none)
 
   # ---- Wraith. Tier numbers are first suggestions: tune freely.
   veilwalk:                     # passive + signature weapon (Shadow Dagger, slot 4, Iron Sword texture)
@@ -745,7 +767,7 @@ messages:
   dialog-first: "Night falls and the Fallen rise. Choose what you become until dawn. You can change your mind for a short while, until you earn Essence."
   dialog-ask: "Dusk falls. Choose your form for tonight."
   dialog-lycan: "Lycan: fast melee frontline. Bleeding Claws as your signature weapon, and hitting bleeding enemies heals you, more the lower you are. Extra healing becomes a shield. Timed hits build Frenzy. Being on fire slows you."
-  dialog-frostling: "Frostling: winter incarnate. Freeze and slow, then burst slowed enemies. Immune to every negative effect in the snow, but fire burns you harder."
+  dialog-frostling: "Frostling: winter incarnate. Skate fast on snow and ice, chill enemies until they freeze, then shatter them. Immune to every negative effect in the snow, but fire burns you harder."
   dialog-wraith: "Wraith: hit-and-run assassin. Shadow Dagger backstabs hit harder and build Frenzy. Mobs notice you from a shorter range, but bright light slows you."
   dialog-draugr: "Draugr: unkillable frontliner. Damage you take becomes Grudge, and your Bone Maul spends it to hit back harder. Bonewall and Reckoning turn pain into power, but you heal slowly."
   dialog-hollow: "Hollow: a hollowed shell that raises the dead. Every kill raises a Thrall to fight for you, and your Soul Scythe sends them after what you hit. Low maximum health, and enemies turn on your Thralls."

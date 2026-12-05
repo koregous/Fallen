@@ -67,17 +67,26 @@ Essence is taken from your current form first, then from your other forms, large
 - Stored data: the `unlocked` list on the player. Free forms are never listed there.
 
 ## Frostling
-Third night form. Identity: freeze and slow, then burst whatever is slowed.
+Third night form. Identity: skate around, chill enemies until they freeze, then shatter them.
 - **Frostborn (passive).** While it snows on you (cold biome, open sky) or you stand in your own Winter Storm: immune to every
-  negative effect, and existing ones are cleansed. Price: every fire source (fire, lava, magma, blaze and ghast fire) deals
-  `skills.frostborn.fire-damage-multiplier` (1.5, set 2.0 for the harsh version).
-- **Frostblade (signature weapon, slot 4).** 6 damage, 1.6 attack speed. Frostborn tier 1: hits apply Slowness I.
-  Tier 2: +2 damage. Tier 3: Slowness II, longer.
-- **1 Icedust.** Fangs of frost (blue and white particles) run along the ground, damage and slow what they touch.
-- **2 Glacial Pulse.** Root 0.3 s, then pulse around you: enemies without Slowness get it; enemies *with* Slowness take instant
-  burst damage and lose it.
-- **3 Winter Storm (ultimate).** Needs full Frenzy, spends it all (each stack adds 0.5 s). A storm follows you, applies Slowness I to every enemy inside, and counts as snow weather for you, so Frostborn immunity is on while it lasts.
-- Frenzy builds from full-charge hits, kills and Pulse bursts, and adds damage to Fang and Pulse. Winter Storm is the ultimate.
+  negative effect, and existing ones are cleansed (the storm re-checks every quarter second). Price: every fire source (fire, lava,
+  magma, blaze and ghast fire) deals `skills.frostborn.fire-damage-multiplier` (1.5, set 2.0 for the harsh version).
+  **Skater:** faster on snow, snow layers, ice and your own frost trail (`skater-speed` by tier). Sprinting on the ground lays a
+  frost trail (4 s, particles only, no blocks); enemies standing on it are slowed and get a Chill stack every second, so skating
+  circles around a mob chills it. The boost is read before the trail is laid, so a straight sprint over bare ground is not
+  boosted by its own trail.
+- **Frostblade (signature weapon, slot 4).** 6 damage, 1.6 attack speed. Tier 1: hits apply Slowness I. Tier 2: +2 damage.
+  Tier 3: Slowness II, longer. Every **full-charge** hit adds a Chill stack.
+- **Chill.** Stacks fade 4 s after the last one; at 4 stacks the enemy freezes for 1.6 s (bosses are only slowed, but can still be
+  shattered). A thawed or shattered enemy cannot be chilled again for a few seconds. All numbers: `chill:` in `config.yml`.
+- **1 Icedust (Dust Burst).** Instant cone of frost dust, 5 blocks, 80 degrees: damage, Slowness I, a small push and 1 Chill stack
+  (2 from tier 1). Cooldown 3 s. Needs line of sight. 2A: 50% farther. 2B: Hoarfrost, +1 stack on already chilled enemies.
+- **2 Glacial Pulse (shatter).** Pulse around you. **Frozen enemies shatter** for big burst damage; everything else takes light
+  damage, a Chill stack and a slow. No root by default (`root-seconds`). 2A: bigger shatter. 2B: Cold Snap, a shatter spreads 2
+  Chill stacks to enemies near it. Tier 3: each shattered enemy refunds cooldown.
+- **3 Winter Storm (ultimate).** Needs full Frenzy, spends it all (each stack adds 0.5 s). A storm follows you, slows and chills
+  every enemy inside, and counts as snow weather for you, so Frostborn immunity is on while it lasts.
+- Frenzy builds from full-charge hits, kills, freezing an enemy and shatters, and adds damage to Icedust and the shatter.
 - Upgrade tiers 1-3 (and the 2A/2B branches) for all four skills are suggestions: all numbers are in `config.yml`.
 
 ## Wraith
@@ -209,7 +218,7 @@ and hit harder the longer a target stays sick. Every number is a first suggestio
 - First-night dialog, "ask every dusk", last-form auto-apply with switch / stay-human buttons, opt-out
 - Essence form unlocks: free forms, tiered prices, the Forms screen and `/forms unlock`, locked forms shown with their price, existing players grandfathered
 - Forms screen (paged, both modes), permanent-mode switch cost and cooldown, data-driven Upgrades tabs (paged past 7 forms)
-- Frostling: Frostborn (snow immunity, fire price), Frostblade, Icedust, Glacial Pulse, Winter Storm
+- Frostling: Frostborn (snow immunity, fire price, Skater), Frostblade, Chill, Icedust (Dust Burst), Glacial Pulse (shatter), Winter Storm
 - Switch window (config) that closes early when Essence is earned
 - Wraith: Veilwalk (notice range, sneak speed, light price), Shadow Dagger backstabs, Shadowstep, Hollow Cloak, Eclipse
 - Draugr: Grudge bank, Bone Maul, Bonewall, Grave Slam, Reckoning
@@ -292,8 +301,9 @@ Hearth respec, death penalty, real advancement toasts (needs a datapack). Backlo
 1. Skill mode on a real client: Shift+Space toggles once per press; keys 1-3 cast and mouse-wheel scrolling does not (tune `controls.scroll-guard`);
    items return on toggle-off, death (with and without keepInventory), form change, dawn, relog; `kill -9` the server in skill mode and rejoin.
    Panes turn green/red/gray correctly; Frenzy pane count follows hits.
-1b. Frostling: Frostblade stats, Slowness on hit after Frostborn tier 1; Fang visuals/hits; Pulse burst vs slow; Storm follows you and
-   grants immunity (try a potion of poison inside it); `/weather thunder` in a snowy biome for natural snow; lava/fire hurts 1.5x.
+1b. Frostling: Frostblade stats and Slowness on hit; full-charge hits build Chill (check on the dummy panel), 4 stacks freeze; Dust Burst cone,
+   push and Chill; Glacial Pulse shatters a frozen dummy; speed on snow/ice and the sprint trail (circle a mob); Storm follows you and
+   grants immunity (try a potion of poison and a Husk hit inside it); `/weather thunder` in a snowy biome for natural snow; lava/fire hurts 1.5x.
 2. `/forms admin night on`, join fresh: dialog appears, escape then `/forms choose` reopens it.
 3. Relog mid-night: same form, window not reset.
 4. Dummy: `/forms admin dummy spawn` (a no-AI Husk, topped up so it never runs out). Its panel shows DPS, last/peak hit, fight total and the effects on it (bleed, venom, marks, stagger, frost, burn); hit it with every skill for the action bar checkmarks. Old armor-stand dummies are swapped for Husks when they load.

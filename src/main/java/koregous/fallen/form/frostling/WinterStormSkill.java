@@ -21,7 +21,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** Skill 3 (ultimate): a storm of winter that follows the caster, slows every enemy inside, and counts as snow weather for Frostborn. */
+/** Skill 3 (ultimate): a storm of winter that follows the caster, slows and chills every enemy inside, and counts as snow weather for Frostborn. */
 public final class WinterStormSkill implements ActiveSkill {
     private static final Skill SK = Skill.WINTER_STORM;
     private final FallenPlugin plugin;
@@ -42,6 +42,7 @@ public final class WinterStormSkill implements ActiveSkill {
         final int slowAmp = tier >= 2 && choice == 2 ? (int) t.flat(SK, "slow-amplifier-branch-b", 1) : (int) t.flat(SK, "slow-amplifier", 0);
         final double pulseDamage = tier >= 2 && choice == 1 ? t.flat(SK, "pulse-damage", 2) : 0;
         final boolean speed = tier >= 3;
+        final int chillStacks = (int) t.flat(SK, "chill-stacks", 1);
 
         Session s = plugin.forms().peek(p);
         if (s == null) return;
@@ -77,6 +78,7 @@ public final class WinterStormSkill implements ActiveSkill {
                 for (LivingEntity e : w.getNearbyLivingEntities(c, radius)) {
                     if (!plugin.targeting().isTarget(p, e)) continue;
                     frost.slow(e, 30, slowAmp);
+                    if (ticks % 20 == 0 && chillStacks > 0) plugin.skills().chill().addStacks(p, e, chillStacks);
                     if (pulse) plugin.skills().deal(p, SK, e, pulseDamage);
                 }
                 if (speed) p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 30, 0, true, false, false));

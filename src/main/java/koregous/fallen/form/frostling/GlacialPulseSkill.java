@@ -1,11 +1,11 @@
 package koregous.fallen.form.frostling;
 
-import koregous.fallen.skill.ActiveSkill;
-import koregous.fallen.skill.FrenzyTicket;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.PlayerData;
 import koregous.fallen.model.Skill;
+import koregous.fallen.skill.ActiveSkill;
+import koregous.fallen.skill.FrenzyTicket;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -17,9 +17,16 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
 /**
- * Skill 2: root for a moment, then pulse frost around the caster. Enemies without Slowness get slowed; enemies that
- * already have Slowness take burst damage and lose it.
+ * Skill 2, Glacial Pulse (the shatter): a pulse of frost around the caster. Enemies that are frozen shatter for big burst damage;
+ * everything else is chilled, slowed and lightly hurt, so the pulse also sets the next shatter up. An optional root
+ * before the pulse ({@code root-seconds}, off by default) is still supported.
  */
 public final class GlacialPulseSkill implements ActiveSkill {
     private static final Skill SK = Skill.GLACIAL_PULSE;
@@ -56,12 +63,17 @@ public final class GlacialPulseSkill implements ActiveSkill {
 
     private void pulse(Player p, int tier, int choice, FrenzyTicket ticket) {
         var t = plugin.tuning();
+        ChillManager chill = plugin.skills().chill();
         double radius = t.val(SK, "radius", tier);
-        double base = t.val(SK, "damage", tier) + ticket.stacks() * t.flat(SK, "frenzy-damage", 1.0);
-        if (tier >= 2 && choice == 1) base *= t.flat(SK, "burst-branch-a-mult", 1.5);
+        double shatter = t.val(SK, "damage", tier) + ticket.stacks() * t.flat(SK, "frenzy-damage", 1.5);
+        if (tier >= 2 && choice == 1) shatter *= t.flat(SK, "burst-branch-a-mult", 1.5);
+        double chilledDamage = t.flat(SK, "chilled-damage", 3);
+        int stacks = (int) t.flat(SK, "chill-stacks", 1);
+        boolean spread = tier >= 2 && choice == 2;
+        int spreadStacks = (int) t.flat(SK, "spread-stacks", 2);
+        double spreadRadius = t.flat(SK, "spread-radius", 4);
         int slowTicks = (int) (t.flat(SK, "slow-seconds", 3) * 20);
         int slowAmp = (int) t.flat(SK, "slow-amplifier", 0);
-        int freezeTicks = tier >= 2 && choice == 2 ? (int) (t.flat(SK, "freeze-branch-b-seconds", 1.0) * 20) : 0;
         double refundEach = t.val(SK, "refund-per-burst", tier);
         double refundMax = t.flat(SK, "refund-max-seconds", 9);
 
@@ -72,24 +84,47 @@ public final class GlacialPulseSkill implements ActiveSkill {
         for (double r = 1; r <= radius; r += Math.max(1, radius / 4)) FrostEffects.ring(c, r, (int) (12 + r * 6), 0.3);
         w.spawnParticle(Particle.SNOWFLAKE, c.clone().add(0, 1, 0), 40, radius / 3, 0.5, radius / 3, 0.05);
 
-        int bursts = 0;
+        // who is frozen is decided before anything happens, so a Glacial Pulse cannot make a chain of shatters in one pulse
+        List<LivingEntity> targets = new ArrayList<>();
+        Set<UUID> frozenAtStart = new HashSet<>();
         for (LivingEntity e : w.getNearbyLivingEntities(c, radius)) {
             if (!plugin.targeting().isTarget(p, e)) continue;
-            if (e.hasPotionEffect(PotionEffectType.SLOWNESS)) {
-                e.setNoDamageTicks(0); // an instant burst must not be swallowed by a hit a moment ago
-                plugin.skills().deal(p, SK, e, base);
-                e.removePotionEffect(PotionEffectType.SLOWNESS);
-                frost.freeze(e, freezeTicks); // tier 2B: re-applied after the slow is removed
-                w.spawnParticle(Particle.SNOWFLAKE, e.getLocation().add(0, e.getHeight() / 2, 0), 25, 0.3, 0.4, 0.3, 0.1);
-                w.spawnParticle(Particle.ITEM_SNOWBALL, e.getLocation().add(0, e.getHeight() / 2, 0), 12, 0.3, 0.4, 0.3, 0.05);
+            targets.add(e);
+            if (chill.isFrozen(e)) frozenAtStart.add(e.getUniqueId());
+        }
+
+        int bursts = 0;
+        List<Location> shattered = new ArrayList<>();
+        for (LivingEntity e : targets) {
+            e.setNoDamageTicks(0); // an instant hit must not be swallowed by a hit a moment ago
+            if (frozenAtStart.contains(e.getUniqueId())) {
+                Location at = e.getLocation().add(0, e.getHeight() / 2, 0);
+                plugin.skills().deal(p, SK, e, shatter);
+                chill.shatter(e);
+                w.spawnParticle(Particle.SNOWFLAKE, at, 30, 0.3, 0.4, 0.3, 0.12);
+                w.spawnParticle(Particle.ITEM_SNOWBALL, at, 16, 0.3, 0.4, 0.3, 0.06);
+                w.playSound(at, Sound.BLOCK_GLASS_BREAK, 1f, 1.3f);
+                shattered.add(at);
                 bursts++;
             } else {
-                plugin.skills().touch(p, SK, e);
+                plugin.skills().deal(p, SK, e, chilledDamage);
+                chill.addStacks(p, e, stacks);
                 frost.slow(e, slowTicks, slowAmp);
             }
         }
+
+        if (spread && !shattered.isEmpty()) {
+            Set<UUID> seen = new HashSet<>(frozenAtStart);
+            for (Location at : shattered) {
+                for (LivingEntity e : w.getNearbyLivingEntities(at, spreadRadius)) {
+                    if (!plugin.targeting().isTarget(p, e) || !seen.add(e.getUniqueId())) continue;
+                    chill.addStacks(p, e, spreadStacks);
+                }
+            }
+        }
+
         if (bursts > 0) {
-            ticket.commit();
+            ticket.commit(); // Frenzy is spent on a shatter
             plugin.skills().grantFullCharge(p);
             plugin.skills().addFrenzy(p, plugin.getConfig().getInt("frenzy.frostling-sources.pulse-burst", 1));
             if (refundEach > 0) plugin.skills().reduceCooldown(p, SK, Math.min(refundMax, refundEach * bursts));

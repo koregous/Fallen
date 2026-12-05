@@ -51,9 +51,17 @@ public final class FrostEffects {
         }
     }
 
-    private boolean bossLike(LivingEntity e) {
+    /** Bosses (max health at or above stagger.immune-max-health) are slowed instead of frozen. */
+    public boolean bossLike(LivingEntity e) {
         AttributeInstance max = e.getAttribute(Attribute.MAX_HEALTH);
         return max != null && max.getValue() >= plugin.getConfig().getDouble("stagger.immune-max-health", 100);
+    }
+
+    /** Ends a freeze early (a shatter): the Slowness, the frost overlay and the lost awareness all come back. */
+    public void thaw(LivingEntity e) {
+        e.removePotionEffect(PotionEffectType.SLOWNESS);
+        e.setFreezeTicks(0);
+        if (e instanceof Mob m && unaware.remove(m.getUniqueId()) && m.isValid()) m.setAware(true);
     }
 
     /** Puts a point on the floor near it (up out of a block, or down off a ledge). */

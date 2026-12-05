@@ -313,8 +313,11 @@ public final class DummyManager implements Listener {
         if (plugin.marks().bonus(h) > 0) fx.add(Component.text("Marked", NamedTextColor.GOLD));
         if (plugin.skills().hollow().isMarked(h)) fx.add(Component.text("Soul-marked", NamedTextColor.LIGHT_PURPLE));
         if (plugin.stagger().isStaggered(h)) fx.add(Component.text("Staggered", NamedTextColor.YELLOW));
-        if (h.getFreezeTicks() > 0) fx.add(Component.text("Frozen", NamedTextColor.AQUA));
-        else if (h.hasPotionEffect(PotionEffectType.SLOWNESS)) fx.add(Component.text("Slowed", NamedTextColor.AQUA));
+        var chill = plugin.skills().chill();
+        int chilled = chill.stacksOf(h);
+        if (chill.isFrozen(h)) fx.add(Component.text("Frozen", NamedTextColor.AQUA));
+        else if (chilled > 0) fx.add(Component.text("Chill " + chilled + "/" + chill.threshold(), NamedTextColor.AQUA));
+        if (!chill.isFrozen(h) && h.hasPotionEffect(PotionEffectType.SLOWNESS)) fx.add(Component.text("Slowed", NamedTextColor.AQUA));
         if (h.getFireTicks() > 0) fx.add(Component.text("Burning", NamedTextColor.GOLD));
         if (fx.isEmpty()) return Component.text("No effects", NamedTextColor.DARK_GRAY);
         return Component.join(JoinConfiguration.separator(Component.text(" · ", NamedTextColor.DARK_GRAY)), fx);

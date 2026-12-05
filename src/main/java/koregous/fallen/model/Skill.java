@@ -36,16 +36,16 @@ public enum Skill {
 
     // ---- Frostling (entries restored: other classes already reference them)
     FROSTBORN(Form.FROSTLING, false, Material.BLUE_ICE, "Frostborn",
-            "While it snows on you (or inside your own Winter Storm): immune to every negative effect. Fire burns you harder. Signature weapon: Frostblade (slot 4).",
-            "Frostblade hits apply Slowness I", "Frostblade hits harder (+2 damage)", null, "Slowness II, and it lasts longer"),
+            "While it snows on you (or inside your own Winter Storm): immune to every negative effect. Fire burns you harder. Skater: faster on snow and ice, and sprinting leaves a frost trail that slows and chills enemies. Signature weapon: Frostblade (slot 4), full-charge hits build Chill.",
+            "Frostblade hits apply Slowness I. Faster on snow and ice", "Frostblade hits harder (+2 damage)", null, "Slowness II, and it lasts longer. Even faster on snow and ice"),
     ICEDUST(Form.FROSTLING, true, Material.SNOWBALL, "Icedust",
-            "Fangs of frost run along the ground, damaging and slowing what they touch. Spends Frenzy for extra damage.",
-            "Enemies hit are held in place for a moment. Shorter cooldown", "Fangs run 50% farther", "Three fangs in a fan", "Second charge"),
+            "Fling a wide cone of frost dust in front of you: it damages, slows, pushes back and chills what it touches. Instant and spammable. Spends Frenzy for extra damage.",
+            "Two Chill stacks per burst. Shorter cooldown", "Longer reach: the cone goes 50% farther", "Hoarfrost: enemies that are already chilled gain an extra stack", "Second charge"),
     GLACIAL_PULSE(Form.FROSTLING, true, Material.POWDER_SNOW_BUCKET, "Glacial Pulse",
-            "Root for a moment, then pulse around you: enemies without Slowness get it, slowed enemies take burst damage.",
-            "Larger radius. Shorter cooldown", "Bigger burst damage", "The pulse also freezes enemies in place", "No root. Each burst enemy refunds cooldown"),
+            "Pulse frost around you. Frozen enemies shatter for big burst damage; everything else is chilled and slowed.",
+            "Larger radius. Shorter cooldown", "Bigger shatter damage", "Cold Snap: a shatter spreads 2 Chill stacks to enemies near it", "Each shattered enemy refunds cooldown"),
     WINTER_STORM(Form.FROSTLING, true, Material.SNOW_BLOCK, "Winter Storm",
-            "Ultimate. Needs full Frenzy. A storm follows you and slows every enemy inside. Counts as snow for Frostborn.",
+            "Ultimate. Needs full Frenzy. A storm follows you, slows and chills every enemy inside, and keeps you clean of negative effects. Counts as snow for Frostborn.",
             "Longer storm, larger radius", "Enemies inside take damage every second", "Slowness II inside the storm", "Longest storm, shortest cooldown"),
 
     // ---- Wraith
