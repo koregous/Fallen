@@ -1,8 +1,12 @@
 # Fallen - Night Forms (Paper 26.2)
 
-Lycan, Fiend, Frostling, Wraith, Draugr, Hollow and Ghoul night transformations, skill mode hotbar, Essence, an upgrade screen, and Essence-priced form unlocks.
+**A Minecraft transformation plugin with supernatural forms, combat abilities, and RPG progression.**
 
-Planned, not implemented: Harpy, Käiju and Siren.
+Transform into one of seven mythical creatures: Lycan, Fiend, Frostling, Wraith, Draugr, Hollow, or Ghoul. Each form comes with its own passive ability, signature weapon, three active skills (including an ultimate), a Frenzy system, and tiered upgrades you purchase with Essence earned from combat.
+
+**🔗 Download:** [CurseForge - Fallen Plugin](https://www.curseforge.com/minecraft/bukkit-plugins/fallen)
+
+Planned, not implemented: Harpy, Raiju and Siren.
 
 ## Requirements
 - Paper 26.2+ and **Java 25** (server and build)
