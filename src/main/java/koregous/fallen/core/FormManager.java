@@ -413,7 +413,7 @@ public final class FormManager {
         PlayerData d = plugin.store().get(p);
         Msg m = plugin.msg();
 
-        if (f.isMonster() && !plugin.unlocks().owns(d, f)) {
+        if (f.isMonster() && !plugin.unlocks().available(d, f)) {
             m.send(p, "perm-locked", Msg.form(f), Msg.n("cost", plugin.unlocks().cost(f)));
             return;
         }
@@ -444,6 +444,7 @@ public final class FormManager {
             return;
         }
         if (dec != SwitchRules.Decision.FIRST_FREE) sw.startCooldown(s, now);
+        if (first) plugin.unlocks().grant(d, f); // the starter stays owned after switching away
         d.introSeen = true;
         d.form = f.id(); // "human" is a valid permanent form
         s.choiceShown = false;

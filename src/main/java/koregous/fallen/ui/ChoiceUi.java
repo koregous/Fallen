@@ -56,7 +56,7 @@ public final class ChoiceUi {
         PlayerData d = plugin.store().get(p);
         for (Form f : Form.monsters()) {
             Component line = mm.deserialize(plugin.getConfig().getString("messages.dialog-" + f.id(), "")).color(f.color());
-            if (!plugin.unlocks().owns(d, f)) {
+            if (!plugin.unlocks().available(d, f)) {
                 line = line.append(plugin.msg().raw("locked-suffix", Msg.n("cost", plugin.unlocks().cost(f))));
             }
             p.sendMessage(line);
@@ -64,7 +64,7 @@ public final class ChoiceUi {
         if (first) p.sendMessage(mm.deserialize("<gray>" + plugin.getConfig().getString("messages.dialog-controls", "") + "</gray>"));
         if (plugin.forms().permanent()) {
             for (Form f : Form.monsters()) { // the roster is shown in full; locked forms are unlocked in /forms
-                if (!plugin.unlocks().owns(d, f)) {
+                if (!plugin.unlocks().available(d, f)) {
                     p.sendMessage(plugin.msg().raw("dialog-locked-hint"));
                     break;
                 }
@@ -83,7 +83,7 @@ public final class ChoiceUi {
         Component out = Component.empty();
         if (fm.permanent()) {
             for (Form f : Form.monsters()) {
-                if (!plugin.unlocks().owns(d, f)) continue;
+                if (!plugin.unlocks().available(d, f)) continue;
                 out = out.append(fm.button("btn-switch", "/forms choose " + f.id(), Msg.form(f))).append(Component.text("  "));
             }
             return out;

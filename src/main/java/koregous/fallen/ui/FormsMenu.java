@@ -131,7 +131,7 @@ public final class FormsMenu implements Listener {
         String role = plugin.getConfig().getString("messages.dialog-role-" + f.id(), "");
         if (!role.isEmpty()) lore.add(Component.text(role, f.color()).decoration(TextDecoration.ITALIC, false));
 
-        if (plugin.unlocks().owns(d, f)) {
+        if (plugin.unlocks().available(d, f)) {
             boolean current = f == s.form;
             if (current) {
                 lore.add(text("forms-current"));
@@ -201,7 +201,7 @@ public final class FormsMenu implements Listener {
         int n = h.page * PER_PAGE + i;
         if (n >= forms.length) return;
         Form f = forms[n];
-        if (plugin.unlocks().owns(plugin.store().get(p), f)) {
+        if (plugin.unlocks().available(plugin.store().get(p), f)) {
             change(p, f);
         } else {
             unlock(p, h, f);

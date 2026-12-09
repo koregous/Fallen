@@ -64,6 +64,13 @@ public final class UnlockService {
         plugin.store().save(p);
     }
 
+    /** Owned, or open because this is the free first pick and any form may be the starter. */
+    public boolean available(PlayerData d, Form f) {
+        if (owns(d, f)) return true;
+        return plugin.getConfig().getBoolean("unlock.starter-any", true)
+                && plugin.forms().permanent() && plugin.forms().firstChoicePending(d);
+    }
+
     /** Admin grant: no cost. */
     public void grant(PlayerData d, Form f) {
         if (!f.isMonster()) return;

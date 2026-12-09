@@ -54,7 +54,7 @@ The Vendor and Sigils are gone. Sigils still in an inventory on join are turned 
 
 ## Unlocking forms
 
-Two forms are free (Lycan and Fiend by default). Every other form is bought once with Essence earned as any form you
+In permanent mode the first choice can be any form (`unlock.starter-any`) and is kept. Every other form is bought once with Essence earned as any form you
 already have. The price comes from a tier (`unlock.tiers`, `unlock.tier-costs` in `config.yml`; defaults 40 / 90 / 160).
 Essence is taken from your current form first, then from your other forms, largest balance first.
 

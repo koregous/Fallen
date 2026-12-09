@@ -240,7 +240,7 @@ public final class HellcircleSkill implements ActiveSkill {
             LivingEntity best = null;
             double bestD = Double.MAX_VALUE;
             for (LivingEntity c : vex.getWorld().getNearbyLivingEntities(vex.getLocation(), 14)) {
-                if (!plugin.targeting().isTarget(owner, c)) continue;
+                if (!plugin.targeting().isAutoTarget(owner, c)) continue;
                 double dist = c.getLocation().distanceSquared(vex.getLocation());
                 if (dist < bestD) { bestD = dist; best = c; }
             }

@@ -48,7 +48,7 @@ public final class DialogChoiceUi implements ChoiceUi.View {
             // Permanent mode shows the whole roster: forms the player does not own yet are plain text lines
             // (not buttons) with their role and price. They are unlocked in the Forms screen.
             for (Form f : Form.monsters()) {
-                if (!plugin.unlocks().owns(d, f)) body.add(DialogBody.plainMessage(lockedLine(f)));
+                if (!plugin.unlocks().available(d, f)) body.add(DialogBody.plainMessage(lockedLine(f)));
             }
         }
 
@@ -82,7 +82,7 @@ public final class DialogChoiceUi implements ChoiceUi.View {
      */
     private void addButton(List<ActionButton> buttons, Player p, boolean first, boolean perm,
                            Form f, TextColor color) {
-        if (perm && (f == Form.HUMAN ? first : !plugin.unlocks().owns(plugin.store().get(p), f))) return;
+        if (perm && (f == Form.HUMAN ? first : !plugin.unlocks().available(plugin.store().get(p), f))) return;
         buttons.add(button(p, f, label(f, perm), color));
     }
 

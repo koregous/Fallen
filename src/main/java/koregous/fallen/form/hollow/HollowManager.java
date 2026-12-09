@@ -271,7 +271,7 @@ public final class HollowManager {
             double best = Double.MAX_VALUE;
             if (pick == null) {
                 for (LivingEntity c : v.getWorld().getNearbyLivingEntities(v.getLocation(), 16)) {
-                    if (!plugin.targeting().isTarget(owner, c)) continue;
+                    if (!plugin.targeting().isAutoTarget(owner, c)) continue;
                     double dist = c.getLocation().distanceSquared(v.getLocation()) / (isMarked(c) ? 4.0 : 1.0);
                     if (dist < best) { best = dist; pick = c; }
                 }

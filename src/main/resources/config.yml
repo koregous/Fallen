@@ -80,6 +80,8 @@ essence:
 
 targeting:
   extra-types: []               # non-hostile entity ids that skills may hit (e.g. [pig])
+  players: false                # true = skills can hit players (world PvP must be on; teammates/allies are skipped)
+  animals: false                # true = skills can hit untamed animals
 
 upgrades:
   costs: [8, 20, 45]            # active skills: tier 1, 2, 3
@@ -87,7 +89,8 @@ upgrades:
 
 unlock:                         # forms are bought once with Essence, earned as any form you already have
   enabled: true                 # false = every form is open to everyone, as before
-  free: [lycan, fiend]           # always open. Use stored ids
+  free: []                       # always open. Use stored ids
+  starter-any: true              # permanent mode: the free first choice can be any form, and is kept
   tier-costs: [40, 90, 160]     # Essence for price tier 1, 2, 3 (a kill gives about 0.7 Essence on average)
   tiers:                        # price tier per form; a form not listed is tier 2
     lycan: 1

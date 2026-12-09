@@ -1,11 +1,14 @@
 package koregous.fallen.skill;
 
 import koregous.fallen.FallenPlugin;
+import org.bukkit.GameMode;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Animals;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Tameable;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.List;
@@ -40,20 +43,41 @@ public final class Targeting {
         if (caster.equals(other)) return true;
         var provider = plugin.api().allies();
         if (provider != null) return provider.isAlly(caster, other);
-        if ("team".equalsIgnoreCase(plugin.getConfig().getString("skills.howl.ally-fallback", "all"))) {
+        // with player targeting on, "all" would make every enemy an ally, so only teammates count
+        if (plugin.getConfig().getBoolean("targeting.players", false)
+                || "team".equalsIgnoreCase(plugin.getConfig().getString("skills.howl.ally-fallback", "all"))) {
             var team = caster.getScoreboard().getEntryTeam(caster.getName());
             return team != null && team.hasEntry(other.getName());
         }
         return true;
     }
 
-    /** Valid skill target: hostile mobs, training dummies, or configured extra types. Never players. */
+    /** Valid skill target: hostile mobs, configured extra types, and players or animals if toggled on. */
     public boolean isTarget(Player caster, Entity e) {
-        if (e == null || e.equals(caster) || e instanceof Player) return false;
+        if (e == null || e.equals(caster)) return false;
         if (!(e instanceof LivingEntity) || e.isDead() || !e.isValid()) return false;
         if (isImp(e)) return false;
+        if (e instanceof Player other) {
+            GameMode mode = other.getGameMode();
+            return plugin.getConfig().getBoolean("targeting.players", false)
+                    && other.getWorld().getPVP()
+                    && (mode == GameMode.SURVIVAL || mode == GameMode.ADVENTURE)
+                    && !other.hasMetadata("NPC")
+                    && !isAlly(caster, other);
+        }
+        if (e instanceof Animals && plugin.getConfig().getBoolean("targeting.animals", false)) {
+            return !(e instanceof Tameable pet && pet.isTamed()); // never someone's pet or mount
+        }
         if (e instanceof Enemy) return true;
         List<String> extra = plugin.getConfig().getStringList("targeting.extra-types");
         return extra.contains(e.getType().getKey().getKey());
+    }
+
+    /** What minions may pick by themselves: never players or animals just because those toggles are on. */
+    public boolean isAutoTarget(Player owner, Entity e) {
+        if (e instanceof Player) return false;
+        if (e instanceof Animals
+                && !plugin.getConfig().getStringList("targeting.extra-types").contains(e.getType().getKey().getKey())) return false;
+        return isTarget(owner, e);
     }
 }
