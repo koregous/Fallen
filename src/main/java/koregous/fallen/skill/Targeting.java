@@ -52,6 +52,19 @@ public final class Targeting {
         return true;
     }
 
+    /** One line for the log and the admin command, e.g. "players: ON, animals: off, extra types: 0". */
+    public String summary() {
+        var c = plugin.getConfig();
+        return "players: " + (c.getBoolean("targeting.players", false) ? "ON" : "off")
+                + ", animals: " + (c.getBoolean("targeting.animals", false) ? "ON" : "off")
+                + ", extra types: " + c.getStringList("targeting.extra-types").size();
+    }
+
+    /** Worlds where skills cannot hit players even though targeting.players is on (world PvP is off). */
+    public List<String> pvpOffWorlds() {
+        return org.bukkit.Bukkit.getWorlds().stream().filter(w -> !w.getPVP()).map(org.bukkit.World::getName).toList();
+    }
+
     /** Valid skill target: hostile mobs, configured extra types, and players or animals if toggled on. */
     public boolean isTarget(Player caster, Entity e) {
         if (e == null || e.equals(caster)) return false;

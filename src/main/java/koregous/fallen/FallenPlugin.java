@@ -96,6 +96,7 @@ public final class FallenPlugin extends JavaPlugin {
         Bukkit.getServicesManager().register(FallenAPI.class, api, this, ServicePriority.Normal);
         if (CovenantBridge.present()) CovenantBridge.register(this);
         logNightSource();
+        logTargeting();
         FallenCommand.register(this);
 
         forms.start();
@@ -120,7 +121,20 @@ public final class FallenPlugin extends JavaPlugin {
     public boolean reload() {
         reloadConfig();
         boolean modeChanged = forms.onConfigReload();
+        logTargeting();
         return modeChanged;
+    }
+
+    /** Prints what skills may hit, and warns when players are targeted but a world has PvP off. */
+    private void logTargeting() {
+        getLogger().info("Skill targeting: " + targeting.summary() + ". Change with /forms admin targeting.");
+        if (getConfig().getBoolean("targeting.players", false)) {
+            var off = targeting.pvpOffWorlds();
+            if (!off.isEmpty()) {
+                getLogger().warning("targeting.players is on, but PvP is off in: " + String.join(", ", off)
+                        + ". Skills cannot hit players there until PvP is enabled.");
+            }
+        }
     }
 
     /** Says which night source is in use, and warns when the config asks for something that is not available. */
