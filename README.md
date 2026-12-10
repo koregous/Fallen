@@ -89,6 +89,8 @@ Each form has:
 - **Frostling:** Skate and chill. Build Chill stacks to freeze, then shatter for burst. Ultimate: Winter Storm.
 - **Wraith:** Hit-and-run assassin. Backstabs, blinks, invisibility. Ultimate: Eclipse (chain backstabs).
 - **Draugr:** Tank and retaliate. Bank damage taken, spend it back. Ultimate: Reckoning (invulnerable window + shockwave).
+  - **Bone Maul slam:** a full-charge Maul hit with 8+ Grudge also slams the ground around the target (heavy slam at 16+), spending a little extra Grudge. The Grudge bar shows `SLAM` / `HEAVY SLAM` when the next hit will do it. Tune under `skills.grudge.slam-*`.
+  - **Grave Slam (brace and slam):** cast to start charging, press again to release early. You are slowed and take 30% less damage; hits you take feed the slam instead of breaking it. Three stages (`stage-seconds`) make it bigger and harder, and stage 3 slows. The cooldown starts at the release.
 - **Hollow:** Fragile summoner. Raise thrall minions from kills. Ultimate: Legion (empowered thralls).
 - **Ghoul:** Patient poison. Stack Venom over time for escalating damage. Ultimate: Blight (poison zone).
 ## What is implemented
@@ -135,6 +137,23 @@ Each form has:
   - `FallenAPI.awardEssence(player, amount, reason)` (bosses, directives)
 - Events: `FormChangeEvent`, `SkillCastEvent` (cancellable), `EssenceEarnEvent` (cancellable).
 - Mobs count as hostile if they implement `Enemy`; add other ids to `targeting.extra-types`.
+
+## Targeting: what skills can hit
+Hostile mobs are always valid targets. Two switches in `config.yml` (`targeting:`, near the top) widen that, both **off** by default:
+
+| Setting | Effect | Things to know |
+|---|---|---|
+| `targeting.players` | skills can hit other players | World **PvP must be on**. Creative / spectator players, NPCs and allies are skipped. With this on, an "ally" is a player on your scoreboard team (an `AllyProvider` overrides that), so Howl stops buffing strangers. |
+| `targeting.animals` | skills can hit untamed animals | Tamed pets and mounts are never hit. Minions (imps, Thralls) never pick players or animals on their own. |
+| `targeting.extra-types` | extra entity ids, e.g. `[pig, villager]` | Lowercase ids without `minecraft:`. |
+
+These switches also decide who counts for Frenzy, stagger and hit chains on your melee hits, not only who skills damage.
+
+Change them without editing the file: `/forms admin targeting players on|off` and `/forms admin targeting animals on|off`. This applies at once and
+rewrites only that line of `config.yml`, so your comments survive. `/forms admin targeting` shows the current state. The server log prints it on
+startup and on reload, and warns if `players` is on while a world has PvP off.
+
+`config.yml` is split in two: **Part 1 Essentials** (form mode, targeting, unlocks, UI, effects) at the top, **Part 2 Advanced** (combat systems, every skill's numbers) below.
 
 ## Class signatures (Class Signature Plan)
 - **Frenzy is spent on hit, not on cast.** Skills receive a `FrenzyTicket` and `commit()` it when they land: a missed Pounce or a Hexfire that hits a wall keeps your stacks. Howl, Hellcircle and ultimates commit on cast.
