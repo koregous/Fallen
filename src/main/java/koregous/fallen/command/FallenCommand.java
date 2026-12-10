@@ -260,6 +260,24 @@ public final class FallenCommand {
                     return Command.SINGLE_SUCCESS;
                 })));
 
+        // targeting [players|animals] [on|off]: what skills may hit. Edits config.yml in place (comments kept), applies at once.
+        var targeting = Commands.literal("targeting").executes(ctx -> {
+            say(ctx, "Skill targeting: " + plugin.targeting().summary() + ".");
+            say(ctx, "Use /forms admin targeting <players|animals> <on|off>. Hostile mobs are always targets.");
+            return Command.SINGLE_SUCCESS;
+        });
+        for (String key : List.of("players", "animals")) {
+            targeting.then(Commands.literal(key)
+                    .executes(ctx -> {
+                        boolean on = plugin.getConfig().getBoolean("targeting." + key, false);
+                        say(ctx, "targeting." + key + " is " + (on ? "ON" : "off") + ".");
+                        return Command.SINGLE_SUCCESS;
+                    })
+                    .then(Commands.literal("on").executes(ctx -> setTargeting(ctx, key, true)))
+                    .then(Commands.literal("off").executes(ctx -> setTargeting(ctx, key, false))));
+        }
+        admin.then(targeting);
+
         admin.then(Commands.literal("reload").executes(ctx -> {
             boolean modeChanged = plugin.reload();
             say(ctx, "Config reloaded.");
@@ -269,6 +287,23 @@ public final class FallenCommand {
             return Command.SINGLE_SUCCESS;
         }));
         return admin;
+    }
+
+    private int setTargeting(CommandContext<CommandSourceStack> ctx, String key, boolean on) {
+        boolean kept = koregous.fallen.core.ConfigEdit.setBoolean(plugin, "targeting." + key, on);
+        say(ctx, "targeting." + key + " is now " + (on ? "ON" : "off") + ". Applied immediately and saved to config.yml"
+                + (kept ? "." : " (comments in config.yml may have been rewritten)."));
+        if (on && key.equals("players")) {
+            var off = plugin.targeting().pvpOffWorlds();
+            if (!off.isEmpty()) {
+                say(ctx, "Warning: PvP is off in " + String.join(", ", off) + ". Skills cannot hit players there until world PvP is on.");
+            }
+            say(ctx, "Allies are never hit: with players on, only same-scoreboard-team players count as allies.");
+        }
+        if (on && key.equals("animals")) {
+            say(ctx, "Tamed pets and mounts are never hit, and minions do not pick animals by themselves.");
+        }
+        return Command.SINGLE_SUCCESS;
     }
 
     /**
