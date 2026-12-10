@@ -252,8 +252,9 @@ public final class GraveSlamSkill implements ActiveSkill {
         if (tier >= 3) {
             final double r2 = radius * t.flat(SK, "aftershock-radius-mult", 0.7);
             final double d2 = base * t.flat(SK, "aftershock-damage-mult", 0.6);
+            final double lift2 = t.flat(SK, "aftershock-lift", lift);
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                if (p.isOnline() && !p.isDead()) slam(p, p.getLocation(), r2, d2, 0.5, 0, 1);
+                if (p.isOnline() && !p.isDead()) slam(p, p.getLocation(), r2, d2, lift2, 0, 1);
             }, (long) t.flat(SK, "aftershock-delay-ticks", 16));
         }
     }

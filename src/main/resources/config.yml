@@ -559,7 +559,7 @@ skills:
     # --- per stage: index 0 = released before stage 1, then stage 1, 2, 3
     stage-damage-mult: [0.6, 1.0, 1.3, 1.7]
     stage-radius-add: [0, 0, 1, 2]
-    stage-lift: [0.4, 0.6, 0.8, 1.0]
+    stage-lift: [0.2, 0.3, 0.4, 0.5]  # reduced so aftershock can actually hit
     stage-slow-seconds: [0, 0, 0, 2]
     frenzy-damage: 1.0                # per Frenzy stack spent
     multi-hit-frenzy: 1               # Frenzy when it hits 3+ enemies
@@ -567,6 +567,7 @@ skills:
     patch-seconds: 4                  # tier 2B: slowing grave soil
     aftershock-radius-mult: 0.7       # tier 3
     aftershock-damage-mult: 0.6
+    aftershock-lift: 1.0              # aftershock has the big knockup
     aftershock-delay-ticks: 16
   reckoning:                    # skill 3: the Draugr ultimate. Needs full Frenzy, spends all of it on cast.
     ultimate: true
