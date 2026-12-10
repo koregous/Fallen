@@ -71,7 +71,7 @@ public final class DraugrManager {
             if (!live(s) || s.grudge <= 0) continue;
             PlayerData d = plugin.store().get(p);
             int tier = d.tier(Skill.GRUDGE);
-            if (s.reckoningUntil > now) continue; // the bank holds while Reckoning runs
+            if (s.reckoningUntil > now || s.braceUntil > now) continue; // the bank holds while Reckoning or a brace runs
             double delay = plugin.tuning().val(Skill.GRUDGE, "decay-delay-seconds", tier) * 1000;
             if (now - s.grudgeAt < delay) continue;
             double decay = plugin.tuning().val(Skill.GRUDGE, "decay-per-second", tier) * 0.5;
@@ -107,6 +107,9 @@ public final class DraugrManager {
         }
         if (s.reckoningUntil > now) {
             e.setDamage(e.getDamage() * (1.0 - plugin.tuning().flat(Skill.RECKONING, "damage-reduction", 0.7)));
+        }
+        if (s.braceUntil > now) { // Grave Slam brace: stand and soak it
+            e.setDamage(e.getDamage() * (1.0 - plugin.tuning().flat(Skill.GRAVE_SLAM, "brace-damage-reduction", 0.3)));
         }
     }
 
@@ -151,6 +154,10 @@ public final class DraugrManager {
         boolean blocked = s.wallAbsorbed > 0;
         s.wallAbsorbed = 0;
         addGrudge(s, gain + absorbedShare);
+        if (s.braceUntil > now) { // hits taken while bracing feed the slam on top of the bank
+            double cap = t.flat(Skill.GRAVE_SLAM, "brace-bonus-cap", 12);
+            s.braceBonus = Math.min(cap, s.braceBonus + (gain + absorbedShare) * t.flat(Skill.GRAVE_SLAM, "brace-hit-multiplier", 1.5));
+        }
 
         // Frenzy comes from the hit's base damage, with the remainder carried over so small hits still add up
         double frenzyDamage = reckoning ? raw * t.flat(Skill.RECKONING, "grudge-ratio", 1.0) : raw * softened;
@@ -178,6 +185,7 @@ public final class DraugrManager {
         if (!live(s)) return;
         var t = plugin.tuning();
         PlayerData d = plugin.store().get(p);
+        double bankBefore = s.grudge;
         double spent = peekSpend(s, t.flat(Skill.GRUDGE, "maul-spend-fraction", 0.25));
         if (spent >= 0.5) {
             e.setDamage(e.getDamage() + spent * t.flat(Skill.GRUDGE, "maul-damage-per-grudge", 1.0));
@@ -192,6 +200,7 @@ public final class DraugrManager {
             p.getWorld().spawnParticle(Particle.BLOCK, at, 14, 0.3, 0.4, 0.3, 0.1, Material.BONE_BLOCK.createBlockData());
             p.getWorld().playSound(at, Sound.ENTITY_IRON_GOLEM_DAMAGE, 0.8f, 0.7f);
         }
+        maulSlam(p, s, victim, e.getDamage(), bankBefore);
         double kb = t.flat(Skill.GRUDGE, "maul-knockback", 0.6);
         if (kb > 0) {
             Vector push = victim.getLocation().toVector().subtract(p.getLocation().toVector()).setY(0);
@@ -201,6 +210,50 @@ public final class DraugrManager {
                     if (victim.isValid()) victim.setVelocity(victim.getVelocity().add(push));
                 });
             }
+        }
+    }
+
+    /**
+     * Bone Maul slam: a full-charge hit while the bank is high enough also slams the ground around the target.
+     * Light from {@code slam-min-grudge}, heavy from {@code slam-heavy-min-grudge}. Spends a little extra Grudge.
+     */
+    private void maulSlam(Player p, Session s, LivingEntity victim, double hit, double bank) {
+        var t = plugin.tuning();
+        long now = System.currentTimeMillis();
+        double lightMin = t.flat(Skill.GRUDGE, "slam-min-grudge", 8);
+        if (lightMin <= 0 || bank < lightMin || now < s.maulSlamAt) return;
+        boolean heavy = bank >= t.flat(Skill.GRUDGE, "slam-heavy-min-grudge", 16);
+        String k = heavy ? "slam-heavy-" : "slam-light-";
+        double cost = Math.min(s.grudge, t.flat(Skill.GRUDGE, k + "cost", heavy ? 6 : 3));
+        double radius = t.flat(Skill.GRUDGE, k + "radius", heavy ? 4.0 : 3.0);
+        double lift = t.flat(Skill.GRUDGE, k + "lift", heavy ? 0.7 : 0.45);
+        int slow = (int) (t.flat(Skill.GRUDGE, k + "slow-seconds", heavy ? 1.5 : 0) * 20);
+        double dmg = hit * t.flat(Skill.GRUDGE, "slam-damage-fraction", 0.5) + cost * t.flat(Skill.GRUDGE, "slam-damage-per-grudge", 0.5);
+        spend(s, cost);
+        s.maulSlamAt = now + (long) (t.flat(Skill.GRUDGE, "slam-cooldown-seconds", 1.0) * 1000);
+
+        Location at = victim.getLocation();
+        World w = at.getWorld();
+        w.playSound(at, heavy ? Sound.ITEM_MACE_SMASH_GROUND_HEAVY : Sound.ITEM_MACE_SMASH_GROUND, heavy ? 1.3f : 1.0f, 1.0f);
+        w.spawnParticle(Particle.EXPLOSION, at.clone().add(0, 0.2, 0), heavy ? 2 : 1, 0.2, 0, 0.2, 0);
+        for (double a = 0; a < Math.PI * 2; a += Math.PI / 10) {
+            for (double r = radius / 2; r <= radius; r += radius / 2) {
+                w.spawnParticle(Particle.BLOCK, at.clone().add(Math.cos(a) * r, 0.2, Math.sin(a) * r), 1, 0.15, 0.05, 0.15, 0.04,
+                        (heavy ? Material.SOUL_SOIL : Material.COARSE_DIRT).createBlockData());
+            }
+        }
+        // the victim itself pops up a little (its damage already came from the hit)
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (victim.isValid()) victim.setVelocity(victim.getVelocity().add(new Vector(0, lift * 0.6, 0)));
+        });
+        for (LivingEntity o : w.getNearbyLivingEntities(at, radius, 2.5, radius)) {
+            if (o.equals(victim) || !plugin.targeting().isTarget(p, o)) continue;
+            double dx = o.getLocation().getX() - at.getX();
+            double dz = o.getLocation().getZ() - at.getZ();
+            if (dx * dx + dz * dz > radius * radius) continue;
+            plugin.skills().dealQuiet(p, o, dmg);
+            o.setVelocity(new Vector(o.getVelocity().getX(), lift, o.getVelocity().getZ()));
+            if (slow > 0) o.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, slow, 1, false, true));
         }
     }
 
@@ -400,6 +453,10 @@ public final class DraugrManager {
         s.wallNormal = null;
         s.wallAbsorbed = 0;
         s.reckoningUntil = 0;
+        s.braceUntil = 0;
+        s.braceStage = 0;
+        s.braceBonus = 0;
+        s.maulSlamAt = 0;
         s.grudge = 0;
         s.grudgeFrenzyFraction = 0;
     }
@@ -413,13 +470,32 @@ public final class DraugrManager {
                     .append(Component.text(String.format(Locale.ROOT, "%.1fs", left), NamedTextColor.WHITE))
                     .append(Component.text("  Grudge " + Math.round(s.grudge), NamedTextColor.GRAY));
         }
+        if (s.braceUntil > now) {
+            List<Double> stageList = plugin.getConfig().getDoubleList("skills.grave_slam.stage-seconds");
+            int max = stageList.isEmpty() ? 3 : stageList.size();
+            return Component.text("BRACE ", TextColor.color(0x4F8A8B))
+                    .append(Component.text("\u25AE".repeat(Math.min(max, s.braceStage)), NamedTextColor.AQUA))
+                    .append(Component.text("\u25AF".repeat(Math.max(0, max - s.braceStage)), NamedTextColor.DARK_GRAY))
+                    .append(Component.text("  +" + Math.round(s.braceBonus) + " from hits", NamedTextColor.GRAY))
+                    .append(Component.text("  press again to slam", NamedTextColor.GOLD));
+        }
         double cap = cap(s, now);
         int cells = 10;
         int filled = (int) Math.round(Math.min(1.0, s.grudge / cap) * cells);
         return Component.text("Grudge ", TextColor.color(0x4F8A8B))
                 .append(Component.text("\u2588".repeat(filled), NamedTextColor.AQUA))
                 .append(Component.text("\u2588".repeat(cells - filled), NamedTextColor.DARK_GRAY))
-                .append(Component.text(" " + Math.round(s.grudge) + "/" + Math.round(cap), NamedTextColor.GRAY));
+                .append(Component.text(" " + Math.round(s.grudge) + "/" + Math.round(cap), NamedTextColor.GRAY))
+                .append(maulSlamCue(s));
+    }
+
+    /** " HEAVY SLAM" / " SLAM" while the Maul's next full-charge hit will slam. */
+    private Component maulSlamCue(Session s) {
+        var t = plugin.tuning();
+        double min = t.flat(Skill.GRUDGE, "slam-min-grudge", 8);
+        if (min <= 0 || s.grudge < min) return Component.empty();
+        boolean heavy = s.grudge >= t.flat(Skill.GRUDGE, "slam-heavy-min-grudge", 16);
+        return Component.text(heavy ? "  HEAVY SLAM" : "  SLAM", heavy ? NamedTextColor.GOLD : NamedTextColor.YELLOW);
     }
 
     /** Players currently in range of a Grave Slam style effect, for helpers that need a list of targets. */
