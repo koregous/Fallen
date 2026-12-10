@@ -65,14 +65,14 @@ public enum Skill {
 
     // ---- Draugr (tank / retaliation)
     GRUDGE(Form.DRAUGR, false, Material.CRYING_OBSIDIAN, "Grudge",
-            "Damage you take is banked as Grudge. Signature weapon: Bone Maul (slot 4), a full-charge hit spends a quarter of your Grudge as bonus damage. Kills heal you. Price: natural regeneration is halved.",
+            "Damage you take is banked as Grudge. Signature weapon: Bone Maul (slot 4), a full-charge hit spends a quarter of your Grudge as bonus damage. With 8+ Grudge the hit also slams the ground around the target (heavy slam at 16+). Kills heal you. Price: natural regeneration is halved.",
             "Grudge fades more slowly", "The Bone Maul hits harder (+2 damage)", null, "Spent Grudge also heals you. Peak Grudge patience"),
     BONEWALL(Form.DRAUGR, true, Material.BONE_BLOCK, "Bonewall",
             "Raise a ward of bone in front of you. It blocks projectiles, repels enemies and softens blows from the front. Half the damage it absorbs becomes Grudge.",
             "Lasts longer. Shorter cooldown", "Wider wall that throws enemies back harder", "The wall bursts into shards when it expires", "Longest wall. Blocked hits build more Grudge"),
     GRAVE_SLAM(Form.DRAUGR, true, Material.MACE, "Grave Slam",
-            "Slam the ground around you, knocking enemies up. Spends up to half your Grudge for extra damage. Hitting three or more builds Frenzy.",
-            "Hits harder. Shorter cooldown", "Larger radius", "Leaves a patch of grave soil that slows enemies", "A second, smaller aftershock follows the slam"),
+            "Brace and slam. Cast to start charging (slowed, 30% less damage taken), press again to release early. Three charge stages: the longer you hold, the bigger and harder the slam. Hits you take while bracing feed it. Spends up to half your Grudge. Hitting three or more builds Frenzy.",
+            "Charges faster and hits harder. Shorter cooldown", "Larger radius", "Leaves a patch of grave soil that slows enemies", "A second, smaller aftershock follows the slam"),
     RECKONING(Form.DRAUGR, true, Material.WITHER_SKELETON_SKULL, "Reckoning",
             "Ultimate. Needs full Frenzy. Take far less damage while every blow you take is banked as Grudge, then release all of it in a shockwave.",
             "Longer window and shorter cooldown", "Dread: the shockwave deals 50% more damage", "Grave Quake: wider shockwave that slows everything it hits", "Kills during the window extend it"),

@@ -164,6 +164,12 @@ public final class Session {
     public int reckoningStacks;
     public int reckoningTier;
     public int reckoningChoice;
+    /** Grave Slam brace (charge). braceUntil = 0 means not bracing. braceBonus is Grudge from hits taken while bracing. */
+    public long braceUntil;
+    public int braceStage;
+    public double braceBonus;
+    /** Bone Maul slam: earliest time the next one may trigger (epoch ms). */
+    public long maulSlamAt;
 
     // Hollow: Legion window and the Thrall kill counter that feeds Frenzy.
     public long legionUntil;

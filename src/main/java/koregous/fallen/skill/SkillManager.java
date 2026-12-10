@@ -216,7 +216,7 @@ public final class SkillManager {
             return;
         }
         if (now < s.globalCdEnd) return;
-        if (s.channelUntil > now || s.hexChargeUntil > now) {
+        if (s.channelUntil > now || s.hexChargeUntil > now || (s.braceUntil > now && sk != Skill.GRAVE_SLAM)) {
             p.sendActionBar(plugin.msg().raw("skill-channeling"));
             return;
         }
