@@ -142,6 +142,9 @@ public final class Session {
     // Frostling: Winter Storm (counts as snow weather) and Cold Snap's short self-root.
     public long stormUntil;
     public long rootUntil;
+    // Cold Snap wind-up (frostling skill 2). snapChargeUntil = 0 means not charging.
+    public long snapChargeUntil;
+    public double snapChargeDamage;
 
     // Draugr: Grudge bank, Bonewall ward and Reckoning (epoch ms, 0 = not active).
     public double grudge;

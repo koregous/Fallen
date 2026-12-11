@@ -366,9 +366,10 @@ public final class CombatListener implements Listener {
     public void onChannelDamage(EntityDamageEvent e) {
         if (!(e.getEntity() instanceof Player p)) return;
         Session s = plugin.forms().peek(p);
-        if (s == null || (s.channelUntil == 0 && s.hexChargeUntil == 0)) return;
+        if (s == null || (s.channelUntil == 0 && s.hexChargeUntil == 0 && s.snapChargeUntil == 0)) return;
         if (s.channelUntil != 0) plugin.skills().cataclysm().onDamaged(p, e.getFinalDamage());
         if (s.hexChargeUntil != 0) plugin.skills().hexbolt().onDamaged(p, e.getFinalDamage());
+        if (s.snapChargeUntil != 0) plugin.skills().coldSnap().onDamaged(p, e.getFinalDamage());
     }
 
     /** Arm swings feed the attack-charge timer (a miss resets charge just like a hit). */

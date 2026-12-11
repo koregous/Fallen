@@ -287,11 +287,9 @@ kill-chain:                     # killing a hostile shortens cooldowns: momentum
 
 skills:
   pack_instinct:
-    glow: true
     speed: [0.15, 0.20, 0.25, 0.30]
     claw-bonus: [3, 3.5, 4, 5]     # added on top of the held weapon's damage (scaled by attack charge)
     claw-floor: [5, 6, 7, 8]       # minimum total of a full-charge hit, so bare hands still work
-    glow-radius: [12, 14, 16, 18]
     # signature weapon: Claws (slot 4, Shears texture). Tier follows Pack Instinct.
     weapon-damage: [7, 7, 9, 9]               # total damage of a full swing (tier 2 = +2)
     weapon-attack-speed: 1.2
@@ -348,8 +346,9 @@ skills:
     cow-seconds: [0, 3, 3, 3]     # tier 1: Slowness II + Weakness on every hostile in range
     buff-seconds: 8
     weak-mob-max-health: 30
+    reveal-radius: [12, 14, 16, 18]   # every tier: hostile mobs this close glow through walls (moved here from Pack Instinct)
     reveal-multiplier: 2.0        # tier 3: enemies within this many times the Howl radius glow and are marked
-    reveal-seconds: 8             # how long the glow and the mark last
+    reveal-seconds: 8             # how long the glow (and tier 3's mark) lasts
     mark-bonus: 0.15              # tier 3 Hunter's Mark: you deal this much extra damage (0.15 = +15%) to enemies your Howl marked; 0 = reveal only
   hexbolt:                      # skill 1: charge Fire Charges (a visual only: they never break or burn blocks), then fire a volley
     cooldown: [8, 7, 7, 6]      # starts when the volley is RELEASED (cycle = charge + cooldown)
@@ -406,22 +405,32 @@ skills:
     trail-max-cells: 40
     trail-chill-stacks: 1             # once a second, to every enemy standing on the trail (0 = none)
     trail-slow-amplifier: 0
-  icedust:                      # skill 1: Dust Burst, an instant cone in front of you
-    cooldown: [3, 2.5, 2.5, 2]    # short on purpose: it is the spammable opener
-    max-charges: [1, 1, 1, 2]
-    range: 5                      # blocks
+  icedust:                      # skill 1: Icedust, a heavier cone after a short plant-and-exhale wind-up
+    cooldown: [6, 5.5, 5.5, 5]    # no longer a spam button
+    max-charges: [1, 1, 1, 1]     # tier 3 now skates forward instead of getting a second charge
+    range: 6.5                    # blocks
     range-branch-a-mult: 1.5      # tier 2A
-    cone-half-angle-degrees: 40   # 40 = an 80 degree fan
-    damage: 3
-    frenzy-damage: 1.5            # per Frenzy stack spent (only spent when the burst lands)
+    cone-half-angle-degrees: 50   # 50 = a 100 degree fan
+    damage: 8
+    slowed-damage-mult: 1.5       # damage multiplier on enemies that already have Slowness when the burst lands
+    windup-seconds: 0.3           # plant-and-exhale before the burst (0 = instant)
+    plant-slow-amplifier: 3       # your own Slowness while planting (tiers 0-2). -1 = none
+    slide-power: 1.4              # tier 3: you skate forward during the wind-up instead of planting (0 = off)
+    frenzy-damage: 1.0            # per Frenzy stack spent (only spent when the burst lands)
     chill-stacks: [1, 2, 2, 2]    # Chill stacks per enemy hit (tier 1: two)
     hoarfrost-extra-stacks: 1     # tier 2B: extra stacks on an enemy that was already chilled
     push: 0.6                     # small knockback
-    slow-seconds: 2
-    slow-amplifier: 0             # Slowness I
+    slow-seconds: 3
+    slow-amplifier: 1             # Slowness II
   cold_snap:                    # skill 2: shatters frozen enemies, chills everything else
     cooldown: [8, 7, 7, 5]
-    root-seconds: [0, 0, 0, 0]    # optional root before the pulse (off: the Frostling is a skater)
+    charge-seconds: [0.8, 0.6, 0.6, 0.6]   # wind-up before the pulse; the cooldown starts at the pulse
+    charge-slow-amplifier: 2      # your own Slowness while charging (2 = III, the FOV pinch is the zoom-in feel; -1 = none)
+    charge-enemy-slow-max-amplifier: 2   # enemies in the ring are slowed harder as the pulse nears, up to this amplifier
+    fizzle-damage-threshold: 6    # damage taken while charging that breaks it
+    fizzle-refund: 0.5            # share of the cooldown given back when it fizzles
+    snow-radius-mult: 1.25        # in snow (or your Winter Storm): bigger ring instead of skipping the wind-up
+    snow-bonus-stacks: 0          # extra Chill stacks on non-frozen enemies hit while in snow (try 1)
     radius: [5, 6.5, 6.5, 6.5]
     damage: 14                    # shatter: burst on a frozen enemy
     frenzy-damage: 1.5            # per Frenzy stack spent (only spent on a shatter)
@@ -794,6 +803,7 @@ messages:
   blood-moon-exhausted: "<gray>Exhausted</gray>"
   blood-moon-ended: "<gray>Blood Moon ends</gray>"
   hexbolt-fizzle: "<red>Hexfire fizzled</red> <gray>(half the cooldown refunded)</gray>"
+  cold-snap-fizzle: "<red>Cold Snap fizzled</red> <gray>(half the cooldown refunded)</gray>"
   cataclysm-fizzle: "<red>Cataclysm fizzled</red> <gray>(half the cooldown refunded)</gray>"
   rend-text: "<dark_red>REND</dark_red>"
   cataclysm-refund: "<gold>Cataclysm kill: cooldown refunded</gold>"

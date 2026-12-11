@@ -93,6 +93,7 @@ public final class SkillManager {
     public HollowManager hollow() { return hollow.manager(); }
     public VenomManager venom() { return ghoul.venom(); }
     public koregous.fallen.form.frostling.ChillManager chill() { return frostling.chill(); }
+    public koregous.fallen.form.frostling.ColdSnapSkill coldSnap() { return frostling.coldSnap(); }
 
     /** The module for a form, or null for forms without one. */
     public FormModule module(Form f) { return modules.get(f); }
@@ -216,7 +217,7 @@ public final class SkillManager {
             return;
         }
         if (now < s.globalCdEnd) return;
-        if (s.channelUntil > now || s.hexChargeUntil > now || (s.braceUntil > now && sk != Skill.GRAVE_SLAM)) {
+        if (s.channelUntil > now || s.hexChargeUntil > now || s.snapChargeUntil > now || (s.braceUntil > now && sk != Skill.GRAVE_SLAM)) {
             p.sendActionBar(plugin.msg().raw("skill-channeling"));
             return;
         }
