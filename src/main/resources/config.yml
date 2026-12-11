@@ -321,9 +321,8 @@ skills:
   savage_leap:
     cooldown: [9, 8, 8, 7]
     max-charges: 1                # one charge at every tier
-    crouch-seconds: [1.2, 1.0, 1.0, 0.8]   # charge time; longer charge = farther leap. Press skill again to leap early with less power
-    crouch-slow-amplifier: 2      # Slowness while crouching (0 = I, 2 = III, -1 = none)
-    power: 1.2                    # max power at full charge
+    crouch-seconds: [2.7, 2.7, 2.7, 2.7]   # charge time; longer charge = farther leap. Press skill again to leap early with less power
+    power: 3.0                    # max power at full charge (3x base for very far leaps)
     power-min: 0.5                # min power at instant release (0.5 = half distance)
     lift: 0.38
     hit-radius: 2.0               # detection radius while airborne (larger = easier to hit)
