@@ -86,6 +86,27 @@ public final class StaggerManager {
         }
     }
 
+    /**
+     * A short stagger that does not wait for the poise bar (Hunter's Howl inside Hunting Ground). Slowed, weakened and
+     * taking bonus damage for the given time. It never shortens a stagger that is already running, gives the attacker
+     * no Frenzy and starts no immunity window, so it cannot lock a target down. Bosses are immune.
+     */
+    public void force(Player attacker, LivingEntity target, double seconds) {
+        if (!enabled() || seconds <= 0 || !plugin.targeting().isTarget(attacker, target)) return;
+        AttributeInstance mh = target.getAttribute(Attribute.MAX_HEALTH);
+        if (mh != null && mh.getValue() >= plugin.getConfig().getDouble("stagger.immune-max-health", 100)) return; // bosses
+        long now = System.currentTimeMillis();
+        Poise p = poise.computeIfAbsent(target.getUniqueId(), k -> new Poise());
+        long until = now + (long) (seconds * 1000);
+        if (until <= p.staggerUntil) return;
+        p.by = attacker.getUniqueId();
+        p.staggerUntil = until;
+        int ticks = Math.max(1, (int) (seconds * 20));
+        target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, ticks, 6, false, false, false));
+        target.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, ticks, 3, false, false, false));
+        target.getWorld().spawnParticle(Particle.CRIT, target.getLocation().add(0, target.getHeight() * 0.6, 0), 12, 0.3, 0.3, 0.3, 0.2);
+    }
+
     private void breakPoise(Player attacker, LivingEntity target, Poise p, long now) {
         var cfg = plugin.getConfig();
         double secs = cfg.getDouble("stagger.seconds", 1.5);
