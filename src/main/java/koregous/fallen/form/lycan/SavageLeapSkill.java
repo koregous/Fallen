@@ -46,16 +46,26 @@ public final class SavageLeapSkill implements ActiveSkill {
 
     @Override
     public void cast(Player p, PlayerData d, int tier, int choice, FrenzyTicket ticket) {
+        Session s = plugin.forms().peek(p);
+        if (s == null) return;
+        
+        // If already crouching, release early
+        if (crouching.contains(p.getUniqueId())) {
+            crouching.remove(p.getUniqueId());
+            return; // the BukkitRunnable will see it's removed and leap immediately
+        }
+        
         if (!crouching.add(p.getUniqueId())) return;
         var t = plugin.tuning();
         Ctx ctx = new Ctx(tier, tier >= 2 && choice == 1, tier >= 2 && choice == 2, ticket);
-        Session s = plugin.forms().peek(p);
         double crouch = plugin.skills().huntingGround().leapCrouchSeconds(s, t.val(SK, "crouch-seconds", tier));
         int crouchTicks = Math.max(1, (int) Math.round(crouch * 20));
         int amp = (int) t.flat(SK, "crouch-slow-amplifier", 2);
         if (amp >= 0) p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, crouchTicks, amp, false, false, false));
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_WOLF_GROWL, 1f, 1.2f);
         double reach = slamRadius(ctx, 1.0) * plugin.skills().huntingGround().leapRadiusMultiplier(s);
+        
+        plugin.skills().holdCooldown(p, SK); // cooldown starts when you leap, not when you start crouching
 
         new BukkitRunnable() {
             int ticks = 0;
@@ -64,14 +74,19 @@ public final class SavageLeapSkill implements ActiveSkill {
             public void run() {
                 ticks++;
                 Session cur = plugin.forms().peek(p);
+                boolean released = !crouching.contains(p.getUniqueId()); // early release check
+                
                 if (!p.isOnline() || p.isDead() || cur != s || cur == null || !cur.effectsApplied || cur.form != Form.LYCAN) {
                     crouching.remove(p.getUniqueId());
+                    plugin.skills().releaseHold(p, cur, SK);
                     cancel();
                     return;
                 }
                 crack(p, Math.min(1.0, ticks / (double) crouchTicks), reach);
-                if (ticks >= crouchTicks) {
+                
+                if (ticks >= crouchTicks || released) {
                     crouching.remove(p.getUniqueId());
+                    plugin.skills().releaseHold(p, cur, SK);
                     cancel();
                     Vector dir = p.getLocation().getDirection().setY(0);
                     if (dir.lengthSquared() < 1.0e-4) dir = new Vector(0, 0, 1);
@@ -126,9 +141,12 @@ public final class SavageLeapSkill implements ActiveSkill {
                 w.spawnParticle(Particle.CLOUD, p.getLocation(), 2, 0.2, 0.1, 0.2, 0.01);
 
                 if (!hit) {
-                    Location c = p.getLocation().add(0, 1, 0);
-                    for (LivingEntity e : w.getNearbyLivingEntities(c, 1.4)) {
+                    Location c = p.getLocation();
+                    double hitRadius = t.flat(SK, "hit-radius", 2.0);
+                    for (LivingEntity e : w.getNearbyLivingEntities(c, hitRadius)) {
                         if (hitSet.contains(e.getUniqueId()) || !plugin.targeting().isTarget(p, e)) continue;
+                        // Distance check for more accurate detection
+                        if (e.getLocation().distanceSquared(c) > hitRadius * hitRadius) continue;
                         hit = true;
                         hitSet.add(e.getUniqueId());
                         if (hop == 0) firstHit(p, e, ctx);
