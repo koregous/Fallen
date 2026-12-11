@@ -84,7 +84,7 @@ Each form has:
 **For detailed form documentation** including skills, upgrade paths, mechanics, and strategies, see the **[Fallen Wiki](https://github.com/koregous/Fallen/wiki)**.
 
 **Quick form identities:**
-- **Lycan:** Melee bleed with sustain. Fast, aggressive, heals from bleeding targets. Ultimate: Blood Moon rampage.
+- **Lycan:** Melee bleed with sustain. Fast, aggressive, heals from bleeding targets. Ultimate: Hunting Ground rampage.
 - **Fiend:** Ranged fire damage. Mark enemies, summon imps, rain fire. Ultimate: Cataclysm blast.
 - **Frostling:** Skate and chill. Build Chill stacks to freeze, then shatter for burst. Ultimate: Winter Storm.
 - **Wraith:** Hit-and-run assassin. Backstabs, blinks, invisibility. Ultimate: Eclipse (chain backstabs).
@@ -114,26 +114,26 @@ Each form has:
   server, because the server may reset its own charge before the damage event fires. Spam-clicking deals weak hits and
   builds no Frenzy.
 - **Frenzy** (every form, `frenzy:` in config): fully charged hits on a valid target add stacks (Fiend gets +1 for a
-  hit on a Hexfire-marked enemy). Casting any skill spends all stacks: Pounce and Hexfire gain damage per stack, Hellcircle
-  gains damage per pulse, Howl heals you per stack (more the lower your health; allies in range get `ally-heal-share` of it). Stacks fall off after `decay-seconds` without a gain. Shown in the action bar.
+  hit on a Hexfire-marked enemy). Casting any skill spends all stacks: Savage Leap and Hexfire gain damage per stack, Hellcircle
+  gains damage per pulse, Hunter's Howl heals you per stack (more the lower your health; allies in range get `ally-heal-share` of it). Stacks fall off after `decay-seconds` without a gain. Shown in the action bar.
 - **Hit chains** (`hit-chain:`): every full-charge hit on a valid target takes a little off each skill's cooldown (default 0.3-0.5 s). Spam-clicks do nothing. Kill chains stack on top.
 - **Stagger** (`stagger:`): full-charge hits and direct skill hits fill a hidden poise bar. Break it and the target is slowed, weakened and takes +30% damage for 1.5 s, and you gain 1 Frenzy. Sparks warn at 60% poise; bosses are immune; a 4 s immunity follows so nothing is stun-locked.
 - **Hit feedback** (`feedback:`): sound pitch rises with Frenzy, slash and sparks per full-charge hit, damage numbers only you can see, a quiet ping when a skill is ready.
 - **Kill chains** (`kill-chain:`): every hostile kill takes seconds off the form's skill cooldowns and adds a Frenzy stack.
   A Fiend killing a marked enemy gets a Hexfire charge back immediately.
-- **Tier 1 now changes the feel:** Pounce landing grants 2 Frenzy and a Speed burst; Howl cows every hostile in range;
+- **Tier 1 now changes the feel:** Savage Leap landing grants 2 Frenzy and a Speed burst; Hunter's Howl cows every hostile in range;
   Hexfire ignites and slows its target; Hellcircle erupts on cast and throws enemies into the air.
-- Base skill numbers were raised and cooldowns shortened so skills carry weight in a fight (Pounce 6, Hexbolt 5, cooldowns 7-20s).
+- Base skill numbers were raised and cooldowns shortened so skills carry weight in a fight (Savage Leap 8, Hexbolt 5, cooldowns 7-20s).
   All of it is in `config.yml`; `/forms admin reload` applies it.
-- **Not in this plugin:** group spawns and elites at night. Fallen's AoE (Howl, Hellcircle) needs packs
+- **Not in this plugin:** group spawns and elites at night. Fallen's AoE (Hunter's Howl, Hellcircle) needs packs
   to shine, so that has to be tuned there.
 
 ## Integration
 - **FallenCovenant** (soft dependency): `FallenFormService` provides Covenant's `FormService` (a player is a monster only while transformed). With `night.source: covenant`, night also comes from Covenant.
 - **Hooks for other plugins** (set at runtime, nothing else is required):
-  - `FallenAPI.setBannerZoneProvider(...)` (Essence multiplier in zones, Howl tier 3 reveal and mark)
+  - `FallenAPI.setBannerZoneProvider(...)` (Essence multiplier in zones, Hunter's Howl tier 3 reveal and mark)
   - `FallenAPI.setRestrictionProvider(...)` (block casting during sieges)
-  - `FallenAPI.setAllyProvider(...)` (who Howl buffs and heals; without one, `skills.howl.ally-fallback` is `all` nearby players or `team` for the same scoreboard team)
+  - `FallenAPI.setAllyProvider(...)` (who Hunter's Howl buffs and heals; without one, `skills.hunters_howl.ally-fallback` is `all` nearby players or `team` for the same scoreboard team)
   - `FallenAPI.awardEssence(player, amount, reason)` (bosses, directives)
 - Events: `FormChangeEvent`, `SkillCastEvent` (cancellable), `EssenceEarnEvent` (cancellable).
 - Mobs count as hostile if they implement `Enemy`; add other ids to `targeting.extra-types`.
@@ -143,7 +143,7 @@ Hostile mobs are always valid targets. Two switches in `config.yml` (`targeting:
 
 | Setting | Effect | Things to know |
 |---|---|---|
-| `targeting.players` | skills can hit other players | World **PvP must be on**. Creative / spectator players, NPCs and allies are skipped. With this on, an "ally" is a player on your scoreboard team (an `AllyProvider` overrides that), so Howl stops buffing strangers. |
+| `targeting.players` | skills can hit other players | World **PvP must be on**. Creative / spectator players, NPCs and allies are skipped. With this on, an "ally" is a player on your scoreboard team (an `AllyProvider` overrides that), so Hunter's Howl stops buffing strangers. |
 | `targeting.animals` | skills can hit untamed animals | Tamed pets and mounts are never hit. Minions (imps, Thralls) never pick players or animals on their own. |
 | `targeting.extra-types` | extra entity ids, e.g. `[pig, villager]` | Lowercase ids without `minecraft:`. |
 
@@ -156,15 +156,15 @@ startup and on reload, and warns if `players` is on while a world has PvP off.
 `config.yml` is split in two: **Part 1 Essentials** (form mode, targeting, unlocks, UI, effects) at the top, **Part 2 Advanced** (combat systems, every skill's numbers) below.
 
 ## Class signatures (Class Signature Plan)
-- **Frenzy is spent on hit, not on cast.** Skills receive a `FrenzyTicket` and `commit()` it when they land: a missed Pounce or a Hexfire that hits a wall keeps your stacks. Howl, Hellcircle and ultimates commit on cast.
+- **Frenzy is spent on hit, not on cast.** Skills receive a `FrenzyTicket` and `commit()` it when they land: a missed Savage Leap or a Hexfire that hits a wall keeps your stacks. Hunter's Howl, Hellcircle and ultimates commit on cast.
 - Skills that land call `Session.grantFullCharge`, so the next swing is a full-charge hit.
 - Fiends build Frenzy from range (`frenzy.fiend-sources`). Thresholds (`frenzy.thresholds`): 3 stacks = Lycan claw bleed / longer Hexfire marks; max = **Primed** (ultimate castable, cue + pulsing HUD star).
 - **Skill 3 = ultimate**, config flag `skills.<id>.ultimate`, needs max Frenzy, refused casts cost nothing.
-- **Blood Moon** (Lycan): scale, attack speed, knockback immunity, lifesteal, x1.5 claws, x2 Frenzy gain, halved Pounce cooldown, slows/weakness stripped. Bleed heal scales as if you were at least `ferocity-floor` wounded and Gorge is larger and does not fade. Every `rend-every`th full-charge hit is a Rend (the target's remaining bleed times `rend-bleed-multiplier` plus `rend-flat-damage`, capped by `rend-max-damage`, then the bleed restarts), and every full-charge hit arcs `arc-damage-fraction` of its damage to one more enemy behind the target. Kills extend it (cap 20 s). Cooldown starts when it ends; natural end exhausts the wolf (tier 3 removes it).
-- **Hunt** (Pounce tier 3): a landed Pounce chains up to 2 more leaps (60% damage, +1 Frenzy each).
+- **Hunting Ground** (Lycan): an anchored field. While you stand in it (buffs fade 1.5 s after you leave): +20% speed, +30% attack speed, 50% knockback resistance, 12% lifesteal, x1.25 claws, x2 Frenzy gain, stronger Savage Leap, and a sonic blast on Hunter's Howl. Enemies inside glow, bleed +50% and heal 25% less; allies get +10% speed. Bleed heal scales as if you were at least `ferocity-floor` wounded. No exhaustion.
+- **Hunt** (Savage Leap tier 3): a landed Savage Leap chains up to 2 more leaps with no crouch, each a mini-slam (60% damage, +1 Frenzy each).
 - **Cataclysm** (fiend): rooted channel with a shrinking telegraph, then a blast. Marked enemies take x1.5 and detonate on neighbours. More than 6 damage taken while channeling fizzles it (50% cooldown refund). Leaves burning ground.
 - **Ember Step** (Hellcircle tier 3): recast within 4 s to teleport to the circle; no charge or cooldown used.
-- A/B-specific numbers (Blood Moon 35% lifesteal, Cataclysm radius/damage/ground) are separate `...-branch-a/-b` keys, because tier arrays cannot express a branch.
+- A/B-specific numbers (Hunting Ground 20% lifesteal, Cataclysm radius/damage/ground) are separate `...-branch-a/-b` keys, because tier arrays cannot express a branch.
 - Training dummies ignore ultimates for `training_complete` unless `dummies.count-ultimates: true`.
 
 ## Draugr and Hollow: tuning notes
@@ -205,8 +205,8 @@ Hearth respec, death penalty, real advancement toasts (needs a datapack). Backlo
 6. Combat feel (Lycan): spam-click vs timed swings on a mob: timed swings must hit harder and build Frenzy, spam must not.
    If Frenzy never builds or charge always reads full/empty, the swing-vs-attack packet order assumption in
    `Session.hitReference` is the thing to check.
-7. Kill chain: kill a hostile right after Pounce/Hexfire and watch the cooldown timers drop; kill a marked mob as Fiend for the refund.
-8. Ultimates: Frenzy to max (Primed cue once), key 3 below max refuses without cooldown, Blood Moon timer/cap/exhaustion and cleanup on death, relog, form change, dawn; Cataclysm telegraph, marked detonation, fizzle at 7+ damage; Ember Step window and blocked destinations; Hunt chain stops when no target is near.
+7. Kill chain: kill a hostile right after Savage Leap/Hexfire and watch the cooldown timers drop; kill a marked mob as Fiend for the refund.
+8. Ultimates: Frenzy to max (Primed cue once), key 3 below max refuses without cooldown, Hunting Ground field/grace/cap and cleanup on death, relog, form change, dawn; Cataclysm telegraph, marked detonation, fizzle at 7+ damage; Ember Step window and blocked destinations; Hunt chain stops when no target is near.
 9. Warblocks: confirm monster players can place and own them (no restriction by design).
 
 ## License
