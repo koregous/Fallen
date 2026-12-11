@@ -146,7 +146,11 @@ public final class SavageLeapSkill implements ActiveSkill {
                         break;
                     }
                 }
-                if (ticks >= 4 && p.isOnGround()) cancel();
+                if (ticks >= 4 && p.isOnGround()) {
+                    // Tier 2B Quake: ground tremor even when missing (like old Pounce)
+                    if (ctx.quake() && hop == 0 && !hit) groundTremor(p, ctx);
+                    cancel();
+                }
             }
         }.runTaskTimer(plugin, 1L, 1L);
     }
@@ -190,7 +194,7 @@ public final class SavageLeapSkill implements ActiveSkill {
         return ctx.quake() ? t.flat(SK, "quake-damage", 6) : t.flat(SK, "slam-damage", 4);
     }
 
-    /** The landed leap: the main target takes the full hit, then the slam knocks down everyone near it. */
+    /** The landed leap: the main target takes the full hit, then the tremor knocks back everyone near it. */
     private void firstHit(Player p, LivingEntity target, Ctx ctx) {
         var t = plugin.tuning();
         Session s = plugin.forms().peek(p);
@@ -200,7 +204,7 @@ public final class SavageLeapSkill implements ActiveSkill {
         ctx.ticket().commit(); // the leap landed: now the Frenzy is spent
         plugin.skills().grantFullCharge(p);
         strike(p, target, dmg, ctx);
-        slam(p, target, slamRadius(ctx, hg.leapRadiusMultiplier(s)), slamDamage(ctx) * hg.leapDamageMultiplier(s));
+        tremor(p, target.getLocation(), slamRadius(ctx, hg.leapRadiusMultiplier(s)), slamDamage(ctx) * hg.leapDamageMultiplier(s));
         // tier 1+: landing the leap feeds the next hit-hit-skill round
         int gain = (int) t.val(SK, "frenzy-on-hit", ctx.tier());
         if (gain > 0) plugin.skills().addFrenzy(p, gain);
@@ -208,7 +212,7 @@ public final class SavageLeapSkill implements ActiveSkill {
         if (haste > 0) p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, (int) (haste * 20), 1, false, false, true));
     }
 
-    /** A Hunt hop: reduced damage and a mini-slam, +1 Frenzy. */
+    /** A Hunt hop: reduced damage and a mini-tremor, +1 Frenzy. */
     private void hopHit(Player p, LivingEntity target, Ctx ctx, int hop) {
         var t = plugin.tuning();
         Session s = plugin.forms().peek(p);
@@ -216,7 +220,7 @@ public final class SavageLeapSkill implements ActiveSkill {
         double share = t.flat(SK, "hunt-damage-mult", 0.6);
         plugin.skills().grantFullCharge(p);
         strike(p, target, t.flat(SK, "damage", 8) * share * hg.leapDamageMultiplier(s), ctx);
-        slam(p, target, t.flat(SK, "hunt-slam-radius", 2.5) * hg.leapRadiusMultiplier(s),
+        tremor(p, target.getLocation(), t.flat(SK, "hunt-slam-radius", 2.5) * hg.leapRadiusMultiplier(s),
                 slamDamage(ctx) * share * hg.leapDamageMultiplier(s));
         int gain = (int) t.flat(SK, "hunt-frenzy-per-hop", 1);
         if (gain > 0) plugin.skills().addFrenzy(p, gain);
@@ -243,21 +247,56 @@ public final class SavageLeapSkill implements ActiveSkill {
         plugin.skills().bleed().apply(p, target, pulses * 20, dmg, 20);
     }
 
-    /** Everyone near the main target takes slam damage and a short knockdown. */
-    private void slam(Player p, LivingEntity main, double radius, double dmg) {
+    /** Tier 2B (Quake): when landing on the ground without hitting anything, tremor centered on player. */
+    private void groundTremor(Player p, Ctx ctx) {
+        Session s = plugin.forms().peek(p);
+        var hg = plugin.skills().huntingGround();
+        tremor(p, p.getLocation(), slamRadius(ctx, hg.leapRadiusMultiplier(s)), slamDamage(ctx) * hg.leapDamageMultiplier(s));
+    }
+
+    /** Ground-shaking tremor: enemies near the impact point take damage and are knocked back with earth effects. */
+    private void tremor(Player p, Location center, double radius, double dmg) {
         var t = plugin.tuning();
-        int ticks = (int) (t.flat(SK, "slam-knockdown-seconds", 0.8) * 20);
-        Location c = main.getLocation();
-        World w = c.getWorld();
-        w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 1.4f);
-        w.spawnParticle(Particle.CLOUD, c, 40, radius / 2, 0.2, radius / 2, 0.05);
-        w.spawnParticle(Particle.CRIT, c.clone().add(0, 0.5, 0), 25, radius / 2, 0.3, radius / 2, 0.2);
-        for (LivingEntity e : w.getNearbyLivingEntities(c, radius)) {
-            if (e.equals(main) || e.equals(p) || !plugin.targeting().isTarget(p, e)) continue;
-            if (e.getLocation().distanceSquared(c) > radius * radius) continue;
+        World w = center.getWorld();
+        
+        // Impact sound and explosion effect
+        w.playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 0.6f);
+        w.playSound(center, Sound.BLOCK_STONE_BREAK, 1.0f, 0.5f);
+        w.spawnParticle(Particle.EXPLOSION, center.clone().add(0, 0.1, 0), 1);
+        
+        // Ground debris bursting outward
+        w.spawnParticle(Particle.BLOCK, center.clone().add(0, 0.1, 0), 60, radius / 2, 0.1, radius / 2, 0.5,
+                org.bukkit.Material.DIRT.createBlockData());
+        w.spawnParticle(Particle.BLOCK, center.clone().add(0, 0.1, 0), 40, radius / 2, 0.1, radius / 2, 0.4,
+                org.bukkit.Material.STONE.createBlockData());
+        
+        // Dust cloud from impact
+        w.spawnParticle(Particle.CLOUD, center, 40, radius / 2, 0.2, radius / 2, 0.05);
+        
+        // Expanding ring of cracks/dust
+        for (int ring = 1; ring <= 3; ring++) {
+            final double r = radius * ring / 3.0;
+            final long delay = (ring - 1) * 1L;
+            Runnable drawRing = () -> {
+                for (double a = 0; a < Math.PI * 2; a += Math.PI / 12) {
+                    Location point = center.clone().add(Math.cos(a) * r, 0.1, Math.sin(a) * r);
+                    w.spawnParticle(Particle.CRIT, point, 2, 0.1, 0.05, 0.1, 0.05);
+                }
+            };
+            if (delay == 0) drawRing.run();
+            else org.bukkit.Bukkit.getScheduler().runTaskLater(plugin, drawRing, delay);
+        }
+        
+        // Damage and knockback
+        for (LivingEntity e : w.getNearbyLivingEntities(center, radius)) {
+            if (e.equals(p) || !plugin.targeting().isTarget(p, e)) continue;
+            if (e.getLocation().distanceSquared(center) > radius * radius) continue;
             plugin.skills().deal(p, SK, e, dmg);
-            e.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, ticks, 5, false, true, false));
-            e.setVelocity(new Vector(0, -0.3, 0));
+            
+            // Knockback: push away from impact point
+            Vector push = e.getLocation().toVector().subtract(center.toVector()).setY(0);
+            if (push.lengthSquared() < 1.0e-4) push = new Vector(0, 0, 0.1);
+            e.setVelocity(push.normalize().multiply(t.flat(SK, "tremor-knockback", 0.7)).setY(t.flat(SK, "tremor-lift", 0.35)));
         }
     }
 }

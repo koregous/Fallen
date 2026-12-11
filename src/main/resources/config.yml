@@ -330,12 +330,13 @@ skills:
     frenzy-on-hit: [0, 2, 2, 2]   # tier 1: landing grants Frenzy
     speed-seconds: [0, 3, 3, 3]   # tier 1: Speed II burst on landing
     knockdown-seconds: 1.5        # main target
-    slam-radius: 3.5              # everyone near the main target
+    slam-radius: 3.5              # tremor around the target when you hit
     slam-damage: 4
-    slam-knockdown-seconds: 0.8
+    tremor-knockback: 0.7         # horizontal push strength
+    tremor-lift: 0.35             # vertical lift
     bleed-damage: 1.5             # tier 2A (Rend): struck enemies bleed harder
     bleed-pulses: 4
-    quake-radius: 5               # tier 2B (Quake): wider, harder slam
+    quake-radius: 5               # tier 2B (Quake): wider, harder tremor, also triggers on ground-landing when you miss
     quake-damage: 6
     hunt-range: 8                 # tier 3 (Hunt): nearest enemy within this many blocks is the next hop
     hunt-hops: 2                  # extra leaps after the first landed Savage Leap (no crouch)
