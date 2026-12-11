@@ -82,16 +82,25 @@ public final class SavageLeapSkill implements ActiveSkill {
                     cancel();
                     return;
                 }
-                crack(p, Math.min(1.0, ticks / (double) crouchTicks), reach);
+                
+                double progress = Math.min(1.0, ticks / (double) crouchTicks);
+                crack(p, progress, reach);
                 
                 if (ticks >= crouchTicks || released) {
                     crouching.remove(p.getUniqueId());
                     plugin.skills().releaseHold(p, cur, SK);
                     cancel();
+                    
+                    // Power scales with charge time: early release = short hop, full charge = max leap
+                    double chargeFraction = released ? (double) ticks / crouchTicks : 1.0;
+                    double minPower = t.flat(SK, "power-min", 0.5);
+                    double powerScale = minPower + (1.0 - minPower) * chargeFraction;
+                    
                     Vector dir = p.getLocation().getDirection().setY(0);
                     if (dir.lengthSquared() < 1.0e-4) dir = new Vector(0, 0, 1);
-                    p.getWorld().playSound(p.getLocation(), Sound.ENTITY_WOLF_GROWL, 1f, 1.4f);
-                    leap(p, dir.normalize(), 1.0, 30, 0, new HashSet<>(), ctx);
+                    float pitch = (float) (1.0f + 0.4f * chargeFraction);
+                    p.getWorld().playSound(p.getLocation(), Sound.ENTITY_WOLF_GROWL, 1f, pitch);
+                    leap(p, dir.normalize(), powerScale, 30, 0, new HashSet<>(), ctx);
                 }
             }
         }.runTaskTimer(plugin, 1L, 1L);
