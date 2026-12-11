@@ -30,7 +30,7 @@ targeting:                    # WHAT YOUR SKILLS MAY HIT. Hostile mobs are alway
   #   /forms admin targeting players on|off      /forms admin targeting animals on|off
   players: false              # true = skills can hit other players. Needs world PvP ON (server.properties pvp=true, or a
                               # world-management plugin). Creative/spectator players, NPCs and allies are skipped.
-                              # With this on, "ally" means same scoreboard team: Howl no longer buffs strangers.
+                              # With this on, "ally" means same scoreboard team: Hunter's Howl no longer buffs strangers.
   animals: false              # true = skills can hit untamed animals (cows, pigs, ...). Tamed pets and mounts never
                               # get hit, and minions (imps, thralls) never pick animals or players on their own.
   extra-types: []             # other entity ids skills may hit, e.g. [pig, villager]. Lowercase, no "minecraft:"
@@ -194,12 +194,12 @@ stagger:                        # hit-built poise: break it and the target is st
   hit-poise: 1.0                # per full-charge melee hit
   skill-min-damage: 3           # skill hits below this (bleeds, pulses) do not count
   skill-poise:                  # per direct skill hit
-    pounce: 3
+    savage_leap: 3
     hexbolt: 1                  # per bolt: a full volley is 3, under the threshold of 5
     hellcircle: 2
     cataclysm: 5
-    howl: 0
-    blood_moon: 0
+    hunters_howl: 0
+    hunting_ground: 0
     icedust: 2
     cold_snap: 2
     winter_storm: 0
@@ -225,11 +225,11 @@ stagger:                        # hit-built poise: break it and the target is st
 
 hit-chain:                      # every full-charge melee hit on a valid target shortens cooldowns a little
   enabled: true
-  blood-moon-multiplier: 1.0    # Lycan hit-chain strength while Blood Moon is active (its attack speed already hits more often)
+  hunting-ground-multiplier: 1.0    # Lycan hit-chain strength while Hunting Ground is active (its attack speed already hits more often)
   lycan:
-    pounce-seconds: 0.5
-    howl-seconds: 0.3
-    blood_moon-seconds: 0.5     # skill 3: shaved only while it is recharging (not while Blood Moon is active)
+    savage_leap-seconds: 0.5
+    hunters_howl-seconds: 0.3
+    hunting_ground-seconds: 0.5     # skill 3: shaved only while it is recharging (not while Hunting Ground is active)
   fiend:
     hexbolt-seconds: 0.5
     hellcircle-seconds: 0.3
@@ -259,8 +259,8 @@ kill-chain:                     # killing a hostile shortens cooldowns: momentum
   enabled: true
   frenzy: 1                     # Frenzy per kill
   lycan:
-    pounce-seconds: 3.0         # seconds off Pounce's cooldown per kill
-    howl-seconds: 1.5
+    savage_leap-seconds: 3.0         # seconds off Savage Leap's cooldown per kill
+    hunters_howl-seconds: 1.5
   fiend:
     hexbolt-seconds: 2.0
     hellcircle-seconds: 2.0
@@ -286,11 +286,11 @@ kill-chain:                     # killing a hostile shortens cooldowns: momentum
     pestilence-seconds: 2.0
 
 skills:
-  pack_instinct:
+  feral_instinct:
     speed: [0.15, 0.20, 0.25, 0.30]
     claw-bonus: [3, 3.5, 4, 5]     # added on top of the held weapon's damage (scaled by attack charge)
     claw-floor: [5, 6, 7, 8]       # minimum total of a full-charge hit, so bare hands still work
-    # signature weapon: Claws (slot 4, Shears texture). Tier follows Pack Instinct.
+    # signature weapon: Claws (slot 4, Shears texture). Tier follows Feral Instinct.
     weapon-damage: [7, 7, 9, 9]               # total damage of a full swing (tier 2 = +2)
     weapon-attack-speed: 1.2
     weapon-includes-claw-bonus: false         # false = the Claws' damage is the whole hit; true = claw-bonus is added on top as with any weapon
@@ -318,38 +318,44 @@ skills:
     orb-cooldown: 1.7                         # seconds between right-click shots
     orb-speed: 1.4                            # blocks per tick
     orb-range: 24
-  pounce:
-    cooldown: [10, 8, 8, 8]
-    max-charges: [1, 1, 1, 2]
+  savage_leap:
+    cooldown: [9, 8, 8, 7]
+    max-charges: 1                # one charge at every tier
+    crouch-seconds: [0.4, 0.3, 0.3, 0.3]   # you are slowed and a crack spreads on the ground before the leap
+    crouch-slow-amplifier: 2      # Slowness while crouching (0 = I, 2 = III, -1 = none)
     power: 1.2
     lift: 0.38
-    damage: 6
+    damage: 8                     # main target
     frenzy-damage: 1.5            # per Frenzy stack spent
     frenzy-on-hit: [0, 2, 2, 2]   # tier 1: landing grants Frenzy
     speed-seconds: [0, 3, 3, 3]   # tier 1: Speed II burst on landing
-    knockdown-seconds: 1.5
-    bleed-damage: 1.0
+    knockdown-seconds: 1.5        # main target
+    slam-radius: 3.5              # everyone near the main target
+    slam-damage: 4
+    slam-knockdown-seconds: 0.8
+    bleed-damage: 1.5             # tier 2A (Rend): struck enemies bleed harder
     bleed-pulses: 4
-    shock-radius: 3.5
-    shock-damage: 3
+    quake-radius: 5               # tier 2B (Quake): wider, harder slam
+    quake-damage: 6
     hunt-range: 8                 # tier 3 (Hunt): nearest enemy within this many blocks is the next hop
-    hunt-hops: 2                  # extra leaps after the first landed Pounce
-    hunt-damage-mult: 0.6         # each hop deals this share of base Pounce damage
+    hunt-hops: 2                  # extra leaps after the first landed Savage Leap (no crouch)
+    hunt-damage-mult: 0.6         # each hop deals this share of the main damage and of the slam damage
+    hunt-slam-radius: 2.5         # each hop is a mini-slam
     hunt-frenzy-per-hop: 1
-  howl:
+  hunters_howl:
     cooldown: [20, 18, 18, 16]
     radius: [8, 10, 11, 11]
     heal-per-frenzy-min: 1.0      # HP healed per Frenzy stack spent, at full health
-    heal-per-frenzy-max: 2.0      # ...and at low health (see pack_instinct.bleed-heal-low-health); Blood Moon counts as wounded
+    heal-per-frenzy-max: 2.0      # ...and at low health (see feral_instinct.bleed-heal-low-health); Hunting Ground counts as wounded
     ally-heal-share: 0.5          # allies in range heal this share of the caster's heal (0 = off); no Gorge for allies
     ally-fallback: all            # who counts as an ally when no AllyProvider is registered: all (every nearby player) or team (same scoreboard team)
     cow-seconds: [0, 3, 3, 3]     # tier 1: Slowness II + Weakness on every hostile in range
     buff-seconds: 8
     weak-mob-max-health: 30
-    reveal-radius: [12, 14, 16, 18]   # every tier: hostile mobs this close glow through walls (moved here from Pack Instinct)
-    reveal-multiplier: 2.0        # tier 3: enemies within this many times the Howl radius glow and are marked
+    reveal-radius: [12, 14, 16, 18]   # every tier: hostile mobs this close glow through walls (moved here from Feral Instinct)
+    reveal-multiplier: 2.0        # tier 3: enemies within this many times the Hunter's Howl radius glow and are marked
     reveal-seconds: 8             # how long the glow (and tier 3's mark) lasts
-    mark-bonus: 0.15              # tier 3 Hunter's Mark: you deal this much extra damage (0.15 = +15%) to enemies your Howl marked; 0 = reveal only
+    mark-bonus: 0.15              # tier 3 Hunter's Mark: you deal this much extra damage (0.15 = +15%) to enemies your Hunter's Howl marked; 0 = reveal only
   hexbolt:                      # skill 1: charge Fire Charges (a visual only: they never break or burn blocks), then fire a volley
     cooldown: [8, 7, 7, 6]      # starts when the volley is RELEASED (cycle = charge + cooldown)
     charge-seconds: [2.5, 2.3, 2.3, 2.0]   # you are slowed and can be interrupted while charging
@@ -399,7 +405,7 @@ skills:
     weapon-slow-amplifier: [-1, 0, 0, 1]   # -1 = no slow. Tier 1 adds Slowness I, tier 3 Slowness II
     weapon-slow-seconds: [0, 2, 2, 3]
     weapon-chill-stacks: 1            # Chill stacks a full-charge Frostblade hit adds (see the chill section)
-    # Skater: faster on snow, ice and your own frost trail (a fraction of base speed, like pack_instinct speed)
+    # Skater: faster on snow, ice and your own frost trail (a fraction of base speed, like feral_instinct speed)
     skater-speed: [0.15, 0.2, 0.2, 0.3]
     trail-seconds: 4                  # how long the frost trail left while sprinting lasts
     trail-max-cells: 40
@@ -695,31 +701,45 @@ skills:
     slow-amplifier: 0                 # tier 2B (Miasma): Slowness I
     kill-heal: 2                      # tier 3: HP per kill inside the zone (the kill also leaves a Rot Field)
 
-  blood_moon:                   # Lycan ultimate (slot 3). Needs full Frenzy, spends all of it.
+  hunting_ground:               # Lycan ultimate (slot 3). Needs full Frenzy, spends all of it.
     ultimate: true
-    cooldown: [90, 80, 80, 70]            # starts when Blood Moon ENDS, not when it is cast
-    duration-seconds: [10, 12, 12, 14]
-    max-duration-seconds: 20              # kills extend the window up to this total
+    cooldown: [90, 80, 80, 70]            # starts when Hunting Ground ENDS, not when it is cast
+    duration-seconds: [12, 13, 13, 14]
+    max-duration-seconds: 20              # kills extend the field up to this total
     kill-extend-seconds: 2
-    scale-bonus: 0.15
-    attack-speed-bonus: 0.40
-    knockback-resistance: 1.0
-    lifesteal: 0.20                       # share of final melee damage healed
-    lifesteal-branch-a: 0.35              # tier 2A (and tier 3 on branch A)
-    ferocity-floor: 0.5                   # Blood Moon's bleed-heal and Howl scale as if you were at least this wounded (0..1). Blood Moon lifesteal is a flat share of damage and ignores it
-    rend-every: 3                         # every Nth full-charge Blood Moon hit is a Rend (needs your own bleed on the target)
+    radius: [16, 18, 18, 20]              # the field stays where you cast it
+    grace-seconds: 1.5                    # your buffs drop this long after you step out of the field
+    # ---- the Lycan inside the field
+    speed-bonus: 0.20
+    attack-speed-bonus: 0.30
+    knockback-resistance: 0.5
+    lifesteal: 0.12                       # share of final melee damage healed
+    lifesteal-branch-a: 0.20              # tier 2A Bloodlust (and tier 3 on branch A)
+    claw-multiplier: 1.25
+    frenzy-gain-multiplier: 2
+    gorge-cap: 10.0                       # Gorge cap inside the field (HP, 10 = 5 hearts); it does not fade until the field ends
+    ferocity-floor: 0.5                   # your bleed-heal and Hunter's Howl heal scale as if you were at least this wounded (0..1). Lifesteal is a flat share of damage and ignores it
+    rend-every: 3                         # every Nth full-charge hit is a Rend (needs your own bleed on the target)
     rend-bleed-multiplier: 2.0            # Rend deals the bleed's remaining damage times this...
     rend-flat-damage: 2.0                 # ...plus this
-    rend-max-damage: 8.0                  # hard cap on a Rend's extra damage (Pounce / Frenzy bleeds hit harder than claws)
-    arc-damage-fraction: 0.5              # the arc deals this share of the hit to one more enemy behind the target
-    arc-range: 3.5                        # blocks from the target
-    arc-min-dot: 0.35                     # how far behind the target counts (1 = dead ahead of the swing, -1 = anywhere)
-    blood-moon-gorge-cap: 10.0            # Gorge cap during Blood Moon (HP); it does not fade until the phase ends
-    claw-multiplier: 1.5
-    frenzy-gain-multiplier: 2
-    pounce-cooldown-multiplier: 0.5
-    exhaustion-seconds: [3, 3, 3, 0]      # Slowness I and no Frenzy gain after it ends; tier 3 removes it
-    kill-cooldown-refund-seconds: 1       # tier 2B (and tier 3 on branch B): per kill, off Pounce and Howl
+    rend-max-damage: 8.0                  # hard cap on a Rend's extra damage
+    leap-damage-bonus: 0.30               # Savage Leap inside the field: +30% damage
+    leap-radius-bonus: 0.40               # ...+40% slam radius
+    leap-crouch-seconds: 0.2              # ...and a short crouch
+    howl-sonic-damage: [5, 6, 6, 8]       # Hunter's Howl inside the field: armor-ignoring damage at full Frenzy
+    howl-sonic-min-scale: 0.4             # ...scaled by the Frenzy it spends: this share with none, 100% with a full bar
+    howl-sonic-player-multiplier: 0.5     # ...against players
+    howl-stagger-seconds: 0.5
+    # ---- everyone else
+    enemy-bleed-bonus: 0.50               # enemies inside take +50% bleed damage
+    enemy-healing-reduction: 0.25         # ...and receive 25% less healing
+    enemy-glow-seconds: 2                 # refreshed while they stay inside
+    ally-speed-bonus: 0.10                # allies inside
+    # ---- upgrades
+    entry-frenzy: [0, 1, 1, 1]            # tier 1: extra Frenzy stack on entry
+    pack-hunt-strength-seconds: 4         # tier 2B: allies inside get Strength I (refreshed while they stay)
+    kill-cooldown-refund-seconds: 1       # tier 2B (and tier 3 on branch B): per kill, off Savage Leap and Hunter's Howl
+    kill-cooldown-refund-cap-seconds: 8   # ...at most this much per field, so Hunter's Howl cannot be spammed through a pack
     kill-frenzy: [0, 0, 0, 2]             # tier 3: Frenzy restored per kill
   cataclysm:                    # fiend ultimate (slot 3). Needs full Frenzy, spends all of it.
     ultimate: true
@@ -799,9 +819,9 @@ messages:
   ghoul-nothing-poisoned: "<red>Nothing is poisoned</red>"
   ghoul-no-neighbors: "<red>No one near enough to infect</red>"
   primed: "<gold>\u2605 PRIMED</gold> <gray>Ultimate ready: press <white><button></white> in skill mode</gray>"
-  blood-moon-timer: "<dark_red>BLOOD MOON</dark_red> <gray><time>s</gray>"
-  blood-moon-exhausted: "<gray>Exhausted</gray>"
-  blood-moon-ended: "<gray>Blood Moon ends</gray>"
+  hunting-ground-timer: "<dark_red>HUNTING GROUND</dark_red> <gray><time>s</gray>"
+  hunting-ground-ended: "<gray>Hunting Ground ends</gray>"
+  hunting-ground-left: "<gray>You left your Hunting Ground: your buffs fade</gray>"
   hexbolt-fizzle: "<red>Hexfire fizzled</red> <gray>(half the cooldown refunded)</gray>"
   cold-snap-fizzle: "<red>Cold Snap fizzled</red> <gray>(half the cooldown refunded)</gray>"
   cataclysm-fizzle: "<red>Cataclysm fizzled</red> <gray>(half the cooldown refunded)</gray>"

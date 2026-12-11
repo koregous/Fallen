@@ -5,7 +5,7 @@ import koregous.fallen.form.fiend.CataclysmSkill;
 import koregous.fallen.form.hollow.HollowManager;
 import koregous.fallen.form.wraith.WraithManager;
 import koregous.fallen.form.ghoul.VenomManager;
-import koregous.fallen.form.lycan.BloodMoonSkill;
+import koregous.fallen.form.lycan.HuntingGroundSkill;
 import koregous.fallen.form.fiend.InfernalOrb;
 import koregous.fallen.form.draugr.DraugrManager;
 import koregous.fallen.FallenPlugin;
@@ -82,8 +82,8 @@ public final class SkillManager {
 
     public boolean isDealing() { return dealing; }
 
-    public BloodMoonSkill bloodMoon() { return lycan.bloodMoon(); }
-    public koregous.fallen.form.lycan.HowlSkill howl() { return lycan.howl(); }
+    public HuntingGroundSkill huntingGround() { return lycan.huntingGround(); }
+    public koregous.fallen.form.lycan.HuntersHowlSkill huntersHowl() { return lycan.huntersHowl(); }
     public CataclysmSkill cataclysm() { return fiend.cataclysm(); }
     public koregous.fallen.form.fiend.HexboltSkill hexbolt() { return fiend.hexbolt(); }
     public InfernalOrb orb() { return fiend.orb(); }
@@ -109,7 +109,7 @@ public final class SkillManager {
     /** Damage credited to the caster (kills give Essence). Skips the Lycan claw override. */
     public void deal(Player caster, Skill skill, LivingEntity target, double amount) {
         touch(caster, skill, target);
-        amount *= howl().markMultiplier(caster, target); // Howl tier 3: marked enemies take extra damage from this wolf
+        amount *= huntersHowl().markMultiplier(caster, target); // Hunter's Howl tier 3: marked enemies take extra damage from this wolf
         dealing = true;
         try {
             target.damage(amount, caster);
@@ -265,7 +265,7 @@ public final class SkillManager {
         if (s.skillMode) plugin.hotbar().refresh(p, s, now); // panes react at once, not on the next tick
     }
 
-    /** Cooldown in ms, with any form-specific multiplier (e.g. Blood Moon's Pounce discount) applied. */
+    /** Cooldown in ms, with any form-specific multiplier (e.g. Hunting Ground's Savage Leap discount) applied. */
     private long cooldownMs(Session s, Skill sk, int tier, long now) {
         double v = plugin.tuning().val(sk, "cooldown", tier);
         FormModule fm = s != null ? mod(s.form) : null;
@@ -273,7 +273,7 @@ public final class SkillManager {
         return (long) (v * 1000);
     }
 
-    /** Pauses a skill's cooldown until {@link #releaseHold} (used by Blood Moon: the cooldown starts when it ends). */
+    /** Pauses a skill's cooldown until {@link #releaseHold} (used by Hunting Ground: the cooldown starts when it ends). */
     public void holdCooldown(Player p, Skill sk) {
         Session s = plugin.forms().peek(p);
         if (s == null) return;
@@ -305,7 +305,6 @@ public final class SkillManager {
         s.rootUntil = 0;
         s.emberStepUntil = 0;
         s.emberStepCenter = null;
-        s.exhaustedUntil = 0;
     }
 
     private void refresh(Session.Cd cd, int max, long cdMs, long now) {
@@ -439,7 +438,7 @@ public final class SkillManager {
         if (s != null) s.grantFullCharge(System.currentTimeMillis());
     }
 
-    /** True if the target is bleeding from any source (Claws, Pounce, Eclipse, or the Frenzy claw threshold). */
+    /** True if the target is bleeding from any source (Claws, Savage Leap, Eclipse, or the Frenzy claw threshold). */
     public boolean isBleeding(Entity target) {
         if (!(target instanceof LivingEntity le)) return false;
         return lycan.bleed().isBleeding(le);

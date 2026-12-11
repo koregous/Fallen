@@ -36,7 +36,7 @@ public final class Targeting {
     }
 
     /**
-     * Friend for Howl's buffs and heal share. Uses the registered AllyProvider; without one, skills.howl.ally-fallback
+     * Friend for Hunter's Howl's buffs and heal share. Uses the registered AllyProvider; without one, skills.hunters_howl.ally-fallback
      * decides: "all" (default, every nearby player, as before) or "team" (same scoreboard team only).
      */
     public boolean isAlly(Player caster, Player other) {
@@ -45,7 +45,7 @@ public final class Targeting {
         if (provider != null) return provider.isAlly(caster, other);
         // with player targeting on, "all" would make every enemy an ally, so only teammates count
         if (plugin.getConfig().getBoolean("targeting.players", false)
-                || "team".equalsIgnoreCase(plugin.getConfig().getString("skills.howl.ally-fallback", "all"))) {
+                || "team".equalsIgnoreCase(plugin.getConfig().getString("skills.hunters_howl.ally-fallback", "all"))) {
             var team = caster.getScoreboard().getEntryTeam(caster.getName());
             return team != null && team.hasEntry(other.getName());
         }

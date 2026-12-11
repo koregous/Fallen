@@ -44,12 +44,17 @@ public final class Session {
     public long frenzyAt;
     public Form frenzyForm = Form.HUMAN;
 
-    // Blood Moon (Lycan ultimate). Until-times are epoch ms, 0 = not active.
-    public long bloodMoonUntil;
-    public long bloodMoonMaxUntil;
-    public int bloodMoonKills;
-    /** After Blood Moon ends the wolf is Exhausted: no Frenzy gain until this time. */
-    public long exhaustedUntil;
+    // Hunting Ground (Lycan ultimate). Until-times are epoch ms, 0 = not active.
+    public long huntingGroundUntil;
+    public long huntingGroundMaxUntil;
+    public int huntingGroundKills;
+    /** Where the field was cast (it never moves) and how far it reaches. */
+    public Location huntingGroundCenter;
+    public double huntingGroundRadius;
+    /** Last time the wolf stood inside the field; the buffs fade a grace period after this. */
+    public long huntingGroundInsideAt;
+    /** Cooldown seconds Pack Hunt has refunded during this field (capped). */
+    public double huntingGroundRefunded;
 
     // Cataclysm (fiend ultimate) channel. channelUntil = 0 means not channeling.
     public long channelUntil;
@@ -74,10 +79,10 @@ public final class Session {
     /** Lycan: the melee hit being handled landed on a target that was ALREADY bleeding (snapshotted before this hit's own bleed). */
     public boolean bleedHeal;
 
-    // Blood Moon strikes (Lycan): every full-charge hit sends an arc, every Nth hit is a Rend.
+    // Hunting Ground strikes (Lycan): every full-charge hit sends an arc, every Nth hit is a Rend.
     public int rendCount;
-    /** The hit being handled is a full-charge Blood Moon hit on a valid target (read by the strike handler). */
-    public boolean bmStrike;
+    /** The hit being handled is a full-charge Hunting Ground hit on a valid target (read by the strike handler). */
+    public boolean hgStrike;
     /** Damage Rend adds on this hit (0 = not a Rend), worked out before the hit's own bleed refreshes. */
     public double rendDamage;
     /** The bleed Rend took on this hit, and the Rend counter before it, so a cancelled hit can give both back. */
@@ -87,7 +92,7 @@ public final class Session {
     // Gorge (Lycan): healing past full health becomes absorption. Only the part WE granted is tracked, so absorption
     // from golden apples or other plugins is never removed. Times are epoch ms.
     public double gorge;
-    /** Last time Gorge grew (or Blood Moon ended); the fade starts a grace period after this or after the last hit. */
+    /** Last time Gorge grew (or Hunting Ground ended); the fade starts a grace period after this or after the last hit. */
     public long gorgeAt;
     /** Last fade step, so the fade is by elapsed time and does not depend on how often the form tick runs. */
     public long gorgeFadeAt;

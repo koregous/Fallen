@@ -54,17 +54,17 @@ public final class CombatListener implements Listener {
         if (s.form == Form.LYCAN) {
             PlayerData d = plugin.store().get(p);
             double k = 0.2 + 0.8 * charge * charge;
-            double claw = plugin.skills().bloodMoon().clawMultiplier(s); // Blood Moon: bigger claws
-            if (holdingClaws && !plugin.getConfig().getBoolean("skills.pack_instinct.weapon-includes-claw-bonus", false)) {
-                // the Claws already are the claws: their listed damage is the whole hit (Blood Moon still enlarges it)
+            double claw = plugin.skills().huntingGround().clawMultiplier(s); // Hunting Ground: bigger claws
+            if (holdingClaws && !plugin.getConfig().getBoolean("skills.feral_instinct.weapon-includes-claw-bonus", false)) {
+                // the Claws already are the claws: their listed damage is the whole hit (Hunting Ground still enlarges it)
                 e.setDamage(e.getDamage() * claw);
             } else {
                 double withGear = e.getDamage() + plugin.passives().clawBonus(d) * k * claw;
                 double floor = plugin.passives().clawFloor(d) * k * claw;
                 e.setDamage(Math.max(withGear, floor));
             }
-            // Howl tier 3: an enemy this wolf marked takes extra damage
-            e.setDamage(e.getDamage() * plugin.skills().howl().markMultiplier(p, e.getEntity()));
+            // Hunter's Howl tier 3: an enemy this wolf marked takes extra damage
+            e.setDamage(e.getDamage() * plugin.skills().huntersHowl().markMultiplier(p, e.getEntity()));
         }
 
         boolean validTarget = plugin.targeting().isTarget(p, e.getEntity());
@@ -74,17 +74,17 @@ public final class CombatListener implements Listener {
         s.bleedHeal = s.form == Form.LYCAN && validTarget && charge >= fullCharge
                 && plugin.skills().isBleeding(e.getEntity());
 
-        // Blood Moon: every full-charge hit sends an arc; every Nth one Rends (cashes in the target's bleed).
+        // Hunting Ground: every Nth full-charge hit Rends (cashes in the target's bleed).
         // The bleed is consumed here, BEFORE this hit's own claws bleed refreshes below, so the loop keeps going.
-        s.bmStrike = false;
+        s.hgStrike = false;
         s.rendDamage = 0;
         s.rendSaved = null;
         if (s.form == Form.LYCAN && validTarget && charge >= fullCharge
-                && plugin.skills().bloodMoon().active(s) && e.getEntity() instanceof LivingEntity struck) {
-            s.bmStrike = true;
+                && plugin.skills().huntingGround().buffed(s) && e.getEntity() instanceof LivingEntity struck) {
+            s.hgStrike = true;
             s.rendCountBefore = s.rendCount;
             s.rendCount++;
-            if (s.rendCount >= (int) plugin.tuning().flat(Skill.BLOOD_MOON, "rend-every", 3)) {
+            if (s.rendCount >= (int) plugin.tuning().flat(Skill.HUNTING_GROUND, "rend-every", 3)) {
                 // a Rend needs the wolf's own bleed on the target; otherwise it waits for the next hit.
                 // onRendSettled gives the bleed back if another plugin cancels the hit after this point.
                 var saved = plugin.skills().bleed().consume(p, struck);
@@ -92,9 +92,9 @@ public final class CombatListener implements Listener {
                     var t = plugin.tuning();
                     s.rendCount = 0;
                     s.rendSaved = saved;
-                    s.rendDamage = Math.min(t.flat(Skill.BLOOD_MOON, "rend-max-damage", 8.0),
-                            saved.remaining() * t.flat(Skill.BLOOD_MOON, "rend-bleed-multiplier", 2.0)
-                                    + t.flat(Skill.BLOOD_MOON, "rend-flat-damage", 2.0));
+                    s.rendDamage = Math.min(t.flat(Skill.HUNTING_GROUND, "rend-max-damage", 8.0),
+                            saved.remaining() * t.flat(Skill.HUNTING_GROUND, "rend-bleed-multiplier", 2.0)
+                                    + t.flat(Skill.HUNTING_GROUND, "rend-flat-damage", 2.0));
                 } else if (saved != null) {
                     plugin.skills().bleed().restore(saved); // nothing left to cash in: leave the bleed alone
                 }
@@ -232,8 +232,8 @@ public final class CombatListener implements Listener {
     }
 
     /**
-     * Lycan Pack Instinct: a full-charge hit on an already-bleeding target heals the Lycan
-     * (Ferocity: skills.pack_instinct.bleed-heal-min/max, overflow becomes Gorge). Runs after the hit is final, so cancelled hits never heal.
+     * Lycan Feral Instinct: a full-charge hit on an already-bleeding target heals the Lycan
+     * (Ferocity: skills.feral_instinct.bleed-heal-min/max, overflow becomes Gorge). Runs after the hit is final, so cancelled hits never heal.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBleedHeal(EntityDamageByEntityEvent e) {
@@ -271,27 +271,27 @@ public final class CombatListener implements Listener {
     }
 
     /**
-     * Blood Moon strikes, after the hit is final: Rend deals the cashed-in bleed at once, and the arc hits one more
-     * enemy behind the target. Both go through dealQuiet / burst, which set isDealing(), so they never heal the
-     * wolf, build Frenzy or trigger another strike. Applied next tick so the hit has landed first.
+     * Hunting Ground strikes, after the hit is final: Rend deals the cashed-in bleed at once. It goes through
+     * burst, which sets isDealing(), so it never heals the wolf, builds Frenzy or triggers another strike.
+     * Applied next tick so the hit has landed first.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onBloodMoonStrike(EntityDamageByEntityEvent e) {
+    public void onHuntingGroundStrike(EntityDamageByEntityEvent e) {
         if (plugin.skills().isDealing()) return;
         if (!(e.getDamager() instanceof Player p)) return;
         if (e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         Session s = plugin.forms().peek(p);
-        if (s == null || !s.bmStrike) return;
+        if (s == null || !s.hgStrike) return;
         double rend = s.rendDamage;
-        s.bmStrike = false;
+        s.hgStrike = false;
         s.rendDamage = 0;
         if (!s.effectsApplied || s.form != Form.LYCAN || !(e.getEntity() instanceof LivingEntity target)) return;
         final double hit = e.getFinalDamage();
         final Location at = target.getLocation();
-        Bukkit.getScheduler().runTask(plugin, () -> bloodMoonStrike(p, target, at, hit, rend));
+        Bukkit.getScheduler().runTask(plugin, () -> huntingGroundStrike(p, target, at, hit, rend));
     }
 
-    private void bloodMoonStrike(Player p, LivingEntity target, Location at, double hit, double rend) {
+    private void huntingGroundStrike(Player p, LivingEntity target, Location at, double hit, double rend) {
         if (!p.isOnline()) return;
         var t = plugin.tuning();
         var w = at.getWorld();
@@ -309,42 +309,9 @@ public final class CombatListener implements Listener {
             plugin.stagger().floatText(p, at.clone().add(0, target.getHeight() + 0.9, 0),
                     plugin.msg().raw("rend-text"), 18);
         }
-
-        LivingEntity extra = arcTarget(p, target, at);
-        if (extra != null && hit > 0) {
-            double dmg = hit * t.flat(Skill.BLOOD_MOON, "arc-damage-fraction", 0.5);
-            Location to = extra.getLocation().add(0, extra.getHeight() * 0.6, 0);
-            for (int i = 1; i <= 5; i++) { // a short red streak from the target to the second enemy
-                Location pt = chest.clone().add(to.clone().subtract(chest).multiply(i / 5.0));
-                w.spawnParticle(org.bukkit.Particle.DUST, pt, 2, 0.05, 0.05, 0.05, 0, blood);
-            }
-            w.spawnParticle(org.bukkit.Particle.SWEEP_ATTACK, to, 1, 0, 0, 0, 0);
-            w.playSound(to, org.bukkit.Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.7f, 0.8f);
-            plugin.skills().dealQuiet(p, extra, dmg);
-        }
     }
 
-    /** The nearest valid target within arc-range of the victim, in the half of the swing that lies behind it. */
-    private LivingEntity arcTarget(Player p, LivingEntity victim, Location at) {
-        var t = plugin.tuning();
-        double range = t.flat(Skill.BLOOD_MOON, "arc-range", 3.5);
-        double minDot = t.flat(Skill.BLOOD_MOON, "arc-min-dot", 0.35);
-        Vector dir = at.toVector().subtract(p.getLocation().toVector()).setY(0);
-        if (dir.lengthSquared() < 1.0E-6) return null;
-        dir.normalize();
-        LivingEntity best = null;
-        double bestDist = Double.MAX_VALUE;
-        for (LivingEntity c : at.getWorld().getNearbyLivingEntities(at, range)) {
-            if (c.equals(victim) || c.equals(p) || !plugin.targeting().isTarget(p, c)) continue;
-            Vector off = c.getLocation().toVector().subtract(at.toVector()).setY(0);
-            double d = off.length();
-            if (d > 0.01 && off.normalize().dot(dir) < minDot) continue;
-            if (d < bestDist) { bestDist = d; best = c; }
-        }
-        return best;
-    }
-
-    /** Blood Moon lifesteal: a share of the final melee damage dealt comes back as health. */
+    /** Hunting Ground lifesteal: a share of the final melee damage dealt comes back as health. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onLifesteal(EntityDamageByEntityEvent e) {
         if (plugin.skills().isDealing()) return; // skill and bleed damage does not heal
@@ -352,13 +319,21 @@ public final class CombatListener implements Listener {
         if (e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         Session s = plugin.forms().peek(p);
         if (s == null || s.form != Form.LYCAN) return;
-        double share = plugin.skills().bloodMoon().lifesteal(p, s);
+        double share = plugin.skills().huntingGround().lifesteal(p, s);
         if (share <= 0 || !plugin.targeting().isTarget(p, e.getEntity())) return;
         double dealt = e.getFinalDamage();
         if (dealt <= 0) return;
         if (plugin.passives().healGorge(p, s, dealt * share) > 0) { // overflow becomes Gorge
             p.getWorld().spawnParticle(org.bukkit.Particle.HEART, p.getLocation().add(0, 1.8, 0), 1, 0.3, 0.1, 0.3, 0);
         }
+    }
+
+    /** Enemies standing in a Hunting Ground receive less healing (potions, regeneration, golden apples, Gorge excluded). */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onFieldHealing(org.bukkit.event.entity.EntityRegainHealthEvent e) {
+        if (!(e.getEntity() instanceof LivingEntity healed)) return;
+        double mult = plugin.skills().huntingGround().healingMultiplier(healed);
+        if (mult < 1.0) e.setAmount(e.getAmount() * mult);
     }
 
     /** Cataclysm channel and Hexfire charge: too much damage taken while channeling breaks it. */

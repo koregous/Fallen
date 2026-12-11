@@ -21,7 +21,7 @@ import java.util.UUID;
  * a bleed that would kill goes through a real damage call so the kill is credited to the Lycan.
  */
 public final class BleedManager {
-    /** One source of bleed damage on a target (claws, Pounce, a Frenzy bleed). Each keeps its own timer. */
+    /** One source of bleed damage on a target (claws, Savage Leap, a Frenzy bleed). Each keeps its own timer. */
     private static final class Part {
         double perPulse;
         int ticksLeft;
@@ -33,7 +33,7 @@ public final class BleedManager {
     }
 
     /**
-     * A target bleeds for the strongest part still running, so a Pounce bleed (1.0 per pulse) fades back to the
+     * A target bleeds for the strongest part still running, so a Savage Leap bleed (1.0 per pulse) fades back to the
      * claw bleed (0.25 per pulse) when its own timer ends instead of raising the claw bleed for good.
      */
     private static final class Bleed {
@@ -112,7 +112,7 @@ public final class BleedManager {
         if (task == null) task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
     }
 
-    /** True while this target is bleeding from a claw hit, Pounce or Eclipse. */
+    /** True while this target is bleeding from a claw hit, Savage Leap or Eclipse. */
     public boolean isBleeding(LivingEntity target) {
         Bleed b = active.get(target.getUniqueId());
         return b != null && b.ticksLeft() > 0;
@@ -166,6 +166,8 @@ public final class BleedManager {
             double pulse = b.pulse(1); // the strongest part that is still running this tick
             b.parts.removeIf(part -> --part.ticksLeft < 0);
             if (++b.age % b.interval != 0) continue; // damage comes in pulses, every "interval" game ticks
+            // enemies standing in the wolf's Hunting Ground bleed harder
+            pulse *= 1.0 + plugin.skills().huntingGround().bleedBonus(b.source, t);
             double hp = t.getHealth();
             if (hp - pulse <= 0) {
                 plugin.skills().dealQuiet(b.source, t, hp + 1000); // lethal: real damage, so the kill and its Essence count

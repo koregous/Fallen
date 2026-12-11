@@ -4,7 +4,7 @@ import org.bukkit.entity.Player;
 
 /**
  * Frenzy stacks offered to one cast. Casting does not spend them: the skill commits the ticket when it actually
- * lands, so a missed Pounce or a bolt that hits a wall keeps the player's Frenzy.
+ * lands, so a missed Savage Leap or a bolt that hits a wall keeps the player's Frenzy.
  */
 public final class FrenzyTicket {
     private final SkillManager manager;

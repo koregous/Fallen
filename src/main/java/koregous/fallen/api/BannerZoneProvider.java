@@ -10,7 +10,7 @@ import java.util.List;
 public interface BannerZoneProvider {
     boolean isInBannerZone(Player player);
 
-    /** Enemies currently capturing a banner near the player (used by Howl tier 3). */
+    /** Enemies currently capturing a banner near the player (used by Hunter's Howl tier 3). */
     default Collection<? extends LivingEntity> capturingEnemies(Player player) {
         return List.of();
     }

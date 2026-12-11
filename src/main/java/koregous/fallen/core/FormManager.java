@@ -524,7 +524,7 @@ public final class FormManager {
 
     private void removeEffects(Player p, Session s) {
         plugin.skills().exitSkillMode(p, s); // real hotbar items back before anything else changes
-        plugin.skills().endTransientStates(p, s); // Blood Moon, Cataclysm channel, Ember Step
+        plugin.skills().endTransientStates(p, s); // Hunting Ground, Cataclysm channel, Ember Step
         plugin.passives().remove(p);
         plugin.disguises().remove(p);
         s.effectsApplied = false;

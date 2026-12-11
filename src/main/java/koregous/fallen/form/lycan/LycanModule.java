@@ -14,57 +14,49 @@ import java.util.Map;
 public final class LycanModule implements FormModule {
     private final FallenPlugin plugin;
     private BleedManager bleed;
-    private BloodMoonSkill bloodMoon;
-    private HowlSkill howl;
+    private HuntingGroundSkill huntingGround;
+    private HuntersHowlSkill huntersHowl;
 
     public LycanModule(FallenPlugin plugin) { this.plugin = plugin; }
 
     public BleedManager bleed() { return bleed; }
-    public BloodMoonSkill bloodMoon() { return bloodMoon; }
-    public HowlSkill howl() { return howl; }
+    public HuntingGroundSkill huntingGround() { return huntingGround; }
+    public HuntersHowlSkill huntersHowl() { return huntersHowl; }
 
     @Override public Form form() { return Form.LYCAN; }
 
     @Override public void start(Map<Skill, ActiveSkill> ex) {
-        ex.put(Skill.POUNCE, new PounceSkill(plugin));
-        howl = new HowlSkill(plugin);
-        ex.put(Skill.HOWL, howl);
+        ex.put(Skill.SAVAGE_LEAP, new SavageLeapSkill(plugin));
+        huntersHowl = new HuntersHowlSkill(plugin);
+        ex.put(Skill.HUNTERS_HOWL, huntersHowl);
         bleed = new BleedManager(plugin);
-        bloodMoon = new BloodMoonSkill(plugin);
-        ex.put(Skill.BLOOD_MOON, bloodMoon);
+        huntingGround = new HuntingGroundSkill(plugin);
+        ex.put(Skill.HUNTING_GROUND, huntingGround);
     }
 
     @Override public void abort(Player p, Session s) {
-        bloodMoon.end(p, s, false);
-        howl.clearMarks(p);
+        huntingGround.end(p, s, false);
+        huntersHowl.clearMarks(p);
     }
 
     @Override public void onKillPre(Player killer, Session s, long now) {
-        if (s.bloodMoonUntil > now) bloodMoon.onKill(killer, s);
-    }
-
-    @Override public double cooldownMultiplier(Session s, Skill sk, long now) {
-        if (sk == Skill.POUNCE && s.bloodMoonUntil > now) {
-            return plugin.tuning().flat(Skill.BLOOD_MOON, "pounce-cooldown-multiplier", 0.5);
-        }
-        return 1.0;
+        if (huntingGround.buffed(s)) huntingGround.onKill(killer, s);
     }
 
     @Override public double hitChainMultiplier(Session s, long now) {
-        return s.bloodMoonUntil > now ? plugin.getConfig().getDouble("hit-chain.blood-moon-multiplier", 1.0) : 1.0;
+        return huntingGround.buffed(s) ? plugin.getConfig().getDouble("hit-chain.hunting-ground-multiplier", 1.0) : 1.0;
     }
 
     @Override public int frenzyGain(Session s, int n, long now) {
-        if (s.exhaustedUntil > now) return 0; // Exhausted after Blood Moon: no Frenzy gain
-        if (s.bloodMoonUntil > now) {
-            n = Math.max(1, (int) Math.round(n * plugin.tuning().flat(Skill.BLOOD_MOON, "frenzy-gain-multiplier", 2)));
+        if (huntingGround.buffed(s)) {
+            n = Math.max(1, (int) Math.round(n * plugin.tuning().flat(Skill.HUNTING_GROUND, "frenzy-gain-multiplier", 2)));
         }
         return n;
     }
 
     @Override public SkillManager.SlotStatus slotStatus(Skill sk, Session s, Session.Cd cd, long now, boolean ult) {
-        if (cd.held && sk == Skill.BLOOD_MOON) {
-            double left = Math.max(0, (s.bloodMoonUntil - now) / 1000.0);
+        if (cd.held && sk == Skill.HUNTING_GROUND) {
+            double left = Math.max(0, (s.huntingGroundUntil - now) / 1000.0);
             return new SkillManager.SlotStatus(SkillManager.State.COOLDOWN, left,
                     String.format(java.util.Locale.ROOT, "Active %.0fs", left), ult);
         }

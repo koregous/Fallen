@@ -29,9 +29,10 @@ public final class PassiveEffects {
     private final NamespacedKey speedKey;
     private final NamespacedKey healthKey;
     private final NamespacedKey scaleKey;
-    private final NamespacedKey bmScaleKey;
-    private final NamespacedKey bmAttackKey;
-    private final NamespacedKey bmKnockbackKey;
+    private final NamespacedKey hgSpeedKey;
+    private final NamespacedKey hgAllyKey;
+    private final NamespacedKey hgAttackKey;
+    private final NamespacedKey hgKnockbackKey;
     private final NamespacedKey sneakKey;
     private final NamespacedKey gorgeKey;
     private final Set<UUID> lightSlowed = new HashSet<>();
@@ -43,9 +44,10 @@ public final class PassiveEffects {
         this.speedKey = new NamespacedKey(plugin, "form_speed");
         this.healthKey = new NamespacedKey(plugin, "form_health");
         this.scaleKey = new NamespacedKey(plugin, "form_scale");
-        this.bmScaleKey = new NamespacedKey(plugin, "blood_moon_scale");
-        this.bmAttackKey = new NamespacedKey(plugin, "blood_moon_attack_speed");
-        this.bmKnockbackKey = new NamespacedKey(plugin, "blood_moon_knockback");
+        this.hgSpeedKey = new NamespacedKey(plugin, "hunting_ground_speed");
+        this.hgAllyKey = new NamespacedKey(plugin, "hunting_ground_ally_speed");
+        this.hgAttackKey = new NamespacedKey(plugin, "hunting_ground_attack_speed");
+        this.hgKnockbackKey = new NamespacedKey(plugin, "hunting_ground_knockback");
         this.sneakKey = new NamespacedKey(plugin, "form_sneak_speed");
         this.gorgeKey = new NamespacedKey(plugin, "gorge_max_absorption");
     }
@@ -55,7 +57,7 @@ public final class PassiveEffects {
         Tuning t = plugin.tuning();
         switch (form) {
             case LYCAN -> {
-                double speed = t.val(Skill.PACK_INSTINCT, "speed", d.tier(Skill.PACK_INSTINCT));
+                double speed = t.val(Skill.FERAL_INSTINCT, "speed", d.tier(Skill.FERAL_INSTINCT));
                 addMod(p, Attribute.MOVEMENT_SPEED, speedKey, speed);
             }
             case FIEND -> {
@@ -78,24 +80,40 @@ public final class PassiveEffects {
         if (scale != 1.0) addMod(p, Attribute.SCALE, scaleKey, scale - 1.0);
     }
 
-    /** Removes every modifier this plugin applies, including Blood Moon's. */
+    /** Removes every modifier this plugin applies, including Hunting Ground's. */
     public void remove(Player p) {
         removeForm(p);
-        removeBloodMoon(p);
+        removeHuntingGround(p);
+        removeHuntingGroundAlly(p);
     }
 
-    /** Blood Moon: bigger, faster swings, unmovable. Stacks on top of the form's own scale. */
-    public void applyBloodMoon(Player p) {
+    /** Hunting Ground, on the wolf while it stands in its field: faster, faster swings, harder to knock back. */
+    public void applyHuntingGround(Player p) {
         Tuning t = plugin.tuning();
-        addMod(p, Attribute.SCALE, bmScaleKey, t.flat(Skill.BLOOD_MOON, "scale-bonus", 0.15), AttributeModifier.Operation.ADD_SCALAR);
-        addMod(p, Attribute.ATTACK_SPEED, bmAttackKey, t.flat(Skill.BLOOD_MOON, "attack-speed-bonus", 0.40), AttributeModifier.Operation.ADD_SCALAR);
-        addMod(p, Attribute.KNOCKBACK_RESISTANCE, bmKnockbackKey, t.flat(Skill.BLOOD_MOON, "knockback-resistance", 1.0), AttributeModifier.Operation.ADD_NUMBER);
+        addMod(p, Attribute.MOVEMENT_SPEED, hgSpeedKey, t.flat(Skill.HUNTING_GROUND, "speed-bonus", 0.20), AttributeModifier.Operation.ADD_SCALAR);
+        addMod(p, Attribute.ATTACK_SPEED, hgAttackKey, t.flat(Skill.HUNTING_GROUND, "attack-speed-bonus", 0.30), AttributeModifier.Operation.ADD_SCALAR);
+        addMod(p, Attribute.KNOCKBACK_RESISTANCE, hgKnockbackKey, t.flat(Skill.HUNTING_GROUND, "knockback-resistance", 0.5), AttributeModifier.Operation.ADD_NUMBER);
     }
 
-    public void removeBloodMoon(Player p) {
-        removeMod(p, Attribute.SCALE, bmScaleKey);
-        removeMod(p, Attribute.ATTACK_SPEED, bmAttackKey);
-        removeMod(p, Attribute.KNOCKBACK_RESISTANCE, bmKnockbackKey);
+    public void removeHuntingGround(Player p) {
+        removeMod(p, Attribute.MOVEMENT_SPEED, hgSpeedKey);
+        removeMod(p, Attribute.ATTACK_SPEED, hgAttackKey);
+        removeMod(p, Attribute.KNOCKBACK_RESISTANCE, hgKnockbackKey);
+    }
+
+    /** An ally standing in someone's Hunting Ground is a little faster. */
+    public void applyHuntingGroundAlly(Player ally, double amount) {
+        if (amount <= 0) return;
+        AttributeInstance inst = ally.getAttribute(Attribute.MOVEMENT_SPEED);
+        if (inst == null) return;
+        for (AttributeModifier m : inst.getModifiers()) {
+            if (m.getKey().equals(hgAllyKey)) return; // already wearing it
+        }
+        addMod(ally, Attribute.MOVEMENT_SPEED, hgAllyKey, amount, AttributeModifier.Operation.ADD_SCALAR);
+    }
+
+    public void removeHuntingGroundAlly(Player ally) {
+        removeMod(ally, Attribute.MOVEMENT_SPEED, hgAllyKey);
     }
 
     private void removeForm(Player p) {
@@ -212,23 +230,23 @@ public final class PassiveEffects {
     /** Claws hit: bleed for the tier's duration (damage per tick is flat). */
     public void clawsHit(Player p, LivingEntity victim) {
         PlayerData d = plugin.store().get(p);
-        double secs = plugin.tuning().val(Skill.PACK_INSTINCT, "weapon-bleed-seconds", d.tier(Skill.PACK_INSTINCT));
-        double perPulse = plugin.tuning().flat(Skill.PACK_INSTINCT, "weapon-bleed-damage", 0.25);
-        double every = plugin.tuning().flat(Skill.PACK_INSTINCT, "weapon-bleed-interval-seconds", 1.0);
+        double secs = plugin.tuning().val(Skill.FERAL_INSTINCT, "weapon-bleed-seconds", d.tier(Skill.FERAL_INSTINCT));
+        double perPulse = plugin.tuning().flat(Skill.FERAL_INSTINCT, "weapon-bleed-damage", 0.25);
+        double every = plugin.tuning().flat(Skill.FERAL_INSTINCT, "weapon-bleed-interval-seconds", 1.0);
         plugin.skills().bleed().apply(p, victim, (int) Math.round(secs * 20), perPulse, (int) Math.round(every * 20));
     }
 
     // ------------------------------------------------------------------ Ferocity and Gorge (Lycan)
 
-    /** 0..1: how wounded the wolf counts as. Blood Moon sets a floor so it heals as if already hurt. */
+    /** 0..1: how wounded the wolf counts as. Hunting Ground sets a floor so it heals as if already hurt. */
     public double ferocity(Player p, Session s) {
         AttributeInstance max = p.getAttribute(Attribute.MAX_HEALTH);
         if (max == null || max.getValue() <= 0) return 0;
         double missing = 1.0 - p.getHealth() / max.getValue();
-        double low = Math.min(0.95, Math.max(0, plugin.getConfig().getDouble("skills.pack_instinct.bleed-heal-low-health", 0.25)));
+        double low = Math.min(0.95, Math.max(0, plugin.getConfig().getDouble("skills.feral_instinct.bleed-heal-low-health", 0.25)));
         double f = missing / (1.0 - low); // full ferocity once health is at or below "low"
-        if (s != null && plugin.skills().bloodMoon().active(s)) {
-            f = Math.max(f, plugin.tuning().flat(Skill.BLOOD_MOON, "ferocity-floor", 0.5));
+        if (s != null && plugin.skills().huntingGround().buffed(s)) {
+            f = Math.max(f, plugin.tuning().flat(Skill.HUNTING_GROUND, "ferocity-floor", 0.5));
         }
         return Math.max(0, Math.min(1, f));
     }
@@ -236,16 +254,16 @@ public final class PassiveEffects {
     /** HP a full-charge hit on a bleeding target heals: bleed-heal-min when ferocity is 0, bleed-heal-max when it is 1, capped per hit. */
     public double bleedHeal(Player p, Session s) {
         var cfg = plugin.getConfig();
-        double min = cfg.getDouble("skills.pack_instinct.bleed-heal-min", 1.0);
-        double max = cfg.getDouble("skills.pack_instinct.bleed-heal-max", 3.0);
-        double cap = cfg.getDouble("skills.pack_instinct.bleed-heal-cap", 4.0);
+        double min = cfg.getDouble("skills.feral_instinct.bleed-heal-min", 1.0);
+        double max = cfg.getDouble("skills.feral_instinct.bleed-heal-max", 3.0);
+        double cap = cfg.getDouble("skills.feral_instinct.bleed-heal-cap", 4.0);
         double heal = min + (max - min) * ferocity(p, s);
         return Math.max(0, cap > 0 ? Math.min(heal, cap) : heal);
     }
 
     private double gorgeCap(Session s) {
-        if (plugin.skills().bloodMoon().active(s)) return plugin.tuning().flat(Skill.BLOOD_MOON, "blood-moon-gorge-cap", 10.0);
-        return plugin.getConfig().getDouble("skills.pack_instinct.gorge-cap", 6.0);
+        if (plugin.skills().huntingGround().buffed(s)) return plugin.tuning().flat(Skill.HUNTING_GROUND, "gorge-cap", 10.0);
+        return plugin.getConfig().getDouble("skills.feral_instinct.gorge-cap", 6.0);
     }
 
     /**
@@ -278,18 +296,18 @@ public final class PassiveEffects {
         return toHealth + added;
     }
 
-    /** Fades Gorge once the wolf has been out of combat for gorge-fade-seconds. Blood Moon holds it. Called from tick(). */
+    /** Fades Gorge once the wolf has been out of combat for gorge-fade-seconds. Hunting Ground holds it. Called from tick(). */
     private void gorgeTick(Player p, Session s) {
         if (s == null || s.gorge <= 0) return;
         long now = System.currentTimeMillis();
         double abs = p.getAbsorptionAmount();
         s.gorge = Math.min(s.gorge, abs);
         if (s.gorge <= 0.01) { s.gorge = 0; removeMod(p, Attribute.MAX_ABSORPTION, gorgeKey); return; }
-        if (plugin.skills().bloodMoon().active(s)) { s.gorgeFadeAt = now; return; }
-        long grace = (long) (plugin.getConfig().getDouble("skills.pack_instinct.gorge-fade-seconds", 5.0) * 1000);
+        if (plugin.skills().huntingGround().buffed(s)) { s.gorgeFadeAt = now; return; }
+        long grace = (long) (plugin.getConfig().getDouble("skills.feral_instinct.gorge-fade-seconds", 5.0) * 1000);
         long start = Math.max(s.gorgeAt, s.lastHit) + grace;
         if (now > start) {
-            double rate = plugin.getConfig().getDouble("skills.pack_instinct.gorge-fade-rate", 2.0); // HP per second
+            double rate = plugin.getConfig().getDouble("skills.feral_instinct.gorge-fade-rate", 2.0); // HP per second
             double dt = (now - Math.max(start, s.gorgeFadeAt)) / 1000.0;
             double drop = Math.min(s.gorge, Math.max(0, dt * rate));
             p.setAbsorptionAmount(Math.max(0, abs - drop));
@@ -316,8 +334,8 @@ public final class PassiveEffects {
     private final Set<UUID> fireSlowed = new HashSet<>();
 
     public void fireSlow(Player p) {
-        int amp = plugin.getConfig().getInt("skills.pack_instinct.fire-slow-amplifier", 0);
-        int ticks = plugin.getConfig().getInt("skills.pack_instinct.fire-slow-ticks", 30);
+        int amp = plugin.getConfig().getInt("skills.feral_instinct.fire-slow-amplifier", 0);
+        int ticks = plugin.getConfig().getInt("skills.feral_instinct.fire-slow-ticks", 30);
         p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, ticks, amp, false, true, true));
         fireSlowed.add(p.getUniqueId());
     }
@@ -325,9 +343,9 @@ public final class PassiveEffects {
     private void clearFireSlow(Player p) {
         if (!fireSlowed.remove(p.getUniqueId())) return;
         PotionEffect cur = p.getPotionEffect(PotionEffectType.SLOWNESS);
-        int amp = plugin.getConfig().getInt("skills.pack_instinct.fire-slow-amplifier", 0);
+        int amp = plugin.getConfig().getInt("skills.feral_instinct.fire-slow-amplifier", 0);
         // only drop the short effect we gave: a longer Slowness from a mob or a skill stays
-        if (cur != null && cur.getAmplifier() == amp && cur.getDuration() <= plugin.getConfig().getInt("skills.pack_instinct.fire-slow-ticks", 30)) {
+        if (cur != null && cur.getAmplifier() == amp && cur.getDuration() <= plugin.getConfig().getInt("skills.feral_instinct.fire-slow-ticks", 30)) {
             p.removePotionEffect(PotionEffectType.SLOWNESS);
         }
     }
@@ -387,17 +405,17 @@ public final class PassiveEffects {
 
     /** Flat damage added on top of the held weapon's hit. */
     public double clawBonus(PlayerData d) {
-        return plugin.tuning().val(Skill.PACK_INSTINCT, "claw-bonus", d.tier(Skill.PACK_INSTINCT));
+        return plugin.tuning().val(Skill.FERAL_INSTINCT, "claw-bonus", d.tier(Skill.FERAL_INSTINCT));
     }
 
     /** Minimum total damage of a full-charge hit, so bare hands are not useless. */
     public double clawFloor(PlayerData d) {
-        return plugin.tuning().val(Skill.PACK_INSTINCT, "claw-floor", d.tier(Skill.PACK_INSTINCT));
+        return plugin.tuning().val(Skill.FERAL_INSTINCT, "claw-floor", d.tier(Skill.FERAL_INSTINCT));
     }
 
     public void updateGlow(Collection<Player> lycans) {
         Set<UUID> desired = new HashSet<>();
-        // The always-on glow moved to Howl (a potion effect on the enemies). This only removes glow set by older builds.
+        // The always-on glow moved to Hunter's Howl (a potion effect on the enemies). This only removes glow set by older builds.
         Iterator<UUID> it = glowed.iterator();
         while (it.hasNext()) {
             UUID id = it.next();

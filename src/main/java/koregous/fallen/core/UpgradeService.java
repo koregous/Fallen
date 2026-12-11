@@ -38,7 +38,7 @@ public final class UpgradeService {
         if (tier == 2 && s.isActive()) d.setChoice(s, choice);
 
         Session sess = plugin.forms().peek(p);
-        if (sess != null && !sess.cd(s).held) sess.resetCd(s); // a running Blood Moon keeps its paused cooldown
+        if (sess != null && !sess.cd(s).held) sess.resetCd(s); // a running Hunting Ground keeps its paused cooldown
         plugin.forms().refreshPassives(p);
         plugin.store().save(p);
         plugin.milestones().grant(p, "tier_1");

@@ -69,7 +69,7 @@ public final class HotbarManager {
     public static Skill weaponSkill(Form f) {
         return switch (f) {
             case FROSTLING -> Skill.FROSTBORN;
-            case LYCAN -> Skill.PACK_INSTINCT;
+            case LYCAN -> Skill.FERAL_INSTINCT;
             case FIEND -> Skill.SOUL_SIPHON;
             case WRAITH -> Skill.VEILWALK;
             case DRAUGR -> Skill.GRUDGE;
@@ -330,13 +330,13 @@ public final class HotbarManager {
     }
 
     private ItemStack claws(PlayerData d) {
-        int tier = d.tier(Skill.PACK_INSTINCT);
+        int tier = d.tier(Skill.FERAL_INSTINCT);
         var t = plugin.tuning();
-        double dmg = t.val(Skill.PACK_INSTINCT, "weapon-damage", tier);
-        double speed = t.flat(Skill.PACK_INSTINCT, "weapon-attack-speed", 1.2);
-        double bleedSecs = t.val(Skill.PACK_INSTINCT, "weapon-bleed-seconds", tier);
-        double perPulse = t.flat(Skill.PACK_INSTINCT, "weapon-bleed-damage", 0.25);
-        double every = t.flat(Skill.PACK_INSTINCT, "weapon-bleed-interval-seconds", 1.0);
+        double dmg = t.val(Skill.FERAL_INSTINCT, "weapon-damage", tier);
+        double speed = t.flat(Skill.FERAL_INSTINCT, "weapon-attack-speed", 1.2);
+        double bleedSecs = t.val(Skill.FERAL_INSTINCT, "weapon-bleed-seconds", tier);
+        double perPulse = t.flat(Skill.FERAL_INSTINCT, "weapon-bleed-damage", 0.25);
+        double every = t.flat(Skill.FERAL_INSTINCT, "weapon-bleed-interval-seconds", 1.0);
 
         List<Component> lore = new ArrayList<>();
         lore.add(line("Signature weapon", NamedTextColor.DARK_RED));
@@ -347,7 +347,7 @@ public final class HotbarManager {
                 trim(perPulse), trim(every), trim(bleedSecs)), NamedTextColor.RED));
         lore.add(line("Bleed ignores armor. A new hit refreshes it.", NamedTextColor.DARK_GRAY));
         lore.add(line("Price: Slowness I while you are on fire", NamedTextColor.GOLD));
-        lore.add(line("Tier " + tier + " / 3 (upgrade Pack Instinct)", NamedTextColor.YELLOW));
+        lore.add(line("Tier " + tier + " / 3 (upgrade Feral Instinct)", NamedTextColor.YELLOW));
 
         ItemStack it = make(Material.SHEARS, line("Claws", NamedTextColor.DARK_RED), lore, 1, "claws", true);
         meleeStats(it, "claws", dmg, speed);
