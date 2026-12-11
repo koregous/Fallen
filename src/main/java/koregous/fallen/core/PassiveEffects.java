@@ -397,20 +397,7 @@ public final class PassiveEffects {
 
     public void updateGlow(Collection<Player> lycans) {
         Set<UUID> desired = new HashSet<>();
-        if (plugin.getConfig().getBoolean("skills.pack_instinct.glow", true)) {
-            for (Player p : lycans) {
-                PlayerData d = plugin.store().get(p);
-                double r = plugin.tuning().val(Skill.PACK_INSTINCT, "glow-radius", d.tier(Skill.PACK_INSTINCT));
-                for (LivingEntity e : p.getWorld().getNearbyLivingEntities(p.getLocation(), r)) {
-                    if (!(e instanceof Enemy) || plugin.targeting().isImp(e)) continue;
-                    desired.add(e.getUniqueId());
-                    if (!e.isGlowing() && !glowed.contains(e.getUniqueId())) {
-                        e.setGlowing(true);
-                        glowed.add(e.getUniqueId());
-                    }
-                }
-            }
-        }
+        // The always-on glow moved to Howl (a potion effect on the enemies). This only removes glow set by older builds.
         Iterator<UUID> it = glowed.iterator();
         while (it.hasNext()) {
             UUID id = it.next();

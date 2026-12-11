@@ -135,6 +135,14 @@ public final class HowlSkill implements ActiveSkill {
             }
         }
 
+        // every tier: hostile mobs near you glow through walls for a while
+        double glowRadius = t.val(Skill.HOWL, "reveal-radius", tier);
+        int glowTicks = (int) (t.flat(Skill.HOWL, "reveal-seconds", 8) * 20);
+        for (LivingEntity e : w.getNearbyLivingEntities(c, glowRadius)) {
+            if (!(e instanceof Enemy) || plugin.targeting().isImp(e) || !plugin.targeting().isTarget(p, e)) continue;
+            glow(e, glowTicks);
+        }
+
         // tier 3 (Hunter's Mark): reveal enemies in a wider radius and mark them for extra damage from this wolf
         if (tier >= 3) {
             long now = System.currentTimeMillis();
