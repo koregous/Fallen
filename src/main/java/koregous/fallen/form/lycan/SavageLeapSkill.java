@@ -18,12 +18,15 @@ import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.Set;
 import java.util.UUID;
 
@@ -38,6 +41,8 @@ public final class SavageLeapSkill implements ActiveSkill {
     private final FallenPlugin plugin;
     /** Wolves that are crouching right now, so a recast cannot stack a second leap on top. */
     private final Set<UUID> crouching = new HashSet<>();
+    /** Active charge tasks, one per player. */
+    private final Map<UUID, BukkitTask> chargeTasks = new HashMap<>();
 
     public SavageLeapSkill(FallenPlugin plugin) { this.plugin = plugin; }
 
@@ -49,46 +54,79 @@ public final class SavageLeapSkill implements ActiveSkill {
         Session s = plugin.forms().peek(p);
         if (s == null) return;
         
-        // If already crouching, release early
-        if (crouching.contains(p.getUniqueId())) {
-            crouching.remove(p.getUniqueId());
-            return; // the BukkitRunnable will see it's removed and leap immediately
-        }
+        UUID id = p.getUniqueId();
         
-        if (!crouching.add(p.getUniqueId())) return;
+        // If already charging, this shouldn't be reached (preCast intercepts)
+        // But if it does, don't start a new charge on top of an existing one
+        if (crouching.contains(id)) return;
+        
         var t = plugin.tuning();
         Ctx ctx = new Ctx(tier, tier >= 2 && choice == 1, tier >= 2 && choice == 2, ticket);
         double crouch = plugin.skills().huntingGround().leapCrouchSeconds(s, t.val(SK, "crouch-seconds", tier));
         int crouchTicks = Math.max(1, (int) Math.round(crouch * 20));
-        int amp = (int) t.flat(SK, "crouch-slow-amplifier", 2);
-        if (amp >= 0) p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, crouchTicks, amp, false, false, false));
+        
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_WOLF_GROWL, 1f, 1.2f);
         double reach = slamRadius(ctx, 1.0) * plugin.skills().huntingGround().leapRadiusMultiplier(s);
         
+        // Track charge stage in session (like Grave Slam) to suppress normal item display
+        long now = System.currentTimeMillis();
+        s.braceUntil = now + (long) (crouch * 1000) + 100L;
+        s.braceStage = 0;
+        
+        crouching.add(id);
         plugin.skills().holdCooldown(p, SK); // cooldown starts when you leap, not when you start crouching
 
-        new BukkitRunnable() {
+        BukkitTask task = new BukkitRunnable() {
             int ticks = 0;
+            int lastStage = -1;
 
             @Override
             public void run() {
                 ticks++;
                 Session cur = plugin.forms().peek(p);
-                boolean released = !crouching.contains(p.getUniqueId()); // early release check
+                boolean released = !crouching.contains(id); // early release check
                 
                 if (!p.isOnline() || p.isDead() || cur != s || cur == null || !cur.effectsApplied || cur.form != Form.LYCAN) {
-                    crouching.remove(p.getUniqueId());
+                    crouching.remove(id);
+                    chargeTasks.remove(id);
                     plugin.skills().releaseHold(p, cur, SK);
+                    if (s != null) {
+                        s.braceUntil = 0;
+                        s.braceStage = 0;
+                    }
+                    p.removePotionEffect(PotionEffectType.SLOWNESS);
                     cancel();
                     return;
                 }
                 
+                // Immobilize by zeroing velocity each tick
+                if (p.isOnGround()) {
+                    p.setVelocity(new Vector(0, p.getVelocity().getY(), 0));
+                }
+                
                 double progress = Math.min(1.0, ticks / (double) crouchTicks);
-                crack(p, progress, reach);
+                int currentStage = (int) (progress * 3);  // 0, 1, or 2
+                
+                // Update session stage for HUD
+                s.braceStage = currentStage;
+                
+                // Show wave when entering a new stage
+                if (currentStage != lastStage) {
+                    crack(p, currentStage + 1, reach);
+                    lastStage = currentStage;
+                    
+                    // Apply progressive Slowness for FOV zoom: stage 1 = Slowness III, stage 2 = VI, stage 3 = X
+                    int slowLevel = currentStage == 0 ? 2 : (currentStage == 1 ? 5 : 9);
+                    p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, crouchTicks - ticks + 10, slowLevel, false, false, false));
+                }
                 
                 if (ticks >= crouchTicks || released) {
-                    crouching.remove(p.getUniqueId());
+                    crouching.remove(id);
+                    chargeTasks.remove(id);
                     plugin.skills().releaseHold(p, cur, SK);
+                    s.braceUntil = 0;
+                    s.braceStage = 0;
+                    p.removePotionEffect(PotionEffectType.SLOWNESS);
                     cancel();
                     
                     // Power scales with charge time: early release = short hop, full charge = max leap
@@ -104,32 +142,68 @@ public final class SavageLeapSkill implements ActiveSkill {
                 }
             }
         }.runTaskTimer(plugin, 1L, 1L);
+        
+        chargeTasks.put(id, task);
     }
 
-    /** The ground cracks outward around the crouching wolf: a readable telegraph of how far the slam will reach. */
-    private void crack(Player p, double progress, double reach) {
+    /** Pressing the skill again while crouching. Returns true if there was a crouch to release. */
+    public boolean release(Player p) {
+        UUID id = p.getUniqueId();
+        // Only release if actively crouching (the task has started)
+        if (!crouching.contains(id)) return false;
+        crouching.remove(id);
+        return true;
+    }
+
+    /** Clean up charge state when transformation ends or player dies. */
+    public void abort(Player p, Session s) {
+        UUID id = p.getUniqueId();
+        BukkitTask task = chargeTasks.remove(id);
+        if (task != null) {
+            task.cancel();
+        }
+        crouching.remove(id);
+        if (s != null) {
+            s.braceUntil = 0;
+            s.braceStage = 0;
+        }
+        p.removePotionEffect(PotionEffectType.SLOWNESS);
+    }
+
+    /** Three discrete shockwaves that pulse inward: stage 1 at 33%, stage 2 at 66%, stage 3 at 100%. */
+    private void crack(Player p, int stage, double reach) {
         World w = p.getWorld();
         Location base = p.getLocation();
         BlockData ground = base.clone().subtract(0, 0.2, 0).getBlock().getBlockData();
         if (ground.getMaterial().isAir()) ground = Material.STONE.createBlockData();
-        int lines = 7;
-        double length = reach * progress;
-        int steps = Math.max(2, (int) (length * 2));
-        for (int i = 0; i < lines; i++) {
-            double a = Math.PI * 2 * i / lines + 0.4 * progress;
-            for (int k = 1; k <= steps; k++) {
-                double r = length * k / steps;
-                Location at = base.clone().add(Math.cos(a) * r, 0.1, Math.sin(a) * r);
-                w.spawnParticle(Particle.BLOCK, at, 1, 0.05, 0.02, 0.05, 0, ground);
-            }
+        
+        // Each stage shrinks significantly: Stage 1 = max, Stage 2 = 60%, Stage 3 = 20%
+        double radiusScale;
+        if (stage == 1) radiusScale = 1.0;      // Full reach (outer ring)
+        else if (stage == 2) radiusScale = 0.6;  // 60% (middle ring)
+        else radiusScale = 0.2;                   // 20% (inner ring, close to player)
+        
+        double radius = reach * radiusScale;
+        
+        int points = 32;
+        for (int i = 0; i < points; i++) {
+            double angle = Math.PI * 2 * i / points;
+            Location at = base.clone().add(Math.cos(angle) * radius, 0.1, Math.sin(angle) * radius);
+            w.spawnParticle(Particle.BLOCK, at, 3, 0.05, 0.02, 0.05, 0, ground);
+            w.spawnParticle(Particle.CRIT, at, 2, 0.05, 0.05, 0.05, 0);
+            w.spawnParticle(Particle.SMOKE, at, 1, 0.05, 0.05, 0.05, 0.01);
         }
-        if (progress >= 1.0 || ((int) (progress * 100)) % 25 == 0) {
-            w.playSound(base, Sound.BLOCK_STONE_BREAK, 0.8f, 0.6f);
+        
+        // Sound cue for each stage
+        float pitch = 0.5f + 0.25f * stage;
+        w.playSound(base, Sound.BLOCK_STONE_BREAK, 1.0f, pitch);
+        if (stage == 3) {
+            w.playSound(base, Sound.ENTITY_WOLF_GROWL, 0.6f, 0.8f);
         }
     }
 
     /**
-     * One leap: launch, then watch for the first valid target. hop 0 is the Savage Leap itself; hops 1.. are the Hunt
+     * One leap: launch, then watch for the first valid target to collide with. hop 0 is the Savage Leap itself; hops 1.. are the Hunt
      * chain (tier 3). A whiff on the first leap keeps the Frenzy (the ticket is only committed on a hit).
      */
     private void leap(Player p, Vector dir, double powerScale, int maxTicks, int hop, Set<UUID> hitSet, Ctx ctx) {
@@ -152,14 +226,25 @@ public final class SavageLeapSkill implements ActiveSkill {
                 if (!hit) {
                     Location c = p.getLocation();
                     double hitRadius = t.flat(SK, "hit-radius", 2.0);
+                    
+                    // Find nearest valid target within radius
+                    LivingEntity nearest = null;
+                    double nearestDist = hitRadius * hitRadius;
+                    
                     for (LivingEntity e : w.getNearbyLivingEntities(c, hitRadius)) {
                         if (hitSet.contains(e.getUniqueId()) || !plugin.targeting().isTarget(p, e)) continue;
-                        // Distance check for more accurate detection
-                        if (e.getLocation().distanceSquared(c) > hitRadius * hitRadius) continue;
+                        double dist = e.getLocation().distanceSquared(c);
+                        if (dist < nearestDist) {
+                            nearest = e;
+                            nearestDist = dist;
+                        }
+                    }
+                    
+                    if (nearest != null) {
                         hit = true;
-                        hitSet.add(e.getUniqueId());
-                        if (hop == 0) firstHit(p, e, ctx);
-                        else hopHit(p, e, ctx, hop);
+                        hitSet.add(nearest.getUniqueId());
+                        if (hop == 0) firstHit(p, nearest, ctx);
+                        else hopHit(p, nearest, ctx, hop);
 
                         // Hunt (tier 3): chain straight into the next nearest enemy, no crouch
                         LivingEntity next = ctx.tier() >= 3 && hop < (int) t.flat(SK, "hunt-hops", 2)
@@ -169,8 +254,10 @@ public final class SavageLeapSkill implements ActiveSkill {
                             chainTo(p, next, hop + 1, hitSet, ctx);
                             return;
                         }
-                        p.setVelocity(p.getVelocity().multiply(0.35));
-                        break;
+                        // Stop the leap momentum when hitting
+                        p.setVelocity(p.getVelocity().multiply(0.2).setY(Math.min(0, p.getVelocity().getY())));
+                        cancel();
+                        return;
                     }
                 }
                 if (ticks >= 4 && p.isOnGround()) {
