@@ -16,6 +16,7 @@ public final class LycanModule implements FormModule {
     private BleedManager bleed;
     private HuntingGroundSkill huntingGround;
     private HuntersHowlSkill huntersHowl;
+    private SavageLeapSkill savageLeap;
 
     public LycanModule(FallenPlugin plugin) { this.plugin = plugin; }
 
@@ -26,7 +27,8 @@ public final class LycanModule implements FormModule {
     @Override public Form form() { return Form.LYCAN; }
 
     @Override public void start(Map<Skill, ActiveSkill> ex) {
-        ex.put(Skill.SAVAGE_LEAP, new SavageLeapSkill(plugin));
+        savageLeap = new SavageLeapSkill(plugin);
+        ex.put(Skill.SAVAGE_LEAP, savageLeap);
         huntersHowl = new HuntersHowlSkill(plugin);
         ex.put(Skill.HUNTERS_HOWL, huntersHowl);
         bleed = new BleedManager(plugin);
@@ -34,7 +36,14 @@ public final class LycanModule implements FormModule {
         ex.put(Skill.HUNTING_GROUND, huntingGround);
     }
 
+    @Override public boolean preCast(Player p, Session s, Skill sk, long now) {
+        if (sk != Skill.SAVAGE_LEAP || s.braceUntil <= now) return false;
+        return savageLeap.release(p);
+    }
+
     @Override public void abort(Player p, Session s) {
+        // Clean up Savage Leap charge state
+        savageLeap.abort(p, s);
         huntingGround.end(p, s, false);
         huntersHowl.clearMarks(p);
     }
@@ -55,6 +64,10 @@ public final class LycanModule implements FormModule {
     }
 
     @Override public SkillManager.SlotStatus slotStatus(Skill sk, Session s, Session.Cd cd, long now, boolean ult) {
+        // Savage Leap charge display (like Grave Slam brace)
+        if (sk == Skill.SAVAGE_LEAP && s.braceUntil > now) {
+            return new SkillManager.SlotStatus(SkillManager.State.COOLDOWN, 1, "Charging: press to leap", ult);
+        }
         if (cd.held && sk == Skill.HUNTING_GROUND) {
             double left = Math.max(0, (s.huntingGroundUntil - now) / 1000.0);
             return new SkillManager.SlotStatus(SkillManager.State.COOLDOWN, left,
