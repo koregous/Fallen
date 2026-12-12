@@ -1,5 +1,7 @@
 package koregous.fallen.form.frostling;
 
+import org.bukkit.Material;
+import org.bukkit.Color;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.Form;
@@ -34,6 +36,8 @@ import java.util.UUID;
  */
 public final class ColdSnapSkill implements ActiveSkill {
     private static final Skill SK = Skill.COLD_SNAP;
+    private static final Color ICE = Color.fromRGB(150, 220, 255);
+    private static final Color SNOW = Color.WHITE;
     private final FallenPlugin plugin;
     private final FrostEffects frost;
     private final Map<UUID, Charge> charges = new HashMap<>();
@@ -128,6 +132,7 @@ public final class ColdSnapSkill implements ActiveSkill {
                 }
             }
 
+            plugin.fx().vortex(tier, c, radius, prog, ticks, ICE, SNOW); // effects.enhanced
             // the cold closes in: enemies inside are slowed harder as the pulse gets closer
             if (ticks % 4 == 0) {
                 int slowMax = (int) plugin.tuning().flat(SK, "charge-enemy-slow-max-amplifier", 2);
@@ -254,6 +259,7 @@ public final class ColdSnapSkill implements ActiveSkill {
                 w.spawnParticle(Particle.ITEM_SNOWBALL, at, 16, 0.3, 0.4, 0.3, 0.06);
                 w.playSound(at, Sound.BLOCK_GLASS_BREAK, 1f, 1.3f);
                 shattered.add(at);
+                plugin.fx().shards(tier, at, Material.BLUE_ICE, 8, 0.9); // effects.enhanced: the ice flies apart
                 bursts++;
             } else {
                 plugin.skills().deal(p, SK, e, chilledDamage);

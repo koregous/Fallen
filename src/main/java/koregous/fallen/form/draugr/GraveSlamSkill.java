@@ -184,6 +184,8 @@ public final class GraveSlamSkill implements ActiveSkill {
             w.playSound(at, Sound.BLOCK_ANVIL_LAND, 0.7f, pitch);
             w.playSound(at, Sound.BLOCK_BONE_BLOCK_PLACE, 1.0f, pitch);
             w.spawnParticle(Particle.CRIT, at.clone().add(0, 1, 0), 10 + 6 * stage, 0.5, 0.6, 0.5, 0.2);
+            plugin.fx().cracks(tier, at, 1.5 + 1.2 * stage, 4 + 2 * stage, // effects.enhanced: the ground splits as it charges
+                    stage >= 3 ? Material.SOUL_SOIL : Material.COARSE_DIRT);
             p.sendActionBar(plugin.msg().raw("grave-slam-stage", koregous.fallen.core.Msg.t("stage", String.valueOf(stage)),
                     koregous.fallen.core.Msg.t("max", String.valueOf(stages.size()))));
         }
@@ -239,7 +241,7 @@ public final class GraveSlamSkill implements ActiveSkill {
         int slowTicks = (int) (stageVal("stage-slow-seconds", stage, 0, 0, 0, 2) * 20);
 
         Location at = p.getLocation();
-        int hits = slam(p, at, radius, dmg, lift, slowTicks, stage);
+        int hits = slam(p, at, radius, dmg, lift, slowTicks, stage, tier);
         if (hits > 0) {
             ticket.commit();
             draugr.spend(s, committed);
@@ -254,19 +256,25 @@ public final class GraveSlamSkill implements ActiveSkill {
             final double d2 = base * t.flat(SK, "aftershock-damage-mult", 0.6);
             final double lift2 = t.flat(SK, "aftershock-lift", lift);
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                if (p.isOnline() && !p.isDead()) slam(p, p.getLocation(), r2, d2, lift2, 0, 1);
+                if (p.isOnline() && !p.isDead()) slam(p, p.getLocation(), r2, d2, lift2, 0, 1, tier);
             }, (long) t.flat(SK, "aftershock-delay-ticks", 16));
         }
     }
 
     /** One slam. Returns how many enemies it hit. */
-    private int slam(Player p, Location at, double radius, double damage, double lift, int slowTicks, int stage) {
+    private int slam(Player p, Location at, double radius, double damage, double lift, int slowTicks, int stage, int tier) {
         World w = at.getWorld();
         boolean heavy = stage >= 2;
         w.playSound(at, heavy ? Sound.ITEM_MACE_SMASH_GROUND_HEAVY : Sound.ITEM_MACE_SMASH_GROUND, 1.4f, heavy ? 0.7f : 0.9f);
         w.playSound(at, Sound.ENTITY_IRON_GOLEM_ATTACK, 1.2f, 0.5f);
         w.playSound(at, Sound.BLOCK_ANVIL_LAND, 0.7f, 0.6f);
         w.spawnParticle(Particle.EXPLOSION, at.clone().add(0, 0.3, 0), 1 + stage, 0.2 * stage, 0, 0.2 * stage, 0);
+        // effects.enhanced: chunks of the ground you stand on fly up and cracks run outwards. effects.destructive: a crater
+        Material ground = at.clone().subtract(0, 0.5, 0).getBlock().getType();
+        if (!ground.isSolid()) ground = Material.COARSE_DIRT;
+        plugin.fx().shards(tier, at.clone().add(0, 0.3, 0), ground, 4 + 3 * stage, 0.8 + 0.2 * stage);
+        plugin.fx().cracks(tier, at, radius, 8, ground);
+        plugin.fx().blast(tier, p, at, radius);
         // expanding shock rings: the further out, the later it is drawn
         for (int ring = 1; ring <= 3; ring++) {
             final double rr = radius * ring / 3.0;

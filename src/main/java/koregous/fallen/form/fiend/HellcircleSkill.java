@@ -80,7 +80,7 @@ public final class HellcircleSkill implements ActiveSkill {
 
         w.playSound(center, Sound.ITEM_FIRECHARGE_USE, 1.2f, 0.6f);
         if (imp) spawnImps(p, center);
-        if (eruptDmg > 0) erupt(p, center, radius, eruptDmg, t.flat(Skill.HELLCIRCLE, "eruption-lift", 0.7));
+        if (eruptDmg > 0) erupt(p, center, radius, eruptDmg, t.flat(Skill.HELLCIRCLE, "eruption-lift", 0.7), tier);
 
         new BukkitRunnable() {
             int ticks = 0;
@@ -90,21 +90,21 @@ public final class HellcircleSkill implements ActiveSkill {
                 ticks += 5;
                 if (!p.isOnline() || ticks > totalTicks) { cancel(); return; }
                 Telegraph.drawCircle(center, radius, ticks);
-                plugin.fx().sigil(center, radius, ticks, SOUL, VIOLET); // performative on/very
+                plugin.fx().sigil(tier, center, radius, ticks, SOUL, VIOLET); // effects.enhanced
                 if (ticks % 15 == 0) pulse(p, center, radius, dmg, slow, pulls, pull);
             }
         }.runTaskTimer(plugin, 0L, 5L);
     }
 
     /** Tier 1+: the circle detonates on cast, throwing everything inside it into the air. */
-    private void erupt(Player p, Location c, double radius, double dmg, double lift) {
+    private void erupt(Player p, Location c, double radius, double dmg, double lift, int tier) {
         World w = c.getWorld();
         w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.9f, 0.7f);
         w.spawnParticle(Particle.LAVA, c, 25, radius / 2, 0.2, radius / 2, 0);
         w.spawnParticle(Particle.FLAME, c, 40, radius / 2, 0.3, radius / 2, 0.08);
-        // performative on: a pillar rises. very: also a temporary crater
-        plugin.fx().pillar(c, Math.min(2.5, radius / 3), 12, 10, EMBER, VIOLET);
-        plugin.fx().blast(p, c, radius);
+        // effects.enhanced: a pillar rises. effects.destructive: also a temporary crater
+        plugin.fx().pillar(tier, c, Math.min(2.5, radius / 3), 12, 10, EMBER, VIOLET);
+        plugin.fx().blast(tier, p, c, radius);
         for (LivingEntity e : w.getNearbyLivingEntities(c, radius, 3.0, radius)) {
             double dx = e.getLocation().getX() - c.getX();
             double dz = e.getLocation().getZ() - c.getZ();
@@ -185,7 +185,7 @@ public final class HellcircleSkill implements ActiveSkill {
         w.playSound(dest, Sound.ENTITY_BLAZE_SHOOT, 1f, 0.7f);
         w.spawnParticle(Particle.FLAME, dest.clone().add(0, 0.5, 0), 40, r / 2, 0.3, r / 2, 0.08);
         w.spawnParticle(Particle.LAVA, dest.clone().add(0, 0.5, 0), 10, r / 2, 0.2, r / 2, 0);
-        plugin.fx().pillar(dest, 1.2, 8, 8, EMBER, VIOLET);
+        plugin.fx().pillar(3, dest, 1.2, 8, 8, EMBER, VIOLET); // Ember Step only exists at tier 3
         for (LivingEntity e : w.getNearbyLivingEntities(dest, r)) {
             if (!plugin.targeting().isTarget(p, e)) continue;
             plugin.skills().touch(p, Skill.HELLCIRCLE, e);

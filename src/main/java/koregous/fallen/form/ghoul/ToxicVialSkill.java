@@ -31,6 +31,8 @@ import org.joml.Vector3f;
  */
 public final class ToxicVialSkill implements ActiveSkill {
     private static final Skill SK = Skill.TOXIC_VIAL;
+    private static final Color VENOM = Color.fromRGB(110, 190, 60);
+    private static final Color VENOM_DARK = Color.fromRGB(30, 70, 20);
     private final FallenPlugin plugin;
     private final VenomManager venom;
 
@@ -78,6 +80,7 @@ public final class ToxicVialSkill implements ActiveSkill {
                     cur.add(step);
                     travelled += step.length();
                     w.spawnParticle(Particle.DUST, cur, 2, 0.05, 0.05, 0.05, 0, VenomManager.VENOM_DUST);
+                    plugin.fx().trail(tier, cur, VENOM, VENOM_DARK); // effects.enhanced
 
                     if (!cur.getBlock().isPassable()) {
                         burst(w, cur.clone().subtract(step)); // lands where it was before the wall
@@ -107,6 +110,8 @@ public final class ToxicVialSkill implements ActiveSkill {
                 Location at = FrostEffects.ground(where).add(0, 0.1, 0);
                 w.playSound(at, Sound.ENTITY_SPLASH_POTION_BREAK, 1f, 0.8f);
                 w.spawnParticle(Particle.DUST, at.clone().add(0, 0.5, 0), 40, radius * 0.4, 0.4, radius * 0.4, 0, VenomManager.VENOM_DUST);
+                plugin.fx().sphereBurst(tier, at.clone().add(0, 0.6, 0), radius * 0.7, VENOM, VENOM_DARK, 5); // effects.enhanced
+                plugin.fx().rise(tier, at, radius * 0.8, fieldTicks, Particle.HAPPY_VILLAGER, 3);
                 venom.field(p, at, radius, fieldTicks, weeping);
                 for (LivingEntity e : w.getNearbyLivingEntities(at, radius, 2.5, radius)) {
                     if (plugin.targeting().isTarget(p, e)) plugin.skills().touch(p, SK, e); // training dummy checkmark

@@ -283,15 +283,14 @@ kill-chain:                     # killing a hostile shortens cooldowns: momentum
     pestilence-seconds: 2.0
 
 effects:
-  # How much spectacle skills produce. Keep the quotes: unquoted off / on are read as true / false by YAML (both still work).
-  #   "off":  the original lightweight particles
-  #   "on":   shaped particles plus display-entity effects (funnels, pillars, orbiting shards). Never touches terrain.
-  #   "very": everything in "on", plus real but TEMPORARY block destruction around big hits
-  performative: "off"
-  very-worlds: ["*"]            # worlds where "very" may destroy blocks; anywhere else it behaves like "on". [] = none
-  display:                      # used by "on" and "very"
+  enhanced: true                # extra visual effects: funnels, pillars, orbiting shards, rotating sigils. Particles and display entities only
+  destructive: false            # TEMPORARY block destruction around big hits. Works on its own, with or without enhanced
+  min-tier: 3                   # extras and destruction only show from this skill tier up; lower tiers keep their original look
+  destructive-worlds: ["*"]     # worlds where destructive may break blocks. [] = none
+  display:
     max-orbit-shards: 12        # display entities per orbiting ring (Winter Storm shards...)
-  very:
+    max-shards: 12              # display entities per shard burst (shattered ice, flung bone...)
+  destruction:
     fire-break-event: true      # ask protection plugins (WorldGuard, claims...) via a BlockBreakEvent for every block. Leave on.
     max-blocks: 150             # blocks removed per blast
     blocks-per-tick: 40         # work budget per tick, for breaking and for putting blocks back
@@ -637,6 +636,8 @@ skills:
     damage: [6, 6, 6, 8]
     frenzy-damage: 1.5
     mark-seconds: [8, 8, 8, 12]       # Thralls prefer marked enemies; marked kills build Frenzy
+    windup-seconds: 0.4               # the draw-back before the spear flies; you are slowed (the FOV pinch is the zoom). 0 = instant
+    windup-slow-amplifier: 1          # Slowness level during the draw-back (-1 = none, but then there is no zoom)
   soul_harvest:                 # skill 2
     cooldown: [14, 12, 12, 11]
     radius: [4, 4, 4, 5]

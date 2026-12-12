@@ -1,5 +1,6 @@
 package koregous.fallen.form.hollow;
 
+import org.bukkit.Color;
 import koregous.fallen.skill.ActiveSkill;
 import koregous.fallen.skill.FrenzyTicket;
 import koregous.fallen.FallenPlugin;
@@ -18,6 +19,8 @@ import org.bukkit.entity.Vex;
  */
 public final class LegionSkill implements ActiveSkill {
     private static final Skill SK = Skill.LEGION;
+    private static final Color SOUL = Color.fromRGB(60, 200, 255);
+    private static final Color VIOLET = Color.fromRGB(150, 60, 255);
     private final FallenPlugin plugin;
     private final HollowManager hollow;
 
@@ -42,10 +45,12 @@ public final class LegionSkill implements ActiveSkill {
         at.getWorld().playSound(at, Sound.ENTITY_EVOKER_PREPARE_SUMMON, 1.4f, 0.6f);
         at.getWorld().playSound(at, Sound.ENTITY_VEX_AMBIENT, 1.2f, 0.5f);
         at.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, at.clone().add(0, 0.5, 0), 60, 1.5, 0.4, 1.5, 0.06);
+        plugin.fx().sigilFor(tier, at, 2.6, 40, SOUL, VIOLET); // effects.enhanced: a summoning circle
         for (int i = 0; i < count; i++) {
             double a = Math.PI * 2 * i / Math.max(1, count);
             Location spot = at.clone().add(Math.cos(a) * 2.2, 0, Math.sin(a) * 2.2);
             Vex v = hollow.summon(p, spot, true, life);
+            if (i < 8) plugin.fx().pillar(tier, spot, 0.35, 3.0, 10, SOUL, Color.WHITE); // effects.enhanced: a soul rises at each spawn
             if (v != null && burst) hollow.markBurst(v);
         }
         plugin.skills().grantFullCharge(p);

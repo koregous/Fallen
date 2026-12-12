@@ -29,13 +29,13 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Temporary terrain damage for {@code effects.performative: very}.
+ * Temporary terrain damage for {@code effects.destructive: true}.
  * <ul>
  *   <li>Every block is offered to protection plugins as a {@link BlockBreakEvent} by the casting player. If
  *       anything cancels it, the block stays. Without a casting player nothing is destroyed.</li>
  *   <li>Blocks with block-entity data (chests, spawners, signs...), unbreakable blocks and anything harder than
- *       {@code effects.very.max-hardness} are never touched. Nothing drops.</li>
- *   <li>Every destroyed block is put back after {@code effects.very.restore-seconds}, unless something else was
+ *       {@code effects.destruction.max-hardness} are never touched. Nothing drops.</li>
+ *   <li>Every destroyed block is put back after {@code effects.destruction.restore-seconds}, unless something else was
  *       built there in the meantime. Pending restores are saved to {@code restore.yml}, so a crash does not leave
  *       holes: they are repaired on the next start.</li>
  *   <li>Work is spread over ticks ({@code blocks-per-tick}), so one big blast cannot stall the server.</li>
@@ -79,14 +79,14 @@ final class Destruction {
 
     void crater(Player source, Location center, double radius) {
         var cfg = plugin.getConfig();
-        boolean askProtection = cfg.getBoolean("effects.very.fire-break-event", true);
+        boolean askProtection = cfg.getBoolean("effects.destruction.fire-break-event", true);
         if (askProtection && source == null) return; // nobody to ask for: leave the terrain alone
-        int max = Math.max(1, cfg.getInt("effects.very.max-blocks", 150));
-        int perTick = Math.max(1, cfg.getInt("effects.very.blocks-per-tick", 40));
-        double maxHard = cfg.getDouble("effects.very.max-hardness", 5.0);
-        int depth = Math.max(1, cfg.getInt("effects.very.crater-depth", 3));
-        int debrisCap = Math.max(0, cfg.getInt("effects.very.debris", 20));
-        long restoreMs = (long) (cfg.getDouble("effects.very.restore-seconds", 30) * 1000);
+        int max = Math.max(1, cfg.getInt("effects.destruction.max-blocks", 150));
+        int perTick = Math.max(1, cfg.getInt("effects.destruction.blocks-per-tick", 40));
+        double maxHard = cfg.getDouble("effects.destruction.max-hardness", 5.0);
+        int depth = Math.max(1, cfg.getInt("effects.destruction.crater-depth", 3));
+        int debrisCap = Math.max(0, cfg.getInt("effects.destruction.debris", 20));
+        long restoreMs = (long) (cfg.getDouble("effects.destruction.restore-seconds", 30) * 1000);
 
         List<Block> candidates = collect(center, radius, depth, max);
         if (candidates.isEmpty()) return;
@@ -202,7 +202,7 @@ final class Destruction {
 
     private void restoreDue() {
         long now = System.currentTimeMillis();
-        int budget = Math.max(1, plugin.getConfig().getInt("effects.very.blocks-per-tick", 40)) * 5;
+        int budget = Math.max(1, plugin.getConfig().getInt("effects.destruction.blocks-per-tick", 40)) * 5;
         while (budget-- > 0 && !pending.isEmpty() && pending.peek().at() <= now) {
             Pending p = pending.poll();
             if (!apply(p, false)) { // chunk or world not loaded: try again later

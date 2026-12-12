@@ -26,8 +26,13 @@ untested in game. The per-form "tuning notes" below list
 what is most likely to need a tweak. If `src/dialog` does not compile against your `dialogPaperApi`, delete the folder: the dusk choice falls back to
 clickable chat buttons automatically.
 
-## Effects (`effects.performative`)
-`"off"` (default) keeps the original lightweight particles. `"on"` adds shaped particles and display-entity effects (funnels, fire pillars, orbiting shards, rotating sigils). `"very"` also carves a **temporary** crater around big hits: every block is offered to protection plugins as a `BlockBreakEvent` by the caster, chests / spawners / bedrock / anything harder than `effects.very.max-hardness` are never touched, nothing drops, and blocks come back after `effects.very.restore-seconds` (pending restores are saved to `restore.yml`, so a crash repairs itself on the next start). `effects.very-worlds` limits where `very` may destroy blocks. Currently wired into Cataclysm, Hellcircle and Winter Storm; other skills call `plugin.fx()` to join in.
+## Effects
+Two independent switches in `config.yml` (`enhanced` is on by default, `destructive` is off), both only from `effects.min-tier` (default 3) up, so low tiers keep their original look:
+
+- `effects.enhanced` (on by default): extra visuals (funnels, fire pillars, orbiting shards, rotating sigils), made of particles and display entities. Never touches terrain.
+- `effects.destructive`: a **temporary** crater around big hits. Every block is offered to protection plugins as a `BlockBreakEvent` by the caster, chests / spawners / bedrock / anything harder than `effects.destruction.max-hardness` are never touched, nothing drops, and blocks come back after `effects.destruction.restore-seconds` (pending restores are saved to `restore.yml`, so a crash repairs itself on the next start). `effects.destructive-worlds` limits where it may break blocks.
+
+Wired into the second or third skill of every form (and Hollow's Bone Spear, which also draws back with a short Slowness, the "zoom in"; `bone_spear.windup-seconds: 0` turns that off). Other skills call `plugin.fx()` to join in.
 
 ## Controls
 **Shift + Space** toggles *skill mode* (tap both; holding them does not re-toggle). While it is on:

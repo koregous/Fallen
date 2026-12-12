@@ -60,13 +60,13 @@ public final class WinterStormSkill implements ActiveSkill {
         plugin.passives().cleanseNow(p); // anything already on you comes off the moment the storm starts
         p.getWorld().playSound(p.getLocation(), Sound.WEATHER_RAIN_ABOVE, 1.2f, 0.6f);
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 0.7f);
-        // performative on: a pillar on cast and shards that circle the caster for the whole storm. very: a temporary crater
+        // effects.enhanced: a pillar on cast and shards that circle the caster for the whole storm. effects.destructive: a temporary crater
         stopOrbits(p);
-        plugin.fx().pillar(p.getLocation(), Math.min(2.5, radius / 3), 14, 12, SNOW, ICE);
-        plugin.fx().blast(p, p.getLocation(), radius * 0.6);
+        plugin.fx().pillar(tier, p.getLocation(), Math.min(2.5, radius / 3), 14, 12, SNOW, ICE);
+        plugin.fx().blast(tier, p, p.getLocation(), radius * 0.6);
         orbits.put(p.getUniqueId(), List.of(
-                plugin.fx().orbit(p, 8, radius * 0.85, 1.0, 0.12, Material.BLUE_ICE, 0.35f, ICE),
-                plugin.fx().orbit(p, 5, radius * 0.5, 2.2, -0.18, Material.PACKED_ICE, 0.25f, SNOW)));
+                plugin.fx().orbit(tier, p, 8, radius * 0.85, 1.0, 0.12, Material.BLUE_ICE, 0.35f, ICE),
+                plugin.fx().orbit(tier, p, 5, radius * 0.5, 2.2, -0.18, Material.PACKED_ICE, 0.25f, SNOW)));
 
         BukkitTask task = new BukkitRunnable() {
             int ticks = 0;
