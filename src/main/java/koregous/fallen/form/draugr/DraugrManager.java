@@ -1,5 +1,6 @@
 package koregous.fallen.form.draugr;
 
+import koregous.fallen.fx.Fx;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.Form;
@@ -388,14 +389,29 @@ public final class DraugrManager {
         w.playSound(p.getLocation(), Sound.ENTITY_WITHER_SKELETON_AMBIENT, 1.2f, 0.5f);
         w.playSound(p.getLocation(), Sound.ENTITY_WARDEN_HEARTBEAT, 1.5f, 0.8f);
         new BukkitRunnable() {
+            Fx.Orbit orbit;
+            int shown = -1;
+
+            private void stopOrbit() {
+                if (orbit != null) { orbit.stop(); orbit = null; }
+            }
+
             @Override
             public void run() {
                 long nowMs = System.currentTimeMillis();
-                if (!p.isOnline() || p.isDead() || s.reckoningUntil == 0) { cancel(); return; }
+                if (!p.isOnline() || p.isDead() || s.reckoningUntil == 0) { stopOrbit(); cancel(); return; }
                 if (nowMs >= s.reckoningUntil) {
+                    stopOrbit();
                     endReckoning(p, s, true);
                     cancel();
                     return;
+                }
+                // effects.enhanced: soul fire floats round you, more of it as the Grudge bank fills
+                int want = Math.min(10, 3 + (int) (s.grudge / 5.0));
+                if (want != shown) {
+                    stopOrbit();
+                    orbit = plugin.fx().flameOrbit(tier, p, want, 1.3, 1.2, 0.12, Particle.SOUL_FIRE_FLAME);
+                    shown = want;
                 }
                 Location chest = p.getLocation().add(0, 1, 0);
                 p.getWorld().spawnParticle(Particle.DUST, chest, 10, 0.5, 0.8, 0.5, 0,
@@ -429,6 +445,10 @@ public final class DraugrManager {
         w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 0.6f);
         w.spawnParticle(Particle.EXPLOSION, at.clone().add(0, 1, 0), 3, 0.5, 0.3, 0.5, 0);
         w.spawnParticle(Particle.SOUL_FIRE_FLAME, at.clone().add(0, 0.5, 0), 80, radius / 3, 0.4, radius / 3, 0.12);
+        // effects.enhanced: the bank goes up as soul fire. effects.destructive: a crater
+        plugin.fx().pillar(tier, at, 2.0, 14, 10, Color.fromRGB(60, 200, 255), Color.WHITE);
+        plugin.fx().rise(tier, at, Math.min(4.0, radius * 0.5), 40, Particle.SOUL_FIRE_FLAME, 6);
+        plugin.fx().blast(tier, p, at, radius * 0.6);
         for (double a = 0; a < Math.PI * 2; a += Math.PI / 16) {
             w.spawnParticle(Particle.DUST, at.clone().add(Math.cos(a) * radius, 0.4, Math.sin(a) * radius), 2, 0.1, 0.1, 0.1, 0,
                     new Particle.DustOptions(Color.fromRGB(60, 150, 150), 1.6f));

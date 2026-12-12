@@ -6,7 +6,10 @@ import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.PlayerData;
 import koregous.fallen.model.Skill;
+import koregous.fallen.fx.Fx;
+import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -18,6 +21,7 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -26,7 +30,10 @@ public final class WinterStormSkill implements ActiveSkill {
     private static final Skill SK = Skill.WINTER_STORM;
     private final FallenPlugin plugin;
     private final FrostEffects frost;
+    private static final Color ICE = Color.fromRGB(150, 220, 255);
+    private static final Color SNOW = Color.WHITE;
     private final Map<UUID, BukkitTask> running = new HashMap<>();
+    private final Map<UUID, Fx.Orbit> orbits = new HashMap<>();
 
     public WinterStormSkill(FallenPlugin plugin, FrostEffects frost) {
         this.plugin = plugin;
@@ -53,6 +60,11 @@ public final class WinterStormSkill implements ActiveSkill {
         plugin.passives().cleanseNow(p); // anything already on you comes off the moment the storm starts
         p.getWorld().playSound(p.getLocation(), Sound.WEATHER_RAIN_ABOVE, 1.2f, 0.6f);
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 0.7f);
+        // effects.enhanced: a pillar on cast and a storm wall along the outline for the whole storm. effects.destructive: a temporary crater
+        stopOrbits(p);
+        plugin.fx().pillar(tier, p.getLocation(), Math.min(2.5, radius / 3), 14, 12, SNOW, ICE);
+        plugin.fx().blast(tier, p, p.getLocation(), radius * 0.6);
+        orbits.put(p.getUniqueId(), plugin.fx().stormWall(tier, p, radius, ICE, SNOW));
 
         BukkitTask task = new BukkitRunnable() {
             int ticks = 0;
@@ -87,9 +99,15 @@ public final class WinterStormSkill implements ActiveSkill {
         running.put(p.getUniqueId(), task);
     }
 
+    private void stopOrbits(Player p) {
+        Fx.Orbit wall = orbits.remove(p.getUniqueId());
+        if (wall != null) wall.stop();
+    }
+
     private void stop(Player p) {
         BukkitTask t = running.remove(p.getUniqueId());
         if (t != null) t.cancel();
+        stopOrbits(p);
         Session s = plugin.forms().peek(p);
         if (s != null) s.stormUntil = 0;
     }

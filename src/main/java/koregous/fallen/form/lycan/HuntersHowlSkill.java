@@ -1,5 +1,6 @@
 package koregous.fallen.form.lycan;
 
+import org.bukkit.Color;
 import koregous.fallen.skill.ActiveSkill;
 import koregous.fallen.skill.FrenzyTicket;
 import koregous.fallen.FallenPlugin;
@@ -73,6 +74,9 @@ public final class HuntersHowlSkill implements ActiveSkill {
         Location c = p.getLocation();
 
         w.playSound(c, Sound.ENTITY_WOLF_GROWL, 1.5f, 0.7f);
+        // effects.enhanced: a tall column of moonlight and motes hanging in the air around the pack
+        plugin.fx().pillar(tier, c, 1.8, 18, 16, Color.fromRGB(120, 170, 255), Color.WHITE);
+        plugin.fx().mist(tier, c, 5.0, 16, Color.fromRGB(150, 190, 255), Color.WHITE, 0.8, 3.2);
         for (int i = 0; i < 48; i++) {
             double a = Math.PI * 2 * i / 48;
             w.spawnParticle(Particle.CLOUD, c.clone().add(Math.cos(a) * radius, 0.3, Math.sin(a) * radius), 1, 0, 0, 0, 0);
@@ -83,6 +87,7 @@ public final class HuntersHowlSkill implements ActiveSkill {
             if (ally.getGameMode() == GameMode.SPECTATOR) continue;
             if (!ally.equals(p) && !plugin.targeting().isAlly(p, ally)) continue; // never buff an enemy player
             ally.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, buff, 0, false, true, true));
+            plugin.fx().rise(tier, ally.getLocation(), 0.7, 40, Particle.END_ROD, 4); // effects.enhanced
             if (tier >= 2 && choice == 1) {
                 ally.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, buff, 1, false, true, true));
             } else if (tier >= 2 && choice == 2) {

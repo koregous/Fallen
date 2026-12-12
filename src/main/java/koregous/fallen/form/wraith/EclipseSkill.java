@@ -29,6 +29,9 @@ import java.util.List;
  */
 public final class EclipseSkill implements ActiveSkill {
     private static final Skill SK = Skill.ECLIPSE;
+    private static final Color VIOLET = Color.fromRGB(140, 60, 220);
+    private static final Color CRIMSON = Color.fromRGB(215, 20, 45);
+    private static final Color DARK = Color.fromRGB(25, 5, 45);
     private final FallenPlugin plugin;
     private final WraithManager wraith;
 
@@ -87,6 +90,7 @@ public final class EclipseSkill implements ActiveSkill {
 
         long total = startDelay + (long) stepTicks * chain.size() + 10;
         s.eclipseUntil = System.currentTimeMillis() + total * 50L;
+        plugin.fx().dome(tier, from, zone, (int) total, CRIMSON, VIOLET); // effects.enhanced: a shadow dome over the zone
 
         new BukkitRunnable() {
             int ticks = 0;
@@ -119,6 +123,10 @@ public final class EclipseSkill implements ActiveSkill {
                 Location spot = WraithManager.behindTarget(e);
                 Location here = p.getLocation();
                 WraithManager.puff(here);
+                if (spot != null) { // effects.enhanced: the blink leaves a red trace and a spark of red where it lands
+                    plugin.fx().afterimage(tier, here, spot, CRIMSON);
+                    plugin.fx().pillar(tier, spot, 0.5, 3.0, 8, CRIMSON, DARK);
+                }
                 if (spot != null) {
                     spot.setPitch(here.getPitch());
                     p.teleport(spot);

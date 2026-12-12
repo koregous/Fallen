@@ -1,0 +1,34 @@
+# Playit executable
+playit.exe
+playit.toml
+
+# Server files
+test-*/server.jar
+test-*/eula.txt
+test-*/server.properties
+test-*/version.json
+
+# Server runtime directories
+test-*/world/
+test-*/world_nether/
+test-*/world_the_end/
+test-*/logs/
+test-*/cache/
+test-*/config/
+test-*/plugins/
+test-*/libraries/
+test-*/versions/
+test-*/usercache.json
+test-*/banned-*.json
+test-*/ops.json
+test-*/whitelist.json
+
+# Paper/Spigot files
+test-*/paper-*.jar
+test-*/spigot.yml
+test-*/bukkit.yml
+test-*/commands.yml
+test-*/help.yml
+test-*/permissions.yml
+test-*/paper-global.yml
+test-*/.paper-remapped/

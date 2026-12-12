@@ -1,5 +1,7 @@
 package koregous.fallen.form.frostling;
 
+import org.bukkit.Material;
+import org.bukkit.Color;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.Form;
@@ -34,6 +36,8 @@ import java.util.UUID;
  */
 public final class ColdSnapSkill implements ActiveSkill {
     private static final Skill SK = Skill.COLD_SNAP;
+    private static final Color ICE = Color.fromRGB(150, 220, 255);
+    private static final Color SNOW = Color.WHITE;
     private final FallenPlugin plugin;
     private final FrostEffects frost;
     private final Map<UUID, Charge> charges = new HashMap<>();
@@ -128,6 +132,8 @@ public final class ColdSnapSkill implements ActiveSkill {
                 }
             }
 
+            // effects.enhanced: little ice spikes grow along the outline as the cold closes in
+            if (ticks % 6 == 0) plugin.fx().spikes(tier, c, radius, 10, 0.4 + prog * 1.0, ICE, SNOW, false);
             // the cold closes in: enemies inside are slowed harder as the pulse gets closer
             if (ticks % 4 == 0) {
                 int slowMax = (int) plugin.tuning().flat(SK, "charge-enemy-slow-max-amplifier", 2);
@@ -232,6 +238,7 @@ public final class ColdSnapSkill implements ActiveSkill {
         w.playSound(c, Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 0.9f);
         for (double r = 1; r <= radius; r += Math.max(1, radius / 4)) FrostEffects.ring(c, r, (int) (12 + r * 6), 0.3);
         w.spawnParticle(Particle.SNOWFLAKE, c.clone().add(0, 1, 0), 40, radius / 3, 0.5, radius / 3, 0.05);
+        plugin.fx().spikes(tier, c, radius, Math.min(24, (int) (radius * 4) + 8), 2.6, ICE, SNOW, true); // effects.enhanced: spikes shoot up along the outline
 
         // who is frozen is decided before anything happens, so a Cold Snap cannot make a chain of shatters in one pulse
         List<LivingEntity> targets = new ArrayList<>();

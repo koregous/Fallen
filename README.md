@@ -1,4 +1,4 @@
-# Fallen - Night Forms (Paper 26.2)
+# Fallen - Night Forms (Paper 1.21.4 to 26.x)
 
 **A Minecraft transformation plugin with supernatural forms, combat abilities, and RPG progression.**
 
@@ -9,25 +9,30 @@ Transform into one of seven mythical creatures: Lycan, Fiend, Frostling, Wraith,
 Planned, not implemented: Harpy, Raiju and Siren.
 
 ## Requirements
-- Paper 26.2+ and **Java 25** (server and build)
-- Gradle 9.1+ (Java 25 support). No wrapper is included: run `gradle build`
-- **FallenCovenant** (soft dependency). Whenever it is installed Fallen provides Covenant's `FormService`. Night itself comes from `night.source`: `world` (default) is the plain world clock (tick 12000 to 24000, world `night.reference-world`), so `/time set night` works; `covenant` is opt-in and uses what Covenant says (`EventService.isNight`). Fallen is built against `fallencovenant-api` 1.9.0
+- Paper **1.21.4 or newer**, including 26.x. The server needs the Java version its Minecraft version requires (Java 21 for 1.21.x, Java 25 for 26.x). The jar itself is built for Java 21 and runs on both
+- Build: JDK 21 or newer and Gradle 8.5+. No wrapper is included: run `gradle build`
 - Optional: LibsDisguises (visual disguises, driven by console commands in `config.yml`). **Disguises are off by default** (`disguises.enabled: false`): they were annoying to play with. Nothing else depends on them
-- Fallen bundles no third-party code or assets. Paper API and Covenant API are `compileOnly`
+- Night is plain world time (tick 12000 to 24000 in `night.reference-world`), so `/time set night` works
+- Fallen bundles no third-party code or assets. Paper API is `compileOnly`
 
 ## Build
-Run `mvn install` in the FallenCovenant project first, so `fallencovenant-api` resolves from your local Maven repository. Then:
 ```
 gradle build
 ```
-Jar: `build/libs/Fallen-1.7.0.jar`. The Paper API version is set in `gradle.properties`
-(`paperApi=26.2.build.+`). Pin it to an exact published build once you have one working. To build against a newer Covenant API,
-change the version in `build.gradle.kts` (Fallen uses nothing added after 1.9.0).
+Jar: `build/libs/Fallen-<version>.jar`. The main code is compiled against the oldest supported Paper API (`paperApi` in `gradle.properties`), so it cannot use newer API by accident, and the same jar runs on newer servers. The dusk-choice Dialog UI (`src/dialog`) needs a newer API (`dialogPaperApi`, Paper 1.21.7+) and is loaded by reflection: on older servers, or if it fails to load, the choice falls back to clickable chat buttons automatically.
 
 **Status.** The plugin runs on the author's server. The death-bug fix and the Essence form unlocks were added after the last server test and are
 untested in game. The per-form "tuning notes" below list
-what is most likely to need a tweak. If `ui/DialogChoiceUi.java` does not compile on your Paper build, delete it: the dusk choice falls back to
+what is most likely to need a tweak. If `src/dialog` does not compile against your `dialogPaperApi`, delete the folder: the dusk choice falls back to
 clickable chat buttons automatically.
+
+## Effects
+Two independent switches in `config.yml` (`enhanced` is on by default, `destructive` is off), both only from `effects.min-tier` (default 3) up, so low tiers keep their original look:
+
+- `effects.enhanced` (on by default): extra visuals (funnels, fire pillars, orbiting shards, rotating sigils), made of particles and display entities. Never touches terrain.
+- `effects.destructive`: a **temporary** crater around big hits. Every block is offered to protection plugins as a `BlockBreakEvent` by the caster, chests / spawners / bedrock / anything harder than `effects.destruction.max-hardness` are never touched, nothing drops, and blocks come back after `effects.destruction.restore-seconds` (pending restores are saved to `restore.yml`, so a crash repairs itself on the next start). `effects.destructive-worlds` limits where it may break blocks.
+
+Wired into the second or third skill of every form (and Hollow's Bone Spear, which also draws back with a short Slowness, the "zoom in"; `bone_spear.windup-seconds: 0` turns that off). Other skills call `plugin.fx()` to join in.
 
 ## Controls
 **Shift + Space** toggles *skill mode* (tap both; holding them does not re-toggle). While it is on:
@@ -94,7 +99,7 @@ Each form has:
 - **Hollow:** Fragile summoner. Raise thrall minions from kills. Ultimate: Legion (empowered thralls).
 - **Ghoul:** Patient poison. Stack Venom over time for escalating damage. Ultimate: Blight (poison zone).
 ## What is implemented
-- Night comes from `night.source` (`world` by default, `covenant` opt-in via FallenCovenant), per-night state persisted (relog cannot reset the switch window). Fallen provides Covenant's `FormService` (`isMonster`)
+- Night comes from world time, per-night state persisted (relog cannot reset the switch window)
 - First-night dialog, "ask every dusk", last-form auto-apply with switch / stay-human buttons, opt-out
 - Essence form unlocks: free forms, tiered prices, the Forms screen and `/forms unlock`, locked forms shown with their price, existing players grandfathered
 - Forms screen (paged, both modes), permanent-mode switch cost and cooldown, data-driven Upgrades tabs (paged past 7 forms)
@@ -129,7 +134,6 @@ Each form has:
   to shine, so that has to be tuned there.
 
 ## Integration
-- **FallenCovenant** (soft dependency): `FallenFormService` provides Covenant's `FormService` (a player is a monster only while transformed). With `night.source: covenant`, night also comes from Covenant.
 - **Hooks for other plugins** (set at runtime, nothing else is required):
   - `FallenAPI.setBannerZoneProvider(...)` (Essence multiplier in zones, Hunter's Howl tier 3 reveal and mark)
   - `FallenAPI.setRestrictionProvider(...)` (block casting during sieges)

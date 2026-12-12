@@ -1,5 +1,6 @@
 package koregous.fallen.form.hollow;
 
+import org.bukkit.Color;
 import koregous.fallen.skill.ActiveSkill;
 import koregous.fallen.skill.FrenzyTicket;
 import koregous.fallen.FallenPlugin;
@@ -23,6 +24,7 @@ import java.util.List;
 /** Skill 2: consume your nearest Thrall. You heal and it explodes, hurting nearby enemies. */
 public final class SoulHarvestSkill implements ActiveSkill {
     private static final Skill SK = Skill.SOUL_HARVEST;
+    private static final Color SOUL = Color.fromRGB(60, 200, 255);
     private final FallenPlugin plugin;
     private final HollowManager hollow;
 
@@ -57,11 +59,16 @@ public final class SoulHarvestSkill implements ActiveSkill {
         for (Vex v : new ArrayList<>(use)) {
             Location at = v.getLocation();
             World w = at.getWorld();
+            for (int k = 0; k < 3; k++) { // effects.enhanced: the Thrall's soul rushes to you
+                plugin.fx().stream(tier, at, () -> p.isValid() ? p.getLocation().add(0, 1.2, 0) : null, SOUL, Color.WHITE, 8);
+            }
             hollow.consume(v);
             w.spawnParticle(Particle.SOUL_FIRE_FLAME, at, 40, radius / 3, 0.5, radius / 3, 0.08);
             w.spawnParticle(Particle.EXPLOSION, at, 1, 0, 0, 0, 0);
             w.playSound(at, Sound.ENTITY_VEX_DEATH, 1.2f, 0.5f);
             w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.4f);
+            plugin.fx().pillar(tier, at, Math.min(2.0, radius / 2), 4, 8, SOUL, Color.WHITE); // effects.enhanced
+            plugin.fx().blast(tier, p, at, radius); // effects.destructive
             for (LivingEntity e : w.getNearbyLivingEntities(at, radius)) {
                 if (!plugin.targeting().isTarget(p, e)) continue;
                 plugin.skills().deal(p, SK, e, dmg);

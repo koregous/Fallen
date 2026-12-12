@@ -218,6 +218,12 @@ public final class HuntingGroundSkill implements ActiveSkill {
                             new Particle.DustOptions(BLOOD, 1.4f));
                 }
                 if (ticks % 10 == 0) fieldPulse(p, f, tier, choice);
+                // effects.enhanced: a blood-red sigil lifted off the ground, motes hanging in the air, and claw slashes at head height
+                if (ticks % 5 == 0) {
+                    plugin.fx().sigil(tier, f.center().clone().add(0, 1.0, 0), f.radius(), ticks, BLOOD, Color.fromRGB(90, 0, 10), Particle.FLAME);
+                    plugin.fx().mist(tier, f.center(), f.radius(), 10, BLOOD, Color.fromRGB(90, 0, 10), 0.6, 3.4);
+                }
+                if (ticks % 20 == 0) plugin.fx().claws(tier, f.center(), f.radius(), BLOOD);
                 if (ticks % 20 == 0) {
                     Telegraph.ring(f.center(), f.radius(), BLOOD, 1.2f);
                     if (!plugin.skills().hudShowing(cur)) { // the skill bar HUD already shows the timer when it is open

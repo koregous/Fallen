@@ -1,5 +1,8 @@
 package koregous.fallen.form.ghoul;
 
+import org.bukkit.Material;
+import org.bukkit.Color;
+import koregous.fallen.fx.Fx;
 import koregous.fallen.skill.ActiveSkill;
 import koregous.fallen.skill.FrenzyTicket;
 import koregous.fallen.FallenPlugin;
@@ -29,6 +32,9 @@ public final class BlightSkill implements ActiveSkill {
     private final FallenPlugin plugin;
     private final VenomManager venom;
     private final Map<UUID, BukkitTask> running = new HashMap<>();
+    private final Map<UUID, Fx.Orbit> orbits = new HashMap<>();
+    private static final Color VENOM = Color.fromRGB(110, 190, 60);
+    private static final Color ROT = Color.fromRGB(78, 105, 24);
 
     public BlightSkill(FallenPlugin plugin, VenomManager venom) {
         this.plugin = plugin;
@@ -48,6 +54,7 @@ public final class BlightSkill implements ActiveSkill {
 
         BukkitTask old = running.remove(p.getUniqueId());
         if (old != null) old.cancel();
+        stopOrbit(p);
         final long end = System.currentTimeMillis() + ms;
         s.blightUntil = end;
         s.blightTier = tier;
@@ -57,6 +64,8 @@ public final class BlightSkill implements ActiveSkill {
         pw.playSound(p.getLocation(), Sound.ENTITY_ZOMBIE_VILLAGER_CURE, 1.2f, 0.5f);
         pw.playSound(p.getLocation(), Sound.ENTITY_WITCH_AMBIENT, 1f, 0.6f);
         plugin.skills().grantFullCharge(p);
+        // effects.enhanced: spores circle the caster for the whole cloud
+        orbits.put(p.getUniqueId(), plugin.fx().orbit(tier, p, 6, radius * 0.6, 1.0, 0.07, Material.MOSS_BLOCK, 0.22f, VENOM));
 
         BukkitTask task = new BukkitRunnable() {
             int ticks = 0;
@@ -83,6 +92,7 @@ public final class BlightSkill implements ActiveSkill {
                             VenomManager.VENOM_DUST);
                 }
 
+                plugin.fx().sigil(tier, c, radius, ticks, VENOM, ROT, Particle.HAPPY_VILLAGER); // effects.enhanced
                 boolean stack = ticks % 10 == 0; // one stack per half second
                 double r2 = radius * radius;
                 for (LivingEntity e : w.getNearbyLivingEntities(c, radius)) {
@@ -96,9 +106,15 @@ public final class BlightSkill implements ActiveSkill {
         running.put(p.getUniqueId(), task);
     }
 
+    private void stopOrbit(Player p) {
+        Fx.Orbit o = orbits.remove(p.getUniqueId());
+        if (o != null) o.stop();
+    }
+
     private void stop(Player p, long end) {
         BukkitTask task = running.remove(p.getUniqueId());
         if (task != null) task.cancel();
+        stopOrbit(p);
         Session s = plugin.forms().peek(p);
         if (s != null && s.blightUntil == end) {
             s.blightUntil = 0;

@@ -307,8 +307,8 @@ public final class FallenCommand {
     }
 
     /**
-     * The override moves the reference world's clock and lets the night source (Covenant, or plain world time
-     * without it) notice, instead of keeping a second, private idea of night here.
+     * The override moves the reference world's clock and lets the night clock notice, instead of keeping a
+     * second, private idea of night here.
      */
     private int night(CommandContext<CommandSourceStack> ctx, boolean on) {
         org.bukkit.World w = plugin.clock().reference();
@@ -321,9 +321,7 @@ public final class FallenCommand {
             return Command.SINGLE_SUCCESS;
         }
         w.setTime(on ? 13000L : 1000L);
-        say(ctx, plugin.clock().covenantSource()
-                ? "World time set. The night starts or ends once FallenCovenant notices."
-                : "World time set. The night starts or ends within a second.");
+        say(ctx, "World time set. The night starts or ends within a second.");
         return Command.SINGLE_SUCCESS;
     }
 

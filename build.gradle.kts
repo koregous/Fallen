@@ -6,25 +6,34 @@ group = "koregous.fallen"
 version = "1.7.8"
 
 repositories {
-    // FallenCovenant API: run `mvn install` in the FallenCovenant project first
-    mavenLocal()
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
 }
 
+// The main code is compiled against the OLDEST supported Paper API (paperApi), so it cannot use anything newer by
+// accident. A jar built this way runs on that version and on newer ones (1.21.x and 26.x).
+// The Dialog UI needs a newer API, so it lives in its own source set (src/dialog) compiled against dialogPaperApi.
+// It is loaded by reflection (ui/ChoiceUi) and the plugin falls back to chat buttons when it cannot load.
+val dialog: SourceSet by sourceSets.creating {
+    compileClasspath += sourceSets.main.get().output
+}
+
 dependencies {
     compileOnly("io.papermc.paper:paper-api:${property("paperApi")}")
-    compileOnly("com.fallenserver:fallencovenant-api:1.9.0")
+    "dialogCompileOnly"("io.papermc.paper:paper-api:${property("dialogPaperApi")}")
 }
 
 java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of(25))
+    toolchain.languageVersion.set(JavaLanguageVersion.of(21))
 }
 
 tasks {
-    compileJava {
+    withType<JavaCompile>().configureEach {
         options.encoding = "UTF-8"
-        options.release.set(25)
+        options.release.set(21)
+    }
+    jar {
+        from(dialog.output)
     }
     processResources {
         filesMatching("plugin.yml") {
