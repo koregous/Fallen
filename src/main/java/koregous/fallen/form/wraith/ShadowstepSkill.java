@@ -13,6 +13,7 @@ import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.Color;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.RayTraceResult;
@@ -61,6 +62,7 @@ public final class ShadowstepSkill implements ActiveSkill {
         if (tier >= 2 && choice == 2) vanishBurst(p, from);
 
         WraithManager.puff(from);
+        plugin.fx().afterimage(tier, from, from.clone().add(0, 1.5, 0), Color.fromRGB(140, 60, 220)); // effects.enhanced: violet vertical streak at departure
         World w = from.getWorld();
         w.playSound(from, Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.4f);
 
@@ -69,6 +71,7 @@ public final class ShadowstepSkill implements ActiveSkill {
         p.teleport(dest);
         p.setFallDistance(0);
         WraithManager.puff(dest);
+        plugin.fx().afterimage(tier, dest, dest.clone().add(0, 1.5, 0), Color.fromRGB(140, 60, 220)); // effects.enhanced: violet vertical streak at arrival
         w.playSound(dest, Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.8f);
 
         long now = System.currentTimeMillis();
