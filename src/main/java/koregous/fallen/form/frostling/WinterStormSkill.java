@@ -60,9 +60,8 @@ public final class WinterStormSkill implements ActiveSkill {
         plugin.passives().cleanseNow(p); // anything already on you comes off the moment the storm starts
         p.getWorld().playSound(p.getLocation(), Sound.WEATHER_RAIN_ABOVE, 1.2f, 0.6f);
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 0.7f);
-        // performative on: an ice burst on cast and shards that circle the caster for the whole storm. very: a temporary crater
+        // performative on: a pillar on cast and shards that circle the caster for the whole storm. very: a temporary crater
         stopOrbits(p);
-        plugin.fx().shockwave(p.getLocation(), radius, Material.BLUE_ICE, ICE, 12);
         plugin.fx().pillar(p.getLocation(), Math.min(2.5, radius / 3), 14, 12, SNOW, ICE);
         plugin.fx().blast(p, p.getLocation(), radius * 0.6);
         orbits.put(p.getUniqueId(), List.of(
@@ -88,7 +87,6 @@ public final class WinterStormSkill implements ActiveSkill {
                 w.spawnParticle(Particle.SNOWFLAKE, c.clone().add(0, 3, 0), 25, radius * 0.5, 0.5, radius * 0.5, 0.02);
                 w.spawnParticle(Particle.CLOUD, c.clone().add(0, 3.6, 0), 4, radius * 0.4, 0.15, radius * 0.4, 0.0);
                 FrostEffects.ring(c, radius, 28, 0.2);
-                if (ticks % 20 == 0) plugin.fx().shockwave(c, radius, Material.PACKED_ICE, ICE, 8);
 
                 boolean pulse = pulseDamage > 0 && ticks % 20 == 0;
                 for (LivingEntity e : w.getNearbyLivingEntities(c, radius)) {

@@ -95,39 +95,6 @@ public final class Fx {
         }
     }
 
-    /**
-     * A wall of blocks that races outwards from the centre, flattening as it goes. Made of display entities, so the
-     * client animates it: one update per segment, not one per tick.
-     */
-    public void shockwave(Location c, double radius, Material block, Color glow, int ticks) {
-        World w = c.getWorld();
-        if (!on(w)) return;
-        int cap = plugin.getConfig().getInt("effects.display.max-ring-segments", 36);
-        int n = Math.max(12, Math.min(cap, (int) (radius * 4)));
-        BlockData data = block.createBlockData();
-        float chord = (float) (Math.PI * 2 * radius / n * 1.35);
-        for (int i = 0; i < n; i++) {
-            double a = Math.PI * 2 * i / n;
-            Transformation start = ringSegment(a, 0.6, 0.35f, 0.9f, 0.35f);
-            Transformation end = ringSegment(a, radius, chord, 0.12f, 0.35f);
-            BlockDisplay d = w.spawn(c, BlockDisplay.class, e -> {
-                e.setBlock(data);
-                e.setTransformation(start);
-                e.setBrightness(new Display.Brightness(15, 15));
-                e.setGlowing(true);
-                e.setGlowColorOverride(glow);
-                e.setPersistent(false);
-            });
-            track(d, ticks + 4L);
-            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-                if (!d.isValid()) return;
-                d.setInterpolationDelay(0);
-                d.setInterpolationDuration(ticks);
-                d.setTransformation(end);
-            }, 2L);
-        }
-    }
-
     /** A rising double helix of fire, for impacts. */
     public void pillar(Location c, double radius, double height, int ticks, Color from, Color to) {
         World w = c.getWorld();
@@ -282,18 +249,5 @@ public final class Fx {
         rot.transform(t);
         t.negate();
         return new Transformation(t, rot, new Vector3f(size, size, size), new Quaternionf());
-    }
-
-    /**
-     * A box of size (sx, sy, sz) standing on the ground at angle {@code a} and distance {@code r} from the
-     * centre, its long side along the tangent. The translation is corrected for the display scaling around its
-     * corner, so the box is centred on the point and its bottom stays on the ground whatever sy is.
-     */
-    private static Transformation ringSegment(double a, double r, float sx, float sy, float sz) {
-        Quaternionf rot = new Quaternionf().rotateY((float) -(a + Math.PI / 2));
-        Vector3f half = new Vector3f(sx / 2f, 0f, sz / 2f);
-        rot.transform(half);
-        Vector3f t = new Vector3f((float) (Math.cos(a) * r) - half.x, 0.05f, (float) (Math.sin(a) * r) - half.z);
-        return new Transformation(t, rot, new Vector3f(sx, sy, sz), new Quaternionf());
     }
 }

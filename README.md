@@ -27,7 +27,7 @@ what is most likely to need a tweak. If `src/dialog` does not compile against yo
 clickable chat buttons automatically.
 
 ## Effects (`effects.performative`)
-`"off"` (default) keeps the original lightweight particles. `"on"` adds shaped particles and display-entity effects (shockwaves, funnels, fire pillars). `"very"` also carves a **temporary** crater around big hits: every block is offered to protection plugins as a `BlockBreakEvent` by the caster, chests / spawners / bedrock / anything harder than `effects.very.max-hardness` are never touched, nothing drops, and blocks come back after `effects.very.restore-seconds` (pending restores are saved to `restore.yml`, so a crash repairs itself on the next start). `effects.very-worlds` limits where `very` may destroy blocks. Currently wired into Cataclysm; other skills call `plugin.fx()` to join in.
+`"off"` (default) keeps the original lightweight particles. `"on"` adds shaped particles and display-entity effects (funnels, fire pillars, orbiting shards, rotating sigils). `"very"` also carves a **temporary** crater around big hits: every block is offered to protection plugins as a `BlockBreakEvent` by the caster, chests / spawners / bedrock / anything harder than `effects.very.max-hardness` are never touched, nothing drops, and blocks come back after `effects.very.restore-seconds` (pending restores are saved to `restore.yml`, so a crash repairs itself on the next start). `effects.very-worlds` limits where `very` may destroy blocks. Currently wired into Cataclysm, Hellcircle and Winter Storm; other skills call `plugin.fx()` to join in.
 
 ## Controls
 **Shift + Space** toggles *skill mode* (tap both; holding them does not re-toggle). While it is on:

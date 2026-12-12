@@ -11,7 +11,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
-import org.bukkit.Material;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -92,10 +91,7 @@ public final class HellcircleSkill implements ActiveSkill {
                 if (!p.isOnline() || ticks > totalTicks) { cancel(); return; }
                 Telegraph.drawCircle(center, radius, ticks);
                 plugin.fx().sigil(center, radius, ticks, SOUL, VIOLET); // performative on/very
-                if (ticks % 15 == 0) {
-                    pulse(p, center, radius, dmg, slow, pulls, pull);
-                    plugin.fx().shockwave(center, radius, Material.SHROOMLIGHT, SOUL, 8);
-                }
+                if (ticks % 15 == 0) pulse(p, center, radius, dmg, slow, pulls, pull);
             }
         }.runTaskTimer(plugin, 0L, 5L);
     }
@@ -106,8 +102,7 @@ public final class HellcircleSkill implements ActiveSkill {
         w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.9f, 0.7f);
         w.spawnParticle(Particle.LAVA, c, 25, radius / 2, 0.2, radius / 2, 0);
         w.spawnParticle(Particle.FLAME, c, 40, radius / 2, 0.3, radius / 2, 0.08);
-        // performative on: a fire wall races across the circle and a pillar rises. very: also a temporary crater
-        plugin.fx().shockwave(c, radius, Material.MAGMA_BLOCK, EMBER, 12);
+        // performative on: a pillar rises. very: also a temporary crater
         plugin.fx().pillar(c, Math.min(2.5, radius / 3), 12, 10, EMBER, VIOLET);
         plugin.fx().blast(p, c, radius);
         for (LivingEntity e : w.getNearbyLivingEntities(c, radius, 3.0, radius)) {
@@ -190,7 +185,6 @@ public final class HellcircleSkill implements ActiveSkill {
         w.playSound(dest, Sound.ENTITY_BLAZE_SHOOT, 1f, 0.7f);
         w.spawnParticle(Particle.FLAME, dest.clone().add(0, 0.5, 0), 40, r / 2, 0.3, r / 2, 0.08);
         w.spawnParticle(Particle.LAVA, dest.clone().add(0, 0.5, 0), 10, r / 2, 0.2, r / 2, 0);
-        plugin.fx().shockwave(dest, r, Material.MAGMA_BLOCK, EMBER, 8);
         plugin.fx().pillar(dest, 1.2, 8, 8, EMBER, VIOLET);
         for (LivingEntity e : w.getNearbyLivingEntities(dest, r)) {
             if (!plugin.targeting().isTarget(p, e)) continue;

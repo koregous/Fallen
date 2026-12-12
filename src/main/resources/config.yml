@@ -285,12 +285,11 @@ kill-chain:                     # killing a hostile shortens cooldowns: momentum
 effects:
   # How much spectacle skills produce. Keep the quotes: unquoted off / on are read as true / false by YAML (both still work).
   #   "off":  the original lightweight particles
-  #   "on":   shaped particles plus display-entity effects (shockwaves, funnels, pillars). Never touches terrain.
+  #   "on":   shaped particles plus display-entity effects (funnels, pillars, orbiting shards). Never touches terrain.
   #   "very": everything in "on", plus real but TEMPORARY block destruction around big hits
   performative: "off"
   very-worlds: ["*"]            # worlds where "very" may destroy blocks; anywhere else it behaves like "on". [] = none
   display:                      # used by "on" and "very"
-    max-ring-segments: 36       # display entities per shockwave ring
     max-orbit-shards: 12        # display entities per orbiting ring (Winter Storm shards...)
   very:
     fire-break-event: true      # ask protection plugins (WorldGuard, claims...) via a BlockBreakEvent for every block. Leave on.
