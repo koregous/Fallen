@@ -410,7 +410,7 @@ public final class DraugrManager {
                 int want = Math.min(10, 3 + (int) (s.grudge / 5.0));
                 if (want != shown) {
                     stopOrbit();
-                    orbit = plugin.fx().orbit(tier, p, want, 1.4, 0.12, Material.BONE_BLOCK, 0.28f, Color.fromRGB(60, 150, 150));
+                    orbit = plugin.fx().orbit(tier, p, want, 1.4, 1.2, 0.12, Material.BONE_BLOCK, 0.28f, Color.fromRGB(60, 150, 150));
                     shown = want;
                 }
                 Location chest = p.getLocation().add(0, 1, 0);

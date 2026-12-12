@@ -65,7 +65,7 @@ public final class BlightSkill implements ActiveSkill {
         pw.playSound(p.getLocation(), Sound.ENTITY_WITCH_AMBIENT, 1f, 0.6f);
         plugin.skills().grantFullCharge(p);
         // effects.enhanced: spores circle the caster for the whole cloud
-        orbits.put(p.getUniqueId(), plugin.fx().orbit(tier, p, 6, radius * 0.6, 0.07, Material.MOSS_BLOCK, 0.22f, VENOM));
+        orbits.put(p.getUniqueId(), plugin.fx().orbit(tier, p, 6, radius * 0.6, 1.0, 0.07, Material.MOSS_BLOCK, 0.22f, VENOM));
 
         BukkitTask task = new BukkitRunnable() {
             int ticks = 0;
