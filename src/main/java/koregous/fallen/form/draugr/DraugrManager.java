@@ -406,11 +406,11 @@ public final class DraugrManager {
                     cancel();
                     return;
                 }
-                // effects.enhanced: bone shards circle you, more of them as the Grudge bank fills
+                // effects.enhanced: soul fire floats round you, more of it as the Grudge bank fills
                 int want = Math.min(10, 3 + (int) (s.grudge / 5.0));
                 if (want != shown) {
                     stopOrbit();
-                    orbit = plugin.fx().orbit(tier, p, want, 1.4, 1.2, 0.12, Material.BONE_BLOCK, 0.28f, Color.fromRGB(60, 150, 150));
+                    orbit = plugin.fx().flameOrbit(tier, p, want, 1.3, 1.2, 0.12, Particle.SOUL_FIRE_FLAME);
                     shown = want;
                 }
                 Location chest = p.getLocation().add(0, 1, 0);
@@ -445,9 +445,9 @@ public final class DraugrManager {
         w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 0.6f);
         w.spawnParticle(Particle.EXPLOSION, at.clone().add(0, 1, 0), 3, 0.5, 0.3, 0.5, 0);
         w.spawnParticle(Particle.SOUL_FIRE_FLAME, at.clone().add(0, 0.5, 0), 80, radius / 3, 0.4, radius / 3, 0.12);
-        // effects.enhanced: the whole bank flies outwards as bone. effects.destructive: a crater
-        plugin.fx().shards(tier, at.clone().add(0, 0.4, 0), Material.BONE_BLOCK, 12, 1.6);
-        plugin.fx().pillar(tier, at, 2.0, 14, 10, Color.fromRGB(60, 150, 150), Color.fromRGB(230, 225, 200));
+        // effects.enhanced: the bank goes up as soul fire. effects.destructive: a crater
+        plugin.fx().pillar(tier, at, 2.0, 14, 10, Color.fromRGB(60, 200, 255), Color.WHITE);
+        plugin.fx().rise(tier, at, Math.min(4.0, radius * 0.5), 40, Particle.SOUL_FIRE_FLAME, 6);
         plugin.fx().blast(tier, p, at, radius * 0.6);
         for (double a = 0; a < Math.PI * 2; a += Math.PI / 16) {
             w.spawnParticle(Particle.DUST, at.clone().add(Math.cos(a) * radius, 0.4, Math.sin(a) * radius), 2, 0.1, 0.1, 0.1, 0,

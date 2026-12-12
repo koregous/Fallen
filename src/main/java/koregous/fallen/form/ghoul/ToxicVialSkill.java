@@ -112,6 +112,7 @@ public final class ToxicVialSkill implements ActiveSkill {
                 w.spawnParticle(Particle.DUST, at.clone().add(0, 0.5, 0), 40, radius * 0.4, 0.4, radius * 0.4, 0, VenomManager.VENOM_DUST);
                 plugin.fx().sphereBurst(tier, at.clone().add(0, 0.6, 0), radius * 0.7, VENOM, VENOM_DARK, 5); // effects.enhanced
                 plugin.fx().rise(tier, at, radius * 0.8, fieldTicks, Particle.HAPPY_VILLAGER, 3);
+                plugin.fx().levelUp(tier, at, Math.min(1.6, radius * 0.4), 16, VENOM, Color.WHITE); // a level-up burst of sparks
                 venom.field(p, at, radius, fieldTicks, weeping);
                 for (LivingEntity e : w.getNearbyLivingEntities(at, radius, 2.5, radius)) {
                     if (plugin.targeting().isTarget(p, e)) plugin.skills().touch(p, SK, e); // training dummy checkmark

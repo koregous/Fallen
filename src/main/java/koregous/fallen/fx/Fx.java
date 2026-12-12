@@ -399,24 +399,172 @@ public final class Fx {
         }.runTaskTimer(plugin, 0L, 5L);
     }
 
-    /** Three parallel claw marks scratched into the ground at a random spot of a field. */
+    /** Three parallel claw slashes hanging in the air at a random spot of a field, at about head height. */
     public void claws(int tier, Location center, double radius, Color color) {
         if (!extra(tier)) return;
         World w = center.getWorld();
         ThreadLocalRandom rnd = ThreadLocalRandom.current();
         double ang = rnd.nextDouble() * Math.PI * 2;
         double dist = rnd.nextDouble() * radius * 0.8;
-        Location o = center.clone().add(Math.cos(ang) * dist, 0.15, Math.sin(ang) * dist);
-        double dir = rnd.nextDouble() * Math.PI;
-        Vector along = new Vector(Math.cos(dir), 0, Math.sin(dir));
-        Vector side = new Vector(-along.getZ(), 0, along.getX()).multiply(0.45);
-        Particle.DustOptions opts = new Particle.DustOptions(color, 1.5f);
+        Location o = center.clone().add(Math.cos(ang) * dist, 1.0 + rnd.nextDouble() * 1.0, Math.sin(ang) * dist);
+        double yaw = rnd.nextDouble() * Math.PI; // which way the slash plane faces
+        double ax = Math.cos(yaw), az = Math.sin(yaw);
+        Particle.DustOptions opts = new Particle.DustOptions(color, 1.8f);
         for (int k = -1; k <= 1; k++) {
-            for (double d = -1.2; d <= 1.2; d += 0.3) {
-                w.spawnParticle(Particle.DUST, o.clone().add(along.clone().multiply(d)).add(side.clone().multiply(k)),
-                        1, 0, 0, 0, 0, opts);
+            for (double sNorm = -1.0; sNorm <= 1.0; sNorm += 0.12) {
+                double along = sNorm * 0.6 + k * 0.5;
+                double curve = 0.15 * (1 - sNorm * sNorm);
+                w.spawnParticle(Particle.DUST, o.getX() + ax * along + az * curve, o.getY() - sNorm * 1.1,
+                        o.getZ() + az * along - ax * curve, 1, 0, 0, 0, 0, opts);
             }
         }
+    }
+
+    /** Drifting motes hanging in the air above a field (atmosphere you can see from the side). Call every few ticks. */
+    public void mist(int tier, Location c, double radius, int count, Color from, Color to, double minH, double maxH) {
+        if (!extra(tier)) return;
+        World w = c.getWorld();
+        Particle.DustTransition dust = new Particle.DustTransition(from, to, 1.8f);
+        ThreadLocalRandom rnd = ThreadLocalRandom.current();
+        for (int i = 0; i < count; i++) {
+            double a = rnd.nextDouble() * Math.PI * 2;
+            double d = Math.sqrt(rnd.nextDouble()) * radius;
+            w.spawnParticle(Particle.DUST_COLOR_TRANSITION, c.getX() + Math.cos(a) * d,
+                    c.getY() + minH + rnd.nextDouble() * (maxH - minH), c.getZ() + Math.sin(a) * d, 1, 0, 0, 0, 0, dust);
+        }
+    }
+
+    /** Thin spikes of ice rising along the outline of a circle. {@code grow} makes them shoot up over a few ticks. */
+    public void spikes(int tier, Location c, double radius, int count, double height, Color a, Color b, boolean grow) {
+        if (!extra(tier)) return;
+        World w = c.getWorld();
+        Particle.DustTransition dust = new Particle.DustTransition(a, b, 1.5f);
+        ThreadLocalRandom rnd = ThreadLocalRandom.current();
+        double phase = rnd.nextDouble() * Math.PI * 2;
+        double[] xs = new double[count], zs = new double[count], hs = new double[count];
+        for (int i = 0; i < count; i++) {
+            double ang = phase + i * (Math.PI * 2 / count);
+            xs[i] = c.getX() + Math.cos(ang) * radius;
+            zs[i] = c.getZ() + Math.sin(ang) * radius;
+            hs[i] = height * (0.7 + rnd.nextDouble() * 0.6);
+        }
+        double baseY = c.getY() + 0.1;
+        int frames = grow ? 4 : 1;
+        new BukkitRunnable() {
+            int f = 0;
+
+            @Override
+            public void run() {
+                f++;
+                if (f > frames) { cancel(); return; }
+                for (int i = 0; i < count; i++) {
+                    double from = hs[i] * (f - 1) / frames;
+                    double to = hs[i] * f / frames;
+                    for (double y = from; y <= to; y += 0.3) {
+                        double narrow = 1 - y / hs[i]; // wide at the base, a point at the tip
+                        w.spawnParticle(Particle.DUST_COLOR_TRANSITION, xs[i], baseY + y, zs[i],
+                                1 + (int) (narrow * 2), 0.02 + 0.12 * narrow, 0, 0.02 + 0.12 * narrow, 0, dust);
+                    }
+                    if (f == frames) w.spawnParticle(Particle.SNOWFLAKE, xs[i], baseY + hs[i], zs[i], 2, 0.05, 0.05, 0.05, 0.01);
+                }
+            }
+        }.runTaskTimer(plugin, 0L, 1L);
+    }
+
+    /** A sparkling double helix climbing from a point, like the vanilla level-up burst. */
+    public void levelUp(int tier, Location c, double radius, int ticks, Color from, Color to) {
+        if (!extra(tier)) return;
+        World w = c.getWorld();
+        Particle.DustTransition dust = new Particle.DustTransition(from, to, 1.1f);
+        new BukkitRunnable() {
+            int t = 0;
+
+            @Override
+            public void run() {
+                t++;
+                if (t > ticks) { cancel(); return; }
+                double f = t / (double) ticks;
+                double r = radius * (1 - 0.5 * f);
+                double y = 0.2 + 2.8 * f;
+                for (int strand = 0; strand < 2; strand++) {
+                    double a = t * 0.8 + strand * Math.PI;
+                    double x = c.getX() + Math.cos(a) * r, z = c.getZ() + Math.sin(a) * r;
+                    w.spawnParticle(Particle.HAPPY_VILLAGER, x, c.getY() + y, z, 1, 0.03, 0.03, 0.03, 0);
+                    w.spawnParticle(Particle.DUST_COLOR_TRANSITION, x, c.getY() + y - 0.3, z, 1, 0, 0, 0, 0, dust);
+                }
+            }
+        }.runTaskTimer(plugin, 1L, 1L);
+    }
+
+    /**
+     * Flames that circle a moving entity, each with a short comet tail. Particles only, no entities.
+     * {@code speed} is radians per tick (negative turns the other way).
+     */
+    public Orbit flameOrbit(int tier, LivingEntity anchor, int count, double radius, double height, double speed, Particle flame) {
+        if (!extra(tier)) return Orbit.NONE;
+        int n = Math.max(1, Math.min(count, 12));
+        Orbit orbit = new Orbit(this, List.of());
+        orbit.task = new BukkitRunnable() {
+            int t = 0;
+
+            @Override
+            public void run() {
+                if (!anchor.isValid()) { orbit.stop(); return; }
+                t += 2;
+                Location base = anchor.getLocation();
+                World w = base.getWorld();
+                for (int i = 0; i < n; i++) {
+                    double a0 = t * speed + i * (Math.PI * 2 / n);
+                    double bob = 0.3 * Math.sin(t * 0.15 + i);
+                    for (int tail = 0; tail < 3; tail++) {
+                        double a = a0 - Math.signum(speed) * tail * 0.12;
+                        w.spawnParticle(flame, base.getX() + Math.cos(a) * radius, base.getY() + height + bob - tail * 0.08,
+                                base.getZ() + Math.sin(a) * radius, 1, 0.02, 0.04, 0.02, 0);
+                    }
+                }
+            }
+        }.runTaskTimer(plugin, 2L, 2L);
+        return orbit;
+    }
+
+    /**
+     * A storm wall that follows an entity: slow spiral columns of snow along the outline, and wind streaks racing the
+     * other way inside them. Particles only. Stop the handle when the storm ends.
+     */
+    public Orbit stormWall(int tier, LivingEntity anchor, double radius, Color a, Color b) {
+        if (!extra(tier)) return Orbit.NONE;
+        Particle.DustTransition dust = new Particle.DustTransition(a, b, 1.5f);
+        Orbit orbit = new Orbit(this, List.of());
+        orbit.task = new BukkitRunnable() {
+            int t = 0;
+
+            @Override
+            public void run() {
+                if (!anchor.isValid()) { orbit.stop(); return; }
+                t += 2;
+                Location base = anchor.getLocation();
+                World w = base.getWorld();
+                for (int col = 0; col < 3; col++) { // spiral columns along the outline
+                    for (int i = 0; i < 8; i++) {
+                        double y = i * 0.45;
+                        double ang = t * 0.10 + col * (Math.PI * 2 / 3) + y * 1.1;
+                        double x = base.getX() + Math.cos(ang) * radius, z = base.getZ() + Math.sin(ang) * radius;
+                        w.spawnParticle(Particle.DUST_COLOR_TRANSITION, x, base.getY() + 0.2 + y, z, 1, 0.05, 0.05, 0.05, 0, dust);
+                        if ((i & 1) == 0) w.spawnParticle(Particle.SNOWFLAKE, x, base.getY() + 0.2 + y, z, 1, 0.1, 0.1, 0.1, 0.01);
+                    }
+                }
+                for (int streak = 0; streak < 6; streak++) { // wind racing the other way, inside the wall
+                    double a0 = -t * 0.22 + streak * (Math.PI * 2 / 6);
+                    double y = 1.0 + 0.7 * Math.sin(t * 0.1 + streak * 1.7);
+                    for (int tail = 0; tail < 4; tail++) {
+                        double ang = a0 + tail * 0.1;
+                        w.spawnParticle(Particle.CLOUD, base.getX() + Math.cos(ang) * radius * 0.75, base.getY() + y,
+                                base.getZ() + Math.sin(ang) * radius * 0.75, 0, 0, 0, 0, 0);
+                    }
+                }
+            }
+        }.runTaskTimer(plugin, 2L, 2L);
+        return orbit;
     }
 
     /**

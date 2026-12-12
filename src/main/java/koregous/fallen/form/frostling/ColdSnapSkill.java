@@ -132,7 +132,8 @@ public final class ColdSnapSkill implements ActiveSkill {
                 }
             }
 
-            plugin.fx().vortex(tier, c, radius, prog, ticks, ICE, SNOW); // effects.enhanced
+            // effects.enhanced: little ice spikes grow along the outline as the cold closes in
+            if (ticks % 6 == 0) plugin.fx().spikes(tier, c, radius, 10, 0.4 + prog * 1.0, ICE, SNOW, false);
             // the cold closes in: enemies inside are slowed harder as the pulse gets closer
             if (ticks % 4 == 0) {
                 int slowMax = (int) plugin.tuning().flat(SK, "charge-enemy-slow-max-amplifier", 2);
@@ -237,6 +238,7 @@ public final class ColdSnapSkill implements ActiveSkill {
         w.playSound(c, Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 0.9f);
         for (double r = 1; r <= radius; r += Math.max(1, radius / 4)) FrostEffects.ring(c, r, (int) (12 + r * 6), 0.3);
         w.spawnParticle(Particle.SNOWFLAKE, c.clone().add(0, 1, 0), 40, radius / 3, 0.5, radius / 3, 0.05);
+        plugin.fx().spikes(tier, c, radius, Math.min(24, (int) (radius * 4) + 8), 2.6, ICE, SNOW, true); // effects.enhanced: spikes shoot up along the outline
 
         // who is frozen is decided before anything happens, so a Cold Snap cannot make a chain of shatters in one pulse
         List<LivingEntity> targets = new ArrayList<>();
@@ -259,7 +261,6 @@ public final class ColdSnapSkill implements ActiveSkill {
                 w.spawnParticle(Particle.ITEM_SNOWBALL, at, 16, 0.3, 0.4, 0.3, 0.06);
                 w.playSound(at, Sound.BLOCK_GLASS_BREAK, 1f, 1.3f);
                 shattered.add(at);
-                plugin.fx().shards(tier, at, Material.BLUE_ICE, 8, 0.9); // effects.enhanced: the ice flies apart
                 bursts++;
             } else {
                 plugin.skills().deal(p, SK, e, chilledDamage);
