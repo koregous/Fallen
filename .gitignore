@@ -8,6 +8,7 @@
 !/settings.gradle.kts
 !/gradle.properties
 !/src/
+!/test-servers/
 
 # Never push build output or editor files, even inside the folders above.
 target/

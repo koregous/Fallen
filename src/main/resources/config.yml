@@ -52,10 +52,7 @@ unlock:                         # forms are bought once with Essence, earned as 
 night:
   # Night mode only (form.mode: night). In permanent mode only enabled-worlds and reference-world still matter.
   reference-world: world        # the world whose night drives the dusk choice
-  # Where night comes from:
-  #   world:    plain world time (tick 12000 to 24000). /time set night and /forms admin night on work.
-  #   covenant: whatever FallenCovenant says (Covenant.isNight). Needs FallenCovenant installed, else world is used.
-  source: world                 # world | covenant
+  # Night is plain world time (tick 12000 to 24000) in the reference world. /time set night and /forms admin night on work.
   enabled-worlds: ["*"]         # worlds where players transform. "*" (or an empty list) = every world, Nether and End included.
                                 # To limit it, list exact world names, e.g. [world, world_nether, world_the_end]
   check-interval-ticks: 20
@@ -284,6 +281,25 @@ kill-chain:                     # killing a hostile shortens cooldowns: momentum
   ghoul:                        # no kill chain on Blight: it is the ultimate
     toxic_vial-seconds: 2.0
     pestilence-seconds: 2.0
+
+effects:
+  # How much spectacle skills produce. Keep the quotes: unquoted off / on are read as true / false by YAML (both still work).
+  #   "off":  the original lightweight particles
+  #   "on":   shaped particles plus display-entity effects (shockwaves, funnels, pillars). Never touches terrain.
+  #   "very": everything in "on", plus real but TEMPORARY block destruction around big hits
+  performative: "off"
+  very-worlds: ["*"]            # worlds where "very" may destroy blocks; anywhere else it behaves like "on". [] = none
+  display:                      # used by "on" and "very"
+    max-ring-segments: 36       # display entities per shockwave ring
+    max-orbit-shards: 12        # display entities per orbiting ring (Winter Storm shards...)
+  very:
+    fire-break-event: true      # ask protection plugins (WorldGuard, claims...) via a BlockBreakEvent for every block. Leave on.
+    max-blocks: 150             # blocks removed per blast
+    blocks-per-tick: 40         # work budget per tick, for breaking and for putting blocks back
+    crater-depth: 3             # deepest layer count at the centre of a crater
+    max-hardness: 5.0           # never touches anything harder (stone is 1.5, deepslate 3, obsidian 50). Chests, spawners, bedrock: never
+    restore-seconds: 30         # blocks come back after this long, unless something was built in the hole
+    debris: 20                  # flying block displays per blast
 
 skills:
   feral_instinct:

@@ -2,7 +2,6 @@ package koregous.fallen;
 
 import koregous.fallen.api.FallenAPI;
 import koregous.fallen.command.FallenCommand;
-import koregous.fallen.covenant.CovenantBridge;
 import koregous.fallen.core.DataStore;
 import koregous.fallen.core.DisguiseHook;
 import koregous.fallen.core.EssenceService;
@@ -15,6 +14,7 @@ import koregous.fallen.core.SwitchService;
 import koregous.fallen.core.Tuning;
 import koregous.fallen.core.UnlockService;
 import koregous.fallen.core.UpgradeService;
+import koregous.fallen.fx.Fx;
 import koregous.fallen.listener.CombatListener;
 import koregous.fallen.listener.ControlListener;
 import koregous.fallen.listener.PlayerListener;
@@ -56,6 +56,7 @@ public final class FallenPlugin extends JavaPlugin {
     private FormsMenu formsMenu;
     private ChoiceUi choiceUi;
     private SwitchService switches;
+    private Fx fx;
 
     @Override
     public void onEnable() {
@@ -66,6 +67,8 @@ public final class FallenPlugin extends JavaPlugin {
         tuning = new Tuning(this);
         store = new DataStore(this);
         clock = new NightClock(this);
+        fx = new Fx(this);
+        fx.start();
         api = new FallenAPI(this);
         milestones = new Milestones(this);
         disguises = new DisguiseHook(this);
@@ -94,8 +97,6 @@ public final class FallenPlugin extends JavaPlugin {
         pm.registerEvents(dummies, this);
 
         Bukkit.getServicesManager().register(FallenAPI.class, api, this, ServicePriority.Normal);
-        if (CovenantBridge.present()) CovenantBridge.register(this);
-        logNightSource();
         logTargeting();
         FallenCommand.register(this);
 
@@ -109,6 +110,7 @@ public final class FallenPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (fx != null) fx.shutdown();
         if (skills != null && skills.hollow() != null) skills.hollow().clearAll();
         if (forms != null) forms.shutdown();
         if (store != null) store.saveAll();
@@ -137,23 +139,11 @@ public final class FallenPlugin extends JavaPlugin {
         }
     }
 
-    /** Says which night source is in use, and warns when the config asks for something that is not available. */
-    private void logNightSource() {
-        String raw = getConfig().getString("night.source", "world");
-        if (raw != null && !raw.equalsIgnoreCase("world") && !raw.equalsIgnoreCase("covenant")) {
-            getLogger().warning("night.source must be 'world' or 'covenant', got '" + raw + "'. Using world.");
-        }
-        if (clock.configuredSource().equals("covenant") && !CovenantBridge.present()) {
-            getLogger().warning("night.source is 'covenant' but FallenCovenant is not enabled: using world time instead.");
-        }
-        getLogger().info(clock.covenantSource() ? "Night source: FallenCovenant."
-                : "Night source: world time (ticks 12000 to 24000).");
-    }
-
     public Msg msg() { return msg; }
     public Tuning tuning() { return tuning; }
     public DataStore store() { return store; }
     public NightClock clock() { return clock; }
+    public Fx fx() { return fx; }
     public FallenAPI api() { return api; }
     public Milestones milestones() { return milestones; }
     public DisguiseHook disguises() { return disguises; }

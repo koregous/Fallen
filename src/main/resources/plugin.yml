@@ -1,11 +1,11 @@
 name: Fallen
 main: koregous.fallen.FallenPlugin
 version: '${version}'
-api-version: '26.2'
+api-version: '1.21'
 authors: [ koregous ]
 website: https://discord.gg/87Du5vVupM
 description: Fallen Forms - Lycan, Fiend, Frostling, Wraith, Draugr, Hollow and Ghoul transformations, permanent or at night.
-softdepend: [FallenCovenant, LibsDisguises]
+softdepend: [LibsDisguises]
 permissions:
   fallen.use:
     default: true

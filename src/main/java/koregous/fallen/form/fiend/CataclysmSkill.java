@@ -14,6 +14,7 @@ import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -105,6 +106,7 @@ public final class CataclysmSkill implements ActiveSkill {
                 // outer ring = the impact zone, inner ring = the countdown shrinking onto the center
                 if (ticks % 2 == 0) Telegraph.ring(center, radius, RING_OUTER, 1.4f);
                 Telegraph.ring(center, Math.max(0.5, radius * (1.0 - prog)), RING_INNER, 1.8f);
+                plugin.fx().vortex(center, radius, prog, ticks, RING_OUTER, RING_INNER); // performative on/very
 
                 // embers falling onto the zone, lower and denser as the channel completes
                 ThreadLocalRandom rnd = ThreadLocalRandom.current();
@@ -179,6 +181,11 @@ public final class CataclysmSkill implements ActiveSkill {
         w.spawnParticle(Particle.FLAME, center, 120, radius / 2, 0.6, radius / 2, 0.12);
         w.spawnParticle(Particle.LAVA, center, 40, radius / 2, 0.3, radius / 2, 0);
         for (double r = 1; r <= radius; r += 2) Telegraph.ring(center, r, EMBER, 2f);
+        // performative on: shockwaves and a fire pillar. very: also a temporary crater (see fx/Destruction)
+        plugin.fx().shockwave(center, radius, Material.MAGMA_BLOCK, EMBER, 12);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> plugin.fx().shockwave(center, radius * 0.6, Material.SHROOMLIGHT, RING_INNER, 10), 4L);
+        plugin.fx().pillar(center, Math.min(3.0, radius / 3), 18, 14, RING_INNER, RING_OUTER);
+        plugin.fx().blast(p, center, radius);
         w.playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 3f, 0.6f);
         Bukkit.getScheduler().runTaskLater(plugin, () -> w.playSound(center, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 2f, 0.6f), 8L);
         Bukkit.getScheduler().runTaskLater(plugin, () -> w.playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 2f, 0.4f), 14L);

@@ -10,6 +10,8 @@ import koregous.fallen.model.Skill;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
+import org.bukkit.Material;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -36,6 +38,10 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class HellcircleSkill implements ActiveSkill {
+    private static final Color SOUL = Color.fromRGB(60, 200, 255);
+    private static final Color VIOLET = Color.fromRGB(150, 60, 255);
+    private static final Color EMBER = Color.fromRGB(255, 90, 0);
+
     private final FallenPlugin plugin;
     private final Set<UUID> imps = new HashSet<>();
     private BukkitTask retarget;
@@ -85,7 +91,11 @@ public final class HellcircleSkill implements ActiveSkill {
                 ticks += 5;
                 if (!p.isOnline() || ticks > totalTicks) { cancel(); return; }
                 Telegraph.drawCircle(center, radius, ticks);
-                if (ticks % 15 == 0) pulse(p, center, radius, dmg, slow, pulls, pull);
+                plugin.fx().sigil(center, radius, ticks, SOUL, VIOLET); // performative on/very
+                if (ticks % 15 == 0) {
+                    pulse(p, center, radius, dmg, slow, pulls, pull);
+                    plugin.fx().shockwave(center, radius, Material.SHROOMLIGHT, SOUL, 8);
+                }
             }
         }.runTaskTimer(plugin, 0L, 5L);
     }
@@ -96,6 +106,10 @@ public final class HellcircleSkill implements ActiveSkill {
         w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.9f, 0.7f);
         w.spawnParticle(Particle.LAVA, c, 25, radius / 2, 0.2, radius / 2, 0);
         w.spawnParticle(Particle.FLAME, c, 40, radius / 2, 0.3, radius / 2, 0.08);
+        // performative on: a fire wall races across the circle and a pillar rises. very: also a temporary crater
+        plugin.fx().shockwave(c, radius, Material.MAGMA_BLOCK, EMBER, 12);
+        plugin.fx().pillar(c, Math.min(2.5, radius / 3), 12, 10, EMBER, VIOLET);
+        plugin.fx().blast(p, c, radius);
         for (LivingEntity e : w.getNearbyLivingEntities(c, radius, 3.0, radius)) {
             double dx = e.getLocation().getX() - c.getX();
             double dz = e.getLocation().getZ() - c.getZ();
@@ -176,6 +190,8 @@ public final class HellcircleSkill implements ActiveSkill {
         w.playSound(dest, Sound.ENTITY_BLAZE_SHOOT, 1f, 0.7f);
         w.spawnParticle(Particle.FLAME, dest.clone().add(0, 0.5, 0), 40, r / 2, 0.3, r / 2, 0.08);
         w.spawnParticle(Particle.LAVA, dest.clone().add(0, 0.5, 0), 10, r / 2, 0.2, r / 2, 0);
+        plugin.fx().shockwave(dest, r, Material.MAGMA_BLOCK, EMBER, 8);
+        plugin.fx().pillar(dest, 1.2, 8, 8, EMBER, VIOLET);
         for (LivingEntity e : w.getNearbyLivingEntities(dest, r)) {
             if (!plugin.targeting().isTarget(p, e)) continue;
             plugin.skills().touch(p, Skill.HELLCIRCLE, e);
