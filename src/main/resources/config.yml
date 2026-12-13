@@ -437,7 +437,8 @@ skills:
     heal-per-frenzy-min: 1.0      # HP healed per Frenzy stack spent, at full health
     heal-per-frenzy-max: 2.0      # ...and at low health (see feral_instinct.bleed-heal-low-health); Hunting Ground counts as wounded
     cow-seconds: [0, 3, 3, 3]     # tier 1: Slowness II + Weakness on every hostile in range
-    buff-seconds: 8
+    buff-seconds: 8               # all allies in range get Resistance I; tier 2A adds Speed II, tier 2B adds Strength I
+    ally-heal-share: 0.5          # allies get this fraction of your Frenzy healing (0 = caster only)
     weak-mob-max-health: 30
     reveal-radius: [12, 14, 16, 18]   # every tier: hostile mobs this close glow through walls (moved here from Feral Instinct)
     reveal-multiplier: 2.0        # tier 3: enemies within this many times the Hunter's Howl radius glow and are marked
