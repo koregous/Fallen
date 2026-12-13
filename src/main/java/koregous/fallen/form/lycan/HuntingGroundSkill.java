@@ -14,6 +14,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -26,14 +27,16 @@ import org.bukkit.scheduler.BukkitRunnable;
 
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * Lycan ultimate. Needs full Frenzy and spends all of it. It claims the ground where the wolf stands: for a short
  * window the field is anchored there, and the wolf is faster, heals from its hits and hits harder while it stays
- * inside. Enemies inside glow, bleed harder and heal less; Leaving the field
+ * inside. Enemies inside glow, bleed harder and heal less; allies inside are a little faster. Leaving the field
  * is the counterplay: the wolf's buffs drop after a short grace period. Kills extend the field. The cooldown starts
  * when it ends.
  */
@@ -51,6 +54,8 @@ public final class HuntingGroundSkill implements ActiveSkill {
 
     private final FallenPlugin plugin;
     private final Map<UUID, Field> fields = new HashMap<>();
+    /** Allies currently wearing this wolf's field speed, so it can be taken off again. */
+    private final Map<UUID, Set<UUID>> allyBuffs = new HashMap<>();
 
     public HuntingGroundSkill(FallenPlugin plugin) { this.plugin = plugin; }
 
@@ -231,22 +236,39 @@ public final class HuntingGroundSkill implements ActiveSkill {
         }.runTaskTimer(plugin, 1L, 1L);
     }
 
-    /** Twice a second: enemies inside keep glowing, and Blood Hunt keeps your Strength up while you stand in it. */
+    /**
+     * Twice a second: enemies inside keep glowing, allies inside keep their speed (and Strength with Pack Hunt),
+     * and allies that walked out lose it.
+     */
     private void fieldPulse(Player p, Field f, int tier, int choice) {
         var t = plugin.tuning();
         World w = f.center().getWorld();
         if (w == null || !w.equals(p.getWorld())) return;
         int glow = Math.max(1, (int) (t.flat(SK, "enemy-glow-seconds", 2) * 20));
-        if (tier >= 2 && choice == 2 && f.contains(p.getLocation())) {
-            int strength = (int) (t.flat(SK, "blood-hunt-strength-seconds", 4) * 20);
-            p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, strength, 0, false, true, true));
-        }
+        double allySpeed = t.flat(SK, "ally-speed-bonus", 0.10);
+        boolean packHunt = tier >= 2 && choice == 2;
+        int strength = (int) (t.flat(SK, "pack-hunt-strength-seconds", 4) * 20);
+
+        Set<UUID> inside = new HashSet<>();
         for (LivingEntity e : w.getNearbyLivingEntities(f.center(), f.radius())) {
             if (!f.contains(e.getLocation()) || e.equals(p)) continue;
-            if (!plugin.targeting().isImp(e) && plugin.targeting().isTarget(p, e)) {
+            if (e instanceof Player ally && plugin.targeting().isAlly(p, ally)) {
+                if (ally.isDead() || ally.getGameMode() == GameMode.SPECTATOR) continue;
+                inside.add(ally.getUniqueId());
+                plugin.passives().applyHuntingGroundAlly(ally, allySpeed);
+                if (packHunt) ally.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, strength, 0, false, true, true));
+            } else if (!plugin.targeting().isImp(e) && plugin.targeting().isTarget(p, e)) {
                 e.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, glow, 0, false, false, false));
             }
         }
+        Set<UUID> had = allyBuffs.computeIfAbsent(p.getUniqueId(), k -> new HashSet<>());
+        for (UUID id : new HashSet<>(had)) {
+            if (inside.contains(id)) continue;
+            Player gone = Bukkit.getPlayer(id);
+            if (gone != null) plugin.passives().removeHuntingGroundAlly(gone);
+        }
+        had.clear();
+        had.addAll(inside);
     }
 
     // ------------------------------------------------------------------ kills and ending
@@ -264,7 +286,7 @@ public final class HuntingGroundSkill implements ActiveSkill {
         float pitch = Math.min(2.0f, 0.8f + 0.1f * s.huntingGroundKills);
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, pitch);
 
-        // tier 2B (Blood Hunt): kills also shorten Savage Leap and Hunter's Howl, up to a cap per field
+        // tier 2B (Pack Hunt): kills also shorten Savage Leap and Hunter's Howl, up to a cap per field
         if (tier >= 2 && choice == 2) {
             double sec = t.flat(SK, "kill-cooldown-refund-seconds", 1);
             double cap = t.flat(SK, "kill-cooldown-refund-cap-seconds", 8);
@@ -281,12 +303,19 @@ public final class HuntingGroundSkill implements ActiveSkill {
     }
 
     /**
-     * Ends the field: removes every modifier and starts the cooldown. natural = the timer
+     * Ends the field: removes every modifier, takes the speed off allies and starts the cooldown. natural = the timer
      * ran out (death, quit, form change and dawn just stop it). There is no exhaustion penalty.
      */
     public void end(Player p, Session s, boolean natural) {
         plugin.passives().removeHuntingGround(p);
         fields.remove(p.getUniqueId());
+        Set<UUID> allies = allyBuffs.remove(p.getUniqueId());
+        if (allies != null) {
+            for (UUID id : allies) {
+                Player a = Bukkit.getPlayer(id);
+                if (a != null) plugin.passives().removeHuntingGroundAlly(a);
+            }
+        }
         if (s == null || s.huntingGroundUntil == 0) return;
         s.huntingGroundUntil = 0;
         s.huntingGroundMaxUntil = 0;

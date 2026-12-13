@@ -261,7 +261,7 @@ public final class SavageLeapSkill implements ActiveSkill {
                     }
                 }
                 if (ticks >= 4 && p.isOnGround()) {
-                    // Tier 2B Quake: ground tremor even when missing
+                    // Tier 2B Quake: ground tremor even when missing (like old Pounce)
                     if (ctx.quake() && hop == 0 && !hit) groundTremor(p, ctx);
                     cancel();
                 }
