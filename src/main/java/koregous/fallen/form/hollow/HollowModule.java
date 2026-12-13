@@ -25,7 +25,7 @@ public final class HollowModule implements FormModule {
 
     @Override public void start(Map<Skill, ActiveSkill> ex) {
         hollow = new HollowManager(plugin);
-        ex.put(Skill.BONE_SPEAR, new BoneSpearSkill(plugin, hollow));
+        ex.put(Skill.SOULPIERCER, new SoulpiercerSkill(plugin, hollow));
         ex.put(Skill.SOUL_HARVEST, new SoulHarvestSkill(plugin, hollow));
         ex.put(Skill.LEGION, new LegionSkill(plugin, hollow));
         hollow.start();

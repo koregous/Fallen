@@ -35,7 +35,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Everything the Hollow shares between its passive, weapon and skills: Thralls (Vexes tagged like imps, so they are
- * never valid targets and never give Essence), Bone Spear marks, and the focus a Soul Scythe hit gives them.
+ * never valid targets and never give Essence), Soulpiercer marks, and the focus a Soul Scythe hit gives them.
  */
 public final class HollowManager {
     private static final class Thrall {
@@ -202,7 +202,7 @@ public final class HollowManager {
 
     /**
      * Any hostile died. Feeds the Hollow: a kill by the player raises a Thrall, a kill by a Thrall builds Frenzy
-     * (one stack per few kills), and a marked kill builds Frenzy and, from Bone Spear 2B, raises a free Thrall.
+     * (one stack per few kills), and a marked kill builds Frenzy and, from Soulpiercer 2B, raises a free Thrall.
      */
     public void onDeath(LivingEntity victim, Player killer) {
         boolean wasMarked = marked.remove(victim.getUniqueId()) != null;
@@ -231,7 +231,7 @@ public final class HollowManager {
         if (wasMarked) {
             int gain = plugin.getConfig().getInt("frenzy.hollow-sources.marked-kill", 1);
             if (gain > 0) plugin.skills().addFrenzy(who, gain);
-            if (d.tier(Skill.BONE_SPEAR) >= 2 && d.choice(Skill.BONE_SPEAR) == 2) {
+            if (d.tier(Skill.SOULPIERCER) >= 2 && d.choice(Skill.SOULPIERCER) == 2) {
                 summon(who, victim.getLocation(), false, 0);
             }
         }

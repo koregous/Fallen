@@ -29,8 +29,8 @@ targeting:                    # WHAT YOUR SKILLS MAY HIT. Hostile mobs are alway
   # Quickest way to change these in game (applies at once, keeps this file's comments):
   #   /forms admin targeting players on|off      /forms admin targeting animals on|off
   players: false              # true = skills can hit other players. Needs world PvP ON (server.properties pvp=true, or a
-                              # world-management plugin). Creative/spectator players, NPCs and allies are skipped.
-                              # With this on, "ally" means same scoreboard team: Hunter's Howl no longer buffs strangers.
+                              # world-management plugin). Creative/spectator players, NPCs and
+                              # players on your scoreboard team are skipped.
   animals: false              # true = skills can hit untamed animals (cows, pigs, ...). Tamed pets and mounts never
                               # get hit, and minions (imps, thralls) never pick animals or players on their own.
   extra-types: []             # other entity ids skills may hit, e.g. [pig, villager]. Lowercase, no "minecraft:"
@@ -82,7 +82,6 @@ essence:
   chance: 0.35
   min: 1
   max: 3
-  banner-zone-multiplier: 1.5   # only applies if a BannerZoneProvider is registered
   ignore-spawn-reasons: [SPAWNER, SPAWNER_EGG, TRIAL_SPAWNER, DISPENSE_EGG]
   types:                        # per-entity overrides (lowercase entity id)
     wither: {chance: 1.0, min: 15, max: 25}
@@ -148,7 +147,7 @@ dummies:                        # /forms admin dummy spawn: a Husk with no AI, t
 
 frenzy:                         # hit-built resource: full-charge hits fill it, skills spend ALL of it
   max: 6
-  per-hit: 1                    # full-charge melee hit on a valid target (both forms, no marked-hit bonus)
+  per-hit: 1                    # full-charge melee hit on a valid target (any form)
   full-charge: 0.9              # attack charge (0..1) a hit needs to count; spam-clicking builds nothing
   decay-seconds: 6              # all stacks drop after this long without gaining one (0 = never)
   # A Fiend can reach max Frenzy from range, without ever swinging. Kills also give +1 (kill-chain.frenzy).
@@ -169,7 +168,7 @@ frenzy:                         # hit-built resource: full-charge hits fill it, 
   # A Hollow's comes from its Thralls and marks:
   hollow-sources:
     thrall-kills-per-frenzy: 2  # every N enemies killed by your Thralls = 1 Frenzy
-    marked-kill: 1              # an enemy marked by Bone Spear dies (to you or your Thralls)
+    marked-kill: 1              # an enemy marked by Soulpiercer dies (to you or your Thralls)
     shadowstep-kill: 1          # a kill within skills.shadowstep.kill-window-seconds of a Shadowstep
   # A Ghoul's Venom pulses never build Frenzy. Full-charge Fang hits and kills do, plus these:
   ghoul-sources:
@@ -212,7 +211,7 @@ stagger:                        # hit-built poise: break it and the target is st
     bonewall: 0
     grave_slam: 3
     reckoning: 5
-    bone_spear: 2
+    soulpiercer: 2
     soul_harvest: 2
     legion: 1
     toxic_vial: 0
@@ -253,7 +252,7 @@ hit-chain:                      # every full-charge melee hit on a valid target 
     grave_slam-seconds: 0.5
     reckoning-seconds: 0.3
   hollow:
-    bone_spear-seconds: 0.4
+    soulpiercer-seconds: 0.4
     soul_harvest-seconds: 0.4
     legion-seconds: 0.2
   ghoul:
@@ -288,7 +287,7 @@ kill-chain:                     # killing a hostile shortens cooldowns: momentum
     grave_slam-seconds: 2.0
     reckoning-seconds: 1.5
   hollow:
-    bone_spear-seconds: 2.0
+    soulpiercer-seconds: 2.0
     soul_harvest-seconds: 1.5
     legion-seconds: 1.5
   ghoul:                        # no kill chain on Blight: it is the ultimate
@@ -338,9 +337,6 @@ skills:
     max-charges: [1, 1, 1, 2]
     power: [1.2, 1.35, 1.35, 1.35]  # upward speed: 1.2 is about 8 blocks
     frenzy-power: 0.04              # extra speed per Frenzy stack spent
-    ally-radius: 4
-    ally-power: 0.8
-    ally-slow-fall-seconds: 4
     thermal-seconds: 4              # tier 2A
     thermal-radius: 1.8
     thermal-height: 10
@@ -440,8 +436,6 @@ skills:
     radius: [8, 10, 11, 11]
     heal-per-frenzy-min: 1.0      # HP healed per Frenzy stack spent, at full health
     heal-per-frenzy-max: 2.0      # ...and at low health (see feral_instinct.bleed-heal-low-health); Hunting Ground counts as wounded
-    ally-heal-share: 0.5          # allies in range heal this share of the caster's heal (0 = off); no Gorge for allies
-    ally-fallback: all            # who counts as an ally when no AllyProvider is registered: all (every nearby player) or team (same scoreboard team)
     cow-seconds: [0, 3, 3, 3]     # tier 1: Slowness II + Weakness on every hostile in range
     buff-seconds: 8
     weak-mob-max-health: 30
@@ -505,7 +499,7 @@ skills:
     trail-chill-stacks: 1             # once a second, to every enemy standing on the trail (0 = none)
     trail-slow-amplifier: 0
   icedust:                      # skill 1: Icedust, a heavier cone after a short plant-and-exhale wind-up
-    cooldown: [6, 5.5, 5.5, 5]    # no longer a spam button
+    cooldown: [6, 5.5, 5.5, 5]
     max-charges: [1, 1, 1, 1]     # tier 3 now skates forward instead of getting a second charge
     range: 6.5                    # blocks
     range-branch-a-mult: 1.5      # tier 2A
@@ -707,7 +701,7 @@ skills:
     weapon-damage: [5, 5, 7, 7]       # total damage of a full swing (tier 2 = +2)
     weapon-attack-speed: 1.4
     weapon-reach-bonus: 1.0           # extra reach in blocks
-  bone_spear:                   # skill 1
+  soulpiercer:                   # skill 1
     cooldown: [6, 5, 5, 4]
     range: [14, 16, 16, 18]
     damage: [6, 6, 6, 8]
@@ -829,10 +823,9 @@ skills:
     enemy-bleed-bonus: 0.50               # enemies inside take +50% bleed damage
     enemy-healing-reduction: 0.25         # ...and receive 25% less healing
     enemy-glow-seconds: 2                 # refreshed while they stay inside
-    ally-speed-bonus: 0.10                # allies inside
     # ---- upgrades
     entry-frenzy: [0, 1, 1, 1]            # tier 1: extra Frenzy stack on entry
-    pack-hunt-strength-seconds: 4         # tier 2B: allies inside get Strength I (refreshed while they stay)
+    blood-hunt-strength-seconds: 4        # tier 2B: Strength I while you stand inside (refreshed)
     kill-cooldown-refund-seconds: 1       # tier 2B (and tier 3 on branch B): per kill, off Savage Leap and Hunter's Howl
     kill-cooldown-refund-cap-seconds: 8   # ...at most this much per field, so Hunter's Howl cannot be spammed through a pack
     kill-frenzy: [0, 0, 0, 2]             # tier 3: Frenzy restored per kill
@@ -881,7 +874,6 @@ messages:
   unlock-short: "<red><form> costs <cost> Essence. You have <have> across the forms you own.</red>"
   unlock-already: "<gray>You already have <form>.</gray>"
   unlock-off: "<gray>Forms are not locked on this server.</gray>"
-  btn-choose: "[Choose your form]"
   btn-upgrades: "[Open upgrades]"
   night-auto: "<gray>Night falls. You are a <form> tonight.</gray>"
   no-form: "<gray>Night falls. Choose a form to walk the frontier.</gray>"
@@ -902,7 +894,6 @@ messages:
   skillmode-off: "<gray>Skill mode off.</gray>"
   skill-empty: "<dark_gray>No skill in that slot</dark_gray>"
   skill-recharging: "<red><skill> recharging <time>s</red>"
-  skill-restricted: "<red>You cannot cast right now.</red>"
   skill-needs-frenzy: "<red>Needs full Frenzy</red>"
   skill-active: "<gold><skill> is active</gold>"
   skill-channeling: "<red>You are channeling</red>"
