@@ -75,6 +75,15 @@ public final class Targeting {
         return team != null && team.hasEntry(other.getName());
     }
 
+    /** Check if two players are allies (party, team, or other configured means). */
+    public boolean isAlly(Player caster, Player other) {
+        if (caster.equals(other)) return true;
+        var provider = plugin.api().allies();
+        if (provider != null) return provider.isAlly(caster, other);
+        // Fallback: check scoreboard teams
+        return isTeammate(caster, other);
+    }
+
     /** What minions may pick by themselves: never players or animals just because those toggles are on. */
     public boolean isAutoTarget(Player owner, Entity e) {
         if (e instanceof Player) return false;

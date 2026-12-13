@@ -94,6 +94,15 @@ public final class PassiveEffects {
         removeMod(p, Attribute.KNOCKBACK_RESISTANCE, hgKnockbackKey);
     }
 
+    /** Hunting Ground ally buff: just speed (no attack speed or knockback resistance). */
+    public void applyHuntingGroundAlly(Player ally, double speedBonus) {
+        addMod(ally, Attribute.MOVEMENT_SPEED, hgSpeedKey, speedBonus, AttributeModifier.Operation.ADD_SCALAR);
+    }
+
+    public void removeHuntingGroundAlly(Player ally) {
+        removeMod(ally, Attribute.MOVEMENT_SPEED, hgSpeedKey);
+    }
+
     private void removeForm(Player p) {
         removeMod(p, Attribute.MOVEMENT_SPEED, speedKey);
         removeMod(p, Attribute.MAX_HEALTH, healthKey);
