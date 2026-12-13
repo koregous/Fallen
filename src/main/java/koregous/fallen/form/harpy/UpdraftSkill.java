@@ -22,7 +22,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** Skill 1: launch straight up and carry nearby allies. 2A leaves a thermal, 2B blows enemies away. */
+/** Skill 1: launch straight up. 2A leaves a thermal, 2B blows enemies away. */
 public final class UpdraftSkill implements ActiveSkill {
     private static final Skill SK = Skill.UPDRAFT;
 
@@ -49,13 +49,7 @@ public final class UpdraftSkill implements ActiveSkill {
         p.setVelocity(new Vector(0, power, 0));
         harpy.takeOff(s);
 
-        double allyRadius = t.flat(SK, "ally-radius", 4);
-        for (Player other : w.getNearbyPlayers(base, allyRadius)) {
-            if (other.equals(p) || !plugin.targeting().isAlly(p, other)) continue;
-            other.setVelocity(new Vector(0, t.flat(SK, "ally-power", 0.8), 0));
-            slowFall(other, t.flat(SK, "ally-slow-fall-seconds", 4));
-        }
-        for (LivingEntity e : w.getNearbyLivingEntities(base, allyRadius)) {
+        for (LivingEntity e : w.getNearbyLivingEntities(base, 4)) { // training dummies tick off the skill
             if (plugin.dummies().isDummy(e)) plugin.skills().touch(p, SK, e);
         }
 
@@ -90,7 +84,7 @@ public final class UpdraftSkill implements ActiveSkill {
         if (tier >= 2 && choice == 1) thermal(p, base);
     }
 
-    /** Thermal: a column that keeps throwing the Harpy and allies upward. */
+    /** Thermal: a column that keeps throwing the Harpy upward. */
     private void thermal(Player p, Location base) {
         var t = plugin.tuning();
         double radius = t.flat(SK, "thermal-radius", 1.8);
@@ -106,21 +100,15 @@ public final class UpdraftSkill implements ActiveSkill {
                 ticks += 2;
                 if (ticks > total || !p.isOnline()) { cancel(); thermals.remove(p.getUniqueId()); return; }
                 HarpyEffects.column(base, radius, height, ticks);
-                for (Player other : base.getWorld().getPlayers()) {
-                    Location l = other.getLocation();
-                    double dx = l.getX() - base.getX(), dz = l.getZ() - base.getZ(), dy = l.getY() - base.getY();
-                    if (dx * dx + dz * dz > radius * radius || dy < -1 || dy > height) continue;
-                    if (!other.equals(p) && !plugin.targeting().isAlly(p, other)) continue;
-                    // the first ticks belong to the launch itself
-                    if (ticks < 20 || other.isSneaking()) continue;
-                    Vector v = l.getDirection().setY(0).multiply(0.15).setY(lift);
-                    other.setVelocity(v);
-                    if (other.equals(p)) {
-                        Session s = plugin.forms().peek(p);
-                        if (s != null && !s.lifted) harpy.takeOff(s);
-                    }
-                    slowFall(other, 2);
-                }
+                Location l = p.getLocation();
+                double dx = l.getX() - base.getX(), dz = l.getZ() - base.getZ(), dy = l.getY() - base.getY();
+                // the first ticks belong to the launch itself; sneaking lets you stay out
+                if (ticks < 20 || p.isSneaking() || !p.getWorld().equals(base.getWorld())
+                        || dx * dx + dz * dz > radius * radius || dy < -1 || dy > height) return;
+                p.setVelocity(l.getDirection().setY(0).multiply(0.15).setY(lift));
+                Session s = plugin.forms().peek(p);
+                if (s != null && !s.lifted) harpy.takeOff(s);
+                slowFall(p, 2);
             }
         }.runTaskTimer(plugin, 2L, 2L);
         thermals.put(p.getUniqueId(), task);
