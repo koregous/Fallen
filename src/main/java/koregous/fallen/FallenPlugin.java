@@ -2,6 +2,7 @@ package koregous.fallen;
 
 import koregous.fallen.api.FallenAPI;
 import koregous.fallen.command.FallenCommand;
+import koregous.fallen.core.ConfigLoader;
 import koregous.fallen.core.DataStore;
 import koregous.fallen.core.DisguiseHook;
 import koregous.fallen.core.EssenceService;
@@ -28,12 +29,14 @@ import koregous.fallen.ui.ChoiceUi;
 import koregous.fallen.ui.FormsMenu;
 import koregous.fallen.ui.UpgradeMenu;
 import org.bukkit.Bukkit;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class FallenPlugin extends JavaPlugin {
+    private ConfigLoader configLoader;
     private Msg msg;
     private Tuning tuning;
     private DataStore store;
@@ -61,6 +64,18 @@ public final class FallenPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        saveResource("combat.yml", false);
+        saveResource("messages.yml", false);
+        saveResource("forms/lycan.yml", false);
+        saveResource("forms/fiend.yml", false);
+        saveResource("forms/frostling.yml", false);
+        saveResource("forms/wraith.yml", false);
+        saveResource("forms/draugr.yml", false);
+        saveResource("forms/hollow.yml", false);
+        saveResource("forms/ghoul.yml", false);
+        saveResource("forms/harpy.yml", false);
+        configLoader = new ConfigLoader(this);
+        configLoader.load();
         // Fallen Source License 2c: this credit must appear in the startup log
         getLogger().info("Fallen by koregous");
         msg = new Msg(this);
@@ -116,12 +131,17 @@ public final class FallenPlugin extends JavaPlugin {
         if (store != null) store.saveAll();
     }
 
+    @Override
+    public FileConfiguration getConfig() {
+        return configLoader.getConfig();
+    }
+
     /**
      * Reloads config.yml. Returns true if {@code form.mode} changed: every effect was removed and every online
      * player re-synced for the new mode.
      */
     public boolean reload() {
-        reloadConfig();
+        configLoader.load();
         boolean modeChanged = forms.onConfigReload();
         logTargeting();
         return modeChanged;
