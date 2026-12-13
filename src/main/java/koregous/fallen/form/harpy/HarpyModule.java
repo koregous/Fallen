@@ -57,6 +57,8 @@ public final class HarpyModule implements FormModule {
 
     @Override public void onMeleeHit(Player p, Session s, LivingEntity target, EntityDamageByEntityEvent e,
                                      double charge, double fullCharge) {
-        if (charge >= fullCharge) harpy.strike(p, s, target, e);
+        // a raised spear (vanilla charge attack) counts whatever the attack meter says
+        boolean charging = p.isHandRaised() && plugin.hotbar().isSkyspear(p.getInventory().getItemInMainHand());
+        if (charging || charge >= fullCharge) harpy.strike(p, s, target, e);
     }
 }

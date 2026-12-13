@@ -470,17 +470,20 @@ public final class HotbarManager {
         lore.add(line("Signature weapon", NamedTextColor.YELLOW));
         lore.add(flavor("It was never meant to leave the hand. Only the ground."));
         lore.add(Component.empty());
-        lore.add(line(String.format(Locale.ROOT, "%s damage, %.1f attack speed, +%s reach", trim(dmg), speed, trim(reach)), NamedTextColor.GRAY));
-        lore.add(line("Full-charge hit while falling: Dive Strike", NamedTextColor.WHITE));
+        lore.add(line(String.format(Locale.ROOT, "%s damage, %.1f attack speed, long reach", trim(dmg), speed), NamedTextColor.GRAY));
+        lore.add(line("Hold right click and fall onto a foe: Dive Strike", NamedTextColor.WHITE));
         lore.add(line("Cannot be thrown", NamedTextColor.DARK_GRAY));
         lore.add(line("Price: 2 hearts less health, weak under roofs", NamedTextColor.GOLD));
         lore.add(line("Tier " + tier + " / 3 (upgrade Windborn)", NamedTextColor.YELLOW));
 
-        ItemStack it = make(Material.TRIDENT, line("Skyspear", NamedTextColor.YELLOW), lore, 1, "skyspear", true);
+        Material spear = Material.matchMaterial("IRON_SPEAR"); // null before 1.21.11
+        ItemStack it = make(spear != null ? spear : Material.TRIDENT, line("Skyspear", NamedTextColor.YELLOW), lore, 1, "skyspear", true);
         meleeStats(it, "skyspear", dmg, speed);
-        it.editMeta(meta -> meta.addAttributeModifier(Attribute.ENTITY_INTERACTION_RANGE, new AttributeModifier(
-                new NamespacedKey(plugin, "skyspear_reach"), reach,
-                AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND)));
+        if (spear == null) { // a real spear has its own, longer range
+            it.editMeta(meta -> meta.addAttributeModifier(Attribute.ENTITY_INTERACTION_RANGE, new AttributeModifier(
+                    new NamespacedKey(plugin, "skyspear_reach"), reach,
+                    AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND)));
+        }
         return it;
     }
 

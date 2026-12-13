@@ -110,7 +110,7 @@ public enum Skill {
 
     // ---- Harpy (aerial diver)
     WINDBORN(Form.HARPY, false, Material.FEATHER, "Windborn",
-            "Lift: press jump again in the air to double jump. While lifted, full-charge hits deal more damage the higher you are above the target, and you take no fall damage. Lifts refill only on the ground, and being hit while airborne locks them briefly. Signature weapon: Skyspear (slot 4), a full-charge hit while falling on it is a Dive Strike. Price: 2 hearts less health, slowed under a roof and unable to lift there.",
+            "Lift: press jump again in the air to double jump. While lifted, your hits deal more damage the higher you climbed above the target, and you take no fall damage. Lifts refill only on the ground, and being hit while airborne locks them briefly. Signature weapon: Skyspear (slot 4), raise it and fall onto a foe for a Dive Strike. Price: 2 hearts less health, slowed under a roof and unable to lift there.",
             "Lifts refill faster. More damage per block of height", "The Skyspear hits harder (+2 damage)", null,
             "3 Lifts, a higher Altitude cap and a shorter lock after being hit"),
     UPDRAFT(Form.HARPY, true, Material.WIND_CHARGE, "Updraft",

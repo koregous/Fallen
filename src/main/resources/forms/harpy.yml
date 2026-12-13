@@ -5,7 +5,7 @@
 # ==========================================================================
 
 skills:
-  windborn:                     # Harpy passive + signature weapon (Skyspear, slot 4, Trident texture)
+  windborn:                     # Harpy passive + signature weapon (Skyspear, slot 4, spear; Trident before 1.21.11)
     lift-charges: [2, 2, 2, 3]
     lift-refill-seconds: [1.5, 1.1, 1.1, 1.1]   # one Lift per interval, only while standing
     lift-power: 0.9
@@ -17,9 +17,11 @@ skills:
     health-penalty: 4               # HP
     weapon-damage: [6, 6, 8, 8]
     weapon-attack-speed: 1.1
+    direct-damage-cap: 16           # most one Skyspear hit does to its target
+    splash-damage-cap: 12           # the excess hits others nearby, up to this
+    splash-radius: 3
     weapon-reach-bonus: 1.0
     dive-min-fall: 3
-    dive-min-height: 3
     dive-updraft-seconds: 1         # a Dive Strike takes this off Updraft
   updraft:                      # skill 1
     cooldown: [8, 7, 7, 7]

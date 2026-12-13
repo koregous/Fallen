@@ -8,6 +8,8 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.entity.LivingEntity;
@@ -71,6 +73,7 @@ public final class HarpyManager {
 
     /** Marks the player airborne by their own power: Altitude applies, falls are safe, one Dive Strike is armed. */
     public void takeOff(Session s) {
+        if (!s.lifted) s.peakY = -Double.MAX_VALUE; // a second Lift keeps the peak
         s.lifted = true;
         s.liftedAt = System.currentTimeMillis();
         s.diveReady = true;
@@ -88,6 +91,7 @@ public final class HarpyManager {
                 land(s, now);
             }
             if (s.lifted) {
+                s.peakY = Math.max(s.peakY, p.getLocation().getY());
                 HarpyEffects.drift(p);
                 continue;
             }
@@ -135,22 +139,48 @@ public final class HarpyManager {
     /** Altitude bonus as a fraction (0.32 = +32%). Only while lifted, so pillars and cliffs do nothing. */
     public double altitudeBonus(Player p, Session s, LivingEntity target) {
         if (!s.lifted) return 0;
-        double blocks = p.getLocation().getY() - target.getLocation().getY();
+        double blocks = Math.max(s.peakY, p.getLocation().getY()) - target.getLocation().getY();
         if (blocks <= 0) return 0;
         int t = tier(p);
         return Math.min(plugin.tuning().val(PASSIVE, "altitude-cap", t),
                 blocks * plugin.tuning().val(PASSIVE, "altitude-per-block", t));
     }
 
-    /** A full-charge melee hit: Altitude, and the Dive Strike with the Skyspear. */
+    /** A full-charge melee hit or a raised-spear charge: Altitude, the Dive Strike, then the damage cap. */
     public void strike(Player p, Session s, LivingEntity target, EntityDamageByEntityEvent e) {
         double bonus = altitudeBonus(p, s, target);
         if (bonus > 0) e.setDamage(e.getDamage() * (1.0 + bonus));
-        if (!s.diveReady || !plugin.hotbar().isSkyspear(p.getInventory().getItemInMainHand())) return;
+        if (!plugin.hotbar().isSkyspear(p.getInventory().getItemInMainHand())) return;
+        dive(p, s, target);
+        overflow(p, target, e);
+    }
+
+    /** Damage above the direct cap bursts out around the target instead. */
+    private void overflow(Player p, LivingEntity target, EntityDamageByEntityEvent e) {
+        double cap = plugin.tuning().flat(PASSIVE, "direct-damage-cap", 16);
+        double extra = e.getDamage() - cap;
+        if (extra <= 0) return;
+        e.setDamage(cap);
+        double splash = Math.min(extra, plugin.tuning().flat(PASSIVE, "splash-damage-cap", 12));
+        double radius = plugin.tuning().flat(PASSIVE, "splash-radius", 3);
+        Location at = target.getLocation();
+        // next tick: dealing damage from inside a damage event would nest the listeners
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!p.isOnline() || !at.getWorld().equals(p.getWorld())) return;
+            at.getWorld().spawnParticle(Particle.GUST_EMITTER_SMALL, at.clone().add(0, 0.5, 0), 1);
+            at.getWorld().playSound(at, Sound.ENTITY_BREEZE_WIND_BURST, 0.8f, 1.2f);
+            for (LivingEntity other : at.getWorld().getNearbyLivingEntities(at, radius)) {
+                if (other.equals(target) || !plugin.targeting().isTarget(p, other)) continue;
+                plugin.skills().deal(p, PASSIVE, other, splash);
+                plugin.stagger().damageNumber(p, other, splash, NamedTextColor.YELLOW, false);
+            }
+        });
+    }
+
+    private void dive(Player p, Session s, LivingEntity target) {
+        if (!s.diveReady || !s.lifted) return;
         double minFall = plugin.tuning().flat(PASSIVE, "dive-min-fall", 3);
-        double minHeight = plugin.tuning().flat(PASSIVE, "dive-min-height", 3);
-        if (!s.lifted || p.getFallDistance() < minFall
-                || p.getLocation().getY() - target.getLocation().getY() < minHeight) return;
+        if (p.getFallDistance() < minFall || p.getLocation().getY() <= target.getLocation().getY()) return;
         s.diveReady = false;
         plugin.skills().addFrenzy(p, plugin.getConfig().getInt("frenzy.harpy-sources.dive-strike", 1));
         plugin.skills().reduceCooldown(p, Skill.UPDRAFT, plugin.tuning().flat(PASSIVE, "dive-updraft-seconds", 1));
@@ -169,7 +199,7 @@ public final class HarpyManager {
                 .append(Component.text("◆".repeat(have) + "◇".repeat(max - have), Form.HARPY.color()));
         if (now < s.liftLockUntil) return line.append(Component.text("  GROUNDED", NamedTextColor.RED));
         if (s.lifted) {
-            double below = p.getLocation().getY() - groundBelow(p);
+            double below = Math.max(s.peakY, p.getLocation().getY()) - groundBelow(p);
             int t = tier(p);
             double pct = Math.min(plugin.tuning().val(PASSIVE, "altitude-cap", t),
                     below * plugin.tuning().val(PASSIVE, "altitude-per-block", t));

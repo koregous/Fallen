@@ -114,7 +114,8 @@ public final class ControlListener implements Listener {
     public void onSpearUse(PlayerInteractEvent e) {
         Action a = e.getAction();
         if (a != Action.RIGHT_CLICK_AIR && a != Action.RIGHT_CLICK_BLOCK) return;
-        if (plugin.hotbar().isSkyspear(e.getItem())) e.setUseItemInHand(Event.Result.DENY);
+        // only the Trident fallback is blocked: a real spear must be raisable
+        if (plugin.hotbar().isSkyspear(e.getItem()) && e.getItem().getType() == org.bukkit.Material.TRIDENT) e.setUseItemInHand(Event.Result.DENY);
     }
 
     /** Backstop for the rule above. */
