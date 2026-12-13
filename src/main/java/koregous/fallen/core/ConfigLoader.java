@@ -308,7 +308,7 @@ public final class ConfigLoader {
         loadFormSkills("forms/ghoul.yml");
         loadFormSkills("forms/harpy.yml");
 
-        plugin.getLogger().info("Config loaded from 12 files");
+        plugin.getLogger().info("Config loaded from 11 files (config, combat, messages, 8 forms)");
     }
 
     /**
