@@ -172,6 +172,7 @@ public final class CombatListener implements Listener {
         boolean draugrForm = s.form == Form.DRAUGR;
         boolean hollowForm = s.form == Form.HOLLOW;
         boolean ghoulForm = s.form == Form.GHOUL;
+        boolean harpyForm = s.form == Form.HARPY;
         boolean stab = s.backstabHit;
         s.backstabHit = false;
         int fz = plugin.skills().frenzy(p);
@@ -186,6 +187,7 @@ public final class CombatListener implements Listener {
                     : draugrForm ? org.bukkit.Sound.BLOCK_BONE_BLOCK_BREAK
                     : hollowForm ? org.bukkit.Sound.ENTITY_SKELETON_HURT
                     : ghoulForm ? org.bukkit.Sound.ENTITY_SLIME_ATTACK
+                    : harpyForm ? org.bukkit.Sound.ITEM_TRIDENT_HIT
                     : org.bukkit.Sound.ENTITY_EVOKER_FANGS_ATTACK, 0.7f, pitch);
             if (wolf) {
                 w.spawnParticle(org.bukkit.Particle.SWEEP_ATTACK, chest, 1, 0, 0, 0, 0);
@@ -210,6 +212,10 @@ public final class CombatListener implements Listener {
             } else if (ghoulForm) {
                 w.spawnParticle(org.bukkit.Particle.DUST, chest, 6 + fz, 0.25, 0.3, 0.25, 0,
                         new org.bukkit.Particle.DustOptions(org.bukkit.Color.fromRGB(127, 160, 42), 1.2f));
+            } else if (harpyForm) {
+                w.spawnParticle(org.bukkit.Particle.DUST, chest, 6 + fz, 0.25, 0.3, 0.25, 0,
+                        new org.bukkit.Particle.DustOptions(org.bukkit.Color.fromRGB(242, 235, 184), 1.2f));
+                w.spawnParticle(org.bukkit.Particle.CRIT, chest, 3, 0.2, 0.2, 0.2, 0.15);
             } else {
                 w.spawnParticle(org.bukkit.Particle.SOUL_FIRE_FLAME, chest, 4 + fz * 2, 0.25, 0.3, 0.25, 0.03);
             }
@@ -223,6 +229,7 @@ public final class CombatListener implements Listener {
                         : draugrForm ? net.kyori.adventure.text.format.NamedTextColor.DARK_AQUA
                         : hollowForm ? net.kyori.adventure.text.format.NamedTextColor.YELLOW
                         : ghoulForm ? net.kyori.adventure.text.format.NamedTextColor.GREEN
+                        : harpyForm ? net.kyori.adventure.text.format.NamedTextColor.WHITE
                         : net.kyori.adventure.text.format.NamedTextColor.LIGHT_PURPLE,
                 fz >= max || stab);
         if (stab) {
@@ -345,6 +352,25 @@ public final class CombatListener implements Listener {
         if (s.channelUntil != 0) plugin.skills().cataclysm().onDamaged(p, e.getFinalDamage());
         if (s.hexChargeUntil != 0) plugin.skills().hexbolt().onDamaged(p, e.getFinalDamage());
         if (s.snapChargeUntil != 0) plugin.skills().coldSnap().onDamaged(p, e.getFinalDamage());
+    }
+
+    /** Harpy: no fall damage from her own flight. Cancelled before anything else reads the event. */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onHarpyFall(EntityDamageEvent e) {
+        if (e.getCause() != EntityDamageEvent.DamageCause.FALL || !(e.getEntity() instanceof Player p)) return;
+        Session s = plugin.forms().peek(p);
+        if (s == null || !s.effectsApplied || s.form != Form.HARPY) return;
+        if (plugin.skills().harpy().fallSafe(s)) e.setCancelled(true);
+    }
+
+    /** Harpy: being hit in the air locks Lift and can break a hovering Skyfall. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHarpyHurt(EntityDamageEvent e) {
+        if (!(e.getEntity() instanceof Player p) || e.getFinalDamage() <= 0) return;
+        Session s = plugin.forms().peek(p);
+        if (s == null || !s.effectsApplied || s.form != Form.HARPY) return;
+        plugin.skills().harpy().grounded(p, s);
+        plugin.skills().skyfall().onDamaged(p, e.getFinalDamage());
     }
 
     /** Arm swings feed the attack-charge timer (a miss resets charge just like a hit). */

@@ -74,6 +74,8 @@ public final class PassiveEffects {
                 double pen = t.val(Skill.SOULBOUND, "health-penalty", d.tier(Skill.SOULBOUND));
                 if (pen > 0) addMod(p, Attribute.MAX_HEALTH, healthKey, -pen, AttributeModifier.Operation.ADD_NUMBER);
             }
+            case HARPY -> addMod(p, Attribute.MAX_HEALTH, healthKey,
+                    -t.flat(Skill.WINDBORN, "health-penalty", 4), AttributeModifier.Operation.ADD_NUMBER);
             default -> { }
         }
         double scale = plugin.getConfig().getDouble("forms.scale." + form.id(), 1.0);
@@ -123,6 +125,7 @@ public final class PassiveEffects {
         removeMod(p, Attribute.SNEAKING_SPEED, sneakKey);
         removeMod(p, Attribute.MAX_ABSORPTION, gorgeKey);
         clearLightSlow(p);
+        clearRoofSlow(p);
         if (nightVision.remove(p.getUniqueId())) p.removePotionEffect(PotionEffectType.NIGHT_VISION);
     }
 
@@ -372,6 +375,23 @@ public final class PassiveEffects {
         }
     }
 
+    /** Harpy price: Slowness I under a roof. Short effect, refreshed by tick() while the roof is there. */
+    private final Set<UUID> roofSlowed = new HashSet<>();
+    private static final int ROOF_SLOW_TICKS = 40;
+
+    private void roofSlow(Player p) {
+        p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, ROOF_SLOW_TICKS, 0, false, true, true));
+        roofSlowed.add(p.getUniqueId());
+    }
+
+    private void clearRoofSlow(Player p) {
+        if (!roofSlowed.remove(p.getUniqueId())) return;
+        PotionEffect cur = p.getPotionEffect(PotionEffectType.SLOWNESS);
+        if (cur != null && cur.getAmplifier() == 0 && cur.getDuration() <= ROOF_SLOW_TICKS) {
+            p.removePotionEffect(PotionEffectType.SLOWNESS);
+        }
+    }
+
     /** Light level at the Wraith's head (what a mob would see), 0..15. */
     private int lightAt(Player p) {
         return p.getEyeLocation().getBlock().getLightLevel();
@@ -393,6 +413,10 @@ public final class PassiveEffects {
             for (PotionEffectType type : new PotionEffectType[]{PotionEffectType.POISON, PotionEffectType.WITHER, PotionEffectType.HUNGER}) {
                 if (ghoulBlocks(p, type) && p.hasPotionEffect(type)) p.removePotionEffect(type);
             }
+        }
+        if (form == Form.HARPY) {
+            if (plugin.skills().harpy().roofed(p)) roofSlow(p);
+            else clearRoofSlow(p);
         }
         if (form == Form.LYCAN) {
             gorgeTick(p, plugin.forms().peek(p));

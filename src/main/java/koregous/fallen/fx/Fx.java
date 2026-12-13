@@ -9,6 +9,8 @@ import org.bukkit.World;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -198,6 +200,38 @@ public final class Fx {
                 d.setTransformation(tumble(size, spin * 2f, land));
             }, 11L);
         }
+    }
+
+    /** Feathers flung out that then drift down (item displays, visual only). */
+    public void feathers(int tier, Location at, int count) {
+        if (!extra(tier)) return;
+        World w = at.getWorld();
+        int n = Math.min(count, plugin.getConfig().getInt("effects.display.max-feathers", 24));
+        ThreadLocalRandom rnd = ThreadLocalRandom.current();
+        for (int i = 0; i < n; i++) {
+            double a = rnd.nextDouble() * Math.PI * 2;
+            float dist = 0.6f + rnd.nextFloat() * 2.2f;
+            Vector3f out = new Vector3f((float) Math.cos(a) * dist, 0.3f + rnd.nextFloat() * 1.4f, (float) Math.sin(a) * dist);
+            Vector3f fall = new Vector3f(out.x * 1.2f, out.y - 2.0f, out.z * 1.2f);
+            float size = 0.35f + rnd.nextFloat() * 0.25f;
+            ItemDisplay d = w.spawn(at, ItemDisplay.class, e -> {
+                e.setItemStack(new ItemStack(Material.FEATHER));
+                e.setBillboard(Display.Billboard.CENTER);
+                e.setPersistent(false);
+                e.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(size, size, size), new Quaternionf()));
+            });
+            track(d, 34L);
+            var sched = plugin.getServer().getScheduler();
+            sched.runTaskLater(plugin, () -> glide(d, out, size, 6), 2L);
+            sched.runTaskLater(plugin, () -> glide(d, fall, size, 24), 9L);
+        }
+    }
+
+    private static void glide(ItemDisplay d, Vector3f to, float size, int ticks) {
+        if (!d.isValid()) return;
+        d.setInterpolationDelay(0);
+        d.setInterpolationDuration(ticks);
+        d.setTransformation(new Transformation(to, new Quaternionf(), new Vector3f(size, size, size), new Quaternionf()));
     }
 
     /**

@@ -44,6 +44,10 @@ public final class ControlListener implements Listener {
         Session s = plugin.forms().peek(p);
         if (s == null) return;
         Input in = e.getInput();
+        // Harpy Lift: a fresh jump press without sneak (sneak + jump is the skill mode combo)
+        boolean jumped = in.isJump() && !s.jumpHeld;
+        s.jumpHeld = in.isJump();
+        if (jumped && !in.isSneak()) plugin.skills().harpy().jump(p, s);
         boolean combo = in.isSneak() && in.isJump();
         boolean rising = combo && !s.inputCombo;
         s.inputCombo = combo;
@@ -103,6 +107,25 @@ public final class ControlListener implements Listener {
         if (!plugin.hotbar().isBoneMaul(e.getItem()) && !plugin.hotbar().isSoulScythe(e.getItem())) return;
         e.setUseItemInHand(Event.Result.DENY);
         e.setUseInteractedBlock(Event.Result.DENY);
+    }
+
+    /** The Skyspear wears a trident: it must never be thrown. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onSpearUse(PlayerInteractEvent e) {
+        Action a = e.getAction();
+        if (a != Action.RIGHT_CLICK_AIR && a != Action.RIGHT_CLICK_BLOCK) return;
+        if (plugin.hotbar().isSkyspear(e.getItem())) e.setUseItemInHand(Event.Result.DENY);
+    }
+
+    /** Backstop for the rule above. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onSpearThrow(org.bukkit.event.entity.ProjectileLaunchEvent e) {
+        if (!(e.getEntity() instanceof org.bukkit.entity.Trident trident)) return;
+        if (!(trident.getShooter() instanceof Player p)) return;
+        var inv = p.getInventory();
+        if (plugin.hotbar().isSkyspear(inv.getItemInMainHand()) || plugin.hotbar().isSkyspear(inv.getItemInOffHand())) {
+            e.setCancelled(true);
+        }
     }
 
     // ---- keeping our items where they belong

@@ -6,7 +6,7 @@ Transform into one of seven mythical creatures: Lycan, Fiend, Frostling, Wraith,
 
 **🔗 Download:** [CurseForge - Fallen Plugin](https://www.curseforge.com/minecraft/bukkit-plugins/fallen)
 
-Planned, not implemented: Harpy, Raiju and Siren.
+Planned, not implemented: Raiju and Siren.
 
 ## Requirements
 - Paper **1.21.4 or newer**, including 26.x. The server needs the Java version its Minecraft version requires (Java 21 for 1.21.x, Java 25 for 26.x). The jar itself is built for Java 21 and runs on both
@@ -77,7 +77,7 @@ Essence is taken from your current form first, then from your other forms, large
 
 ## Forms
 
-Seven forms are implemented: **Lycan**, **Fiend**, **Frostling**, **Wraith**, **Draugr**, **Hollow**, and **Ghoul**. Three more are planned (Harpy, Raiju, Siren) but not yet built.
+Eight forms are implemented: **Lycan**, **Fiend**, **Frostling**, **Wraith**, **Draugr**, **Hollow**, **Ghoul**, and **Harpy**. Two more are planned (Raiju, Siren) but not yet built.
 
 Each form has:
 - A **passive ability** with a tradeoff (power for a price)
@@ -98,12 +98,13 @@ Each form has:
   - **Grave Slam (brace and slam):** cast to start charging, press again to release early. You are slowed and take 30% less damage; hits you take feed the slam instead of breaking it. Three stages (`stage-seconds`) make it bigger and harder, and stage 3 slows. The cooldown starts at the release.
 - **Hollow:** Fragile summoner. Raise thrall minions from kills. Ultimate: Legion (empowered thralls).
 - **Ghoul:** Patient poison. Stack Venom over time for escalating damage. Ultimate: Blight (poison zone).
+- **Harpy:** Aerial diver. Double jump, hit harder from height, throw enemies and drop them. Ultimate: Skyfall.
 ## What is implemented
 - Night comes from world time, per-night state persisted (relog cannot reset the switch window)
 - First-night dialog, "ask every dusk", last-form auto-apply with switch / stay-human buttons, opt-out
 - Essence form unlocks: free forms, tiered prices, the Forms screen and `/forms unlock`, locked forms shown with their price, existing players grandfathered
 - Forms screen (paged, both modes), permanent-mode switch cost and cooldown, data-driven Upgrades tabs (paged past 7 forms)
-- **Seven complete forms** with passives, signature weapons, three skills each, Frenzy systems, and tiered upgrades. See the [wiki](https://github.com/koregous/Fallen/wiki) for details.
+- **Eight complete forms** with passives, signature weapons, three skills each, Frenzy systems, and tiered upgrades. See the [wiki](https://github.com/koregous/Fallen/wiki) for details.
 - Switch window (config) that closes early when Essence is earned
 - Combat loop (see below): Frenzy meter, kill chains, attack charge tracking, tier-1 upgrades with new effects
 - Tier 1 / 2 (A or B) / 3 upgrades, Essence per form, all numbers in `config.yml`

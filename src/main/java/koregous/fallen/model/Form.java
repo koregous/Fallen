@@ -13,7 +13,8 @@ public enum Form {
     WRAITH("wraith", "Wraith", TextColor.color(0x7F8FA6)),
     DRAUGR("draugr", "Draugr", TextColor.color(0x4F8A8B)),
     HOLLOW("hollow", "Hollow", TextColor.color(0xC9B37E)),
-    GHOUL("ghoul", "Ghoul", TextColor.color(0x7FA02A));
+    GHOUL("ghoul", "Ghoul", TextColor.color(0x7FA02A)),
+    HARPY("harpy", "Harpy", TextColor.color(0xF2EBB8));
 
     private final String id;
     private final String display;
@@ -41,13 +42,14 @@ public enum Form {
             case DRAUGR -> Material.BONE_BLOCK;
             case HOLLOW -> Material.SKELETON_SKULL;
             case GHOUL -> Material.ROTTEN_FLESH;
+            case HARPY -> Material.FEATHER;
             default -> Material.PAPER;
         };
     }
 
     /** Every transformable form (everything except HUMAN), in menu order. */
     public static Form[] monsters() {
-        return new Form[]{LYCAN, FIEND, FROSTLING, WRAITH, DRAUGR, HOLLOW, GHOUL};
+        return new Form[]{LYCAN, FIEND, FROSTLING, WRAITH, DRAUGR, HOLLOW, GHOUL, HARPY};
     }
 
     /** Extra ids accepted from players and admins, in addition to {@link #id()}. None at the moment. */

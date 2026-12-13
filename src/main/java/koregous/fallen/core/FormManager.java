@@ -519,7 +519,8 @@ public final class FormManager {
                 : s.form == Form.WRAITH ? Sound.ENTITY_PHANTOM_AMBIENT
                 : s.form == Form.DRAUGR ? Sound.ENTITY_WITHER_SKELETON_AMBIENT
                 : s.form == Form.HOLLOW ? Sound.ENTITY_VEX_AMBIENT
-                : s.form == Form.GHOUL ? Sound.ENTITY_ZOMBIE_AMBIENT : Sound.ENTITY_EVOKER_CAST_SPELL, 1f, 0.8f);
+                : s.form == Form.GHOUL ? Sound.ENTITY_ZOMBIE_AMBIENT
+                : s.form == Form.HARPY ? Sound.ENTITY_PHANTOM_FLAP : Sound.ENTITY_EVOKER_CAST_SPELL, 1f, 0.8f);
     }
 
     private void removeEffects(Player p, Session s) {
@@ -562,7 +563,8 @@ public final class FormManager {
                 : s.form == Form.WRAITH ? BossBar.Color.WHITE
                 : s.form == Form.DRAUGR ? BossBar.Color.GREEN
                 : s.form == Form.HOLLOW ? BossBar.Color.YELLOW
-                : s.form == Form.GHOUL ? BossBar.Color.GREEN : BossBar.Color.PURPLE);
+                : s.form == Form.GHOUL ? BossBar.Color.GREEN
+                : s.form == Form.HARPY ? BossBar.Color.WHITE : BossBar.Color.PURPLE);
     }
 
     // ------------------------------------------------------------------ helpers

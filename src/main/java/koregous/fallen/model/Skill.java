@@ -106,7 +106,25 @@ public enum Skill {
     BLIGHT(Form.GHOUL, true, Material.POISONOUS_POTATO, "Blight",
             "Ultimate. Needs full Frenzy. A zone follows you: enemies inside gain a Venom stack every half second, their Venom pulses twice as fast and Virulence builds twice as fast. It speeds up the poison, it adds no burst.",
             "Longer zone and a shorter cooldown", "Plague: the stack cap is 20 inside the zone", "Miasma: enemies inside are slowed",
-            "Kills inside heal you and leave a Rot Field. Shorter cooldown");
+            "Kills inside heal you and leave a Rot Field. Shorter cooldown"),
+
+    // ---- Harpy (aerial diver)
+    WINDBORN(Form.HARPY, false, Material.FEATHER, "Windborn",
+            "Lift: press jump again in the air to double jump. While lifted, full-charge hits deal more damage the higher you are above the target, and you take no fall damage. Lifts refill only on the ground, and being hit while airborne locks them briefly. Signature weapon: Skyspear (slot 4), a full-charge hit while falling on it is a Dive Strike. Price: 2 hearts less health, slowed under a roof and unable to lift there.",
+            "Lifts refill faster. More damage per block of height", "The Skyspear hits harder (+2 damage)", null,
+            "3 Lifts, a higher Altitude cap and a shorter lock after being hit"),
+    UPDRAFT(Form.HARPY, true, Material.WIND_CHARGE, "Updraft",
+            "Launch high into the air, carrying nearby allies a little way with you. Spends Frenzy for extra height. Refused under a roof.",
+            "Higher launch and shorter cooldown", "Thermal: leaves a rising column of air (sneak to stay out of it)", "Gale Force: enemies around you are thrown away and slowed",
+            "Second charge. A Dive Strike gives a charge back"),
+    GALE(Form.HARPY, true, Material.BREEZE_ROD, "Gale",
+            "A cone of wind that throws enemies into the air, holds them there and drops them. The further they fall the more it hurts, through armor. Bosses and fliers are only struck by the gust.",
+            "Wider cone and shorter cooldown", "Cyclone: lifted enemies are drawn together", "Downdraft: double fall damage and a stagger on landing",
+            "Second charge"),
+    SKYFALL(Form.HARPY, true, Material.TRIDENT, "Skyfall",
+            "Ultimate. Needs full Frenzy. Rise far above the battlefield, mark a circle where you aim, then dive into it. Height and Frenzy raise the damage. Too much damage while hovering breaks it.",
+            "Shorter cooldown", "Wide Impact: larger radius", "Cloudbreak: survivors are lifted as by Gale",
+            "Kills refund part of the cooldown. Longer hover");
 
     private final Form form;
     private final boolean active;

@@ -60,6 +60,7 @@ public final class HotbarManager {
     public boolean isShadowDagger(ItemStack item) { return isWeapon(item, "shadow_dagger"); }
     public boolean isBoneMaul(ItemStack item) { return isWeapon(item, "bone_maul"); }
     public boolean isSoulScythe(ItemStack item) { return isWeapon(item, "soul_scythe"); }
+    public boolean isSkyspear(ItemStack item) { return isWeapon(item, "skyspear"); }
     public boolean isVenomFang(ItemStack item) { return isWeapon(item, "venom_fang"); }
 
     /** Every monster form has a signature weapon on slot 4. */
@@ -75,6 +76,7 @@ public final class HotbarManager {
             case DRAUGR -> Skill.GRUDGE;
             case HOLLOW -> Skill.SOULBOUND;
             case GHOUL -> Skill.CONTAGION;
+            case HARPY -> Skill.WINDBORN;
             default -> null;
         };
     }
@@ -286,6 +288,7 @@ public final class HotbarManager {
             case DRAUGR -> boneMaul(d);
             case HOLLOW -> soulScythe(d);
             case GHOUL -> venomFang(d);
+            case HARPY -> skyspear(d);
             default -> frostblade(d);
         };
     }
@@ -453,6 +456,31 @@ public final class HotbarManager {
 
         ItemStack it = make(Material.GOLDEN_SWORD, line("Venom Fang", NamedTextColor.GREEN), lore, 1, "venom_fang", true);
         meleeStats(it, "venom_fang", dmg, speed);
+        return it;
+    }
+
+    private ItemStack skyspear(PlayerData d) {
+        int tier = d.tier(Skill.WINDBORN);
+        var t = plugin.tuning();
+        double dmg = t.val(Skill.WINDBORN, "weapon-damage", tier);
+        double speed = t.flat(Skill.WINDBORN, "weapon-attack-speed", 1.1);
+        double reach = t.flat(Skill.WINDBORN, "weapon-reach-bonus", 1.0);
+
+        List<Component> lore = new ArrayList<>();
+        lore.add(line("Signature weapon", NamedTextColor.YELLOW));
+        lore.add(flavor("It was never meant to leave the hand. Only the ground."));
+        lore.add(Component.empty());
+        lore.add(line(String.format(Locale.ROOT, "%s damage, %.1f attack speed, +%s reach", trim(dmg), speed, trim(reach)), NamedTextColor.GRAY));
+        lore.add(line("Full-charge hit while falling: Dive Strike", NamedTextColor.WHITE));
+        lore.add(line("Cannot be thrown", NamedTextColor.DARK_GRAY));
+        lore.add(line("Price: 2 hearts less health, weak under roofs", NamedTextColor.GOLD));
+        lore.add(line("Tier " + tier + " / 3 (upgrade Windborn)", NamedTextColor.YELLOW));
+
+        ItemStack it = make(Material.TRIDENT, line("Skyspear", NamedTextColor.YELLOW), lore, 1, "skyspear", true);
+        meleeStats(it, "skyspear", dmg, speed);
+        it.editMeta(meta -> meta.addAttributeModifier(Attribute.ENTITY_INTERACTION_RANGE, new AttributeModifier(
+                new NamespacedKey(plugin, "skyspear_reach"), reach,
+                AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND)));
         return it;
     }
 

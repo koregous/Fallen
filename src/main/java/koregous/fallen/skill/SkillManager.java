@@ -16,6 +16,7 @@ import koregous.fallen.form.draugr.DraugrModule;
 import koregous.fallen.form.fiend.FiendModule;
 import koregous.fallen.form.frostling.FrostlingModule;
 import koregous.fallen.form.ghoul.GhoulModule;
+import koregous.fallen.form.harpy.HarpyModule;
 import koregous.fallen.form.hollow.HollowModule;
 import koregous.fallen.form.lycan.LycanModule;
 import koregous.fallen.form.wraith.WraithModule;
@@ -61,6 +62,7 @@ public final class SkillManager {
     private HollowModule hollow;
     private GhoulModule ghoul;
     private FrostlingModule frostling;
+    private HarpyModule harpy;
 
     public SkillManager(FallenPlugin plugin) { this.plugin = plugin; }
 
@@ -72,8 +74,9 @@ public final class SkillManager {
         hollow = new HollowModule(plugin);
         ghoul = new GhoulModule(plugin);
         frostling = new FrostlingModule(plugin);
+        harpy = new HarpyModule(plugin);
         // Registry: the only place that names every form. Order = start order = abort order.
-        for (FormModule m : new FormModule[]{lycan, fiend, frostling, wraith, draugr, hollow, ghoul}) {
+        for (FormModule m : new FormModule[]{lycan, fiend, frostling, wraith, draugr, hollow, ghoul, harpy}) {
             modules.put(m.form(), m);
             m.start(executors);
         }
@@ -87,6 +90,8 @@ public final class SkillManager {
     public CataclysmSkill cataclysm() { return fiend.cataclysm(); }
     public koregous.fallen.form.fiend.HexboltSkill hexbolt() { return fiend.hexbolt(); }
     public InfernalOrb orb() { return fiend.orb(); }
+    public koregous.fallen.form.harpy.HarpyManager harpy() { return harpy.manager(); }
+    public koregous.fallen.form.harpy.SkyfallSkill skyfall() { return harpy.skyfall(); }
     public BleedManager bleed() { return lycan.bleed(); }
     public WraithManager wraith() { return wraith.manager(); }
     public DraugrManager draugr() { return draugr.manager(); }
@@ -217,7 +222,7 @@ public final class SkillManager {
             return;
         }
         if (now < s.globalCdEnd) return;
-        if (s.channelUntil > now || s.hexChargeUntil > now || s.snapChargeUntil > now || (s.braceUntil > now && sk != Skill.GRAVE_SLAM && sk != Skill.SAVAGE_LEAP)) {
+        if (s.channelUntil > now || s.hexChargeUntil > now || s.snapChargeUntil > now || s.skyfallUntil > now || (s.braceUntil > now && sk != Skill.GRAVE_SLAM && sk != Skill.SAVAGE_LEAP)) {
             p.sendActionBar(plugin.msg().raw("skill-channeling"));
             return;
         }
@@ -379,6 +384,7 @@ public final class SkillManager {
             case DRAUGR -> Sound.ENTITY_WITHER_SKELETON_AMBIENT;
             case HOLLOW -> Sound.ENTITY_VEX_AMBIENT;
             case GHOUL -> Sound.ENTITY_ZOMBIE_AMBIENT;
+            case HARPY -> Sound.ENTITY_PHANTOM_FLAP;
             default -> Sound.ENTITY_EVOKER_CAST_SPELL;
         };
     }
@@ -391,6 +397,7 @@ public final class SkillManager {
             case DRAUGR -> Particle.SOUL;
             case HOLLOW -> Particle.SCULK_SOUL;
             case GHOUL -> Particle.HAPPY_VILLAGER;
+            case HARPY -> Particle.END_ROD;
             default -> Particle.SOUL_FIRE_FLAME;
         };
     }
@@ -403,6 +410,7 @@ public final class SkillManager {
             case DRAUGR -> Color.fromRGB(70, 140, 140);
             case HOLLOW -> Color.fromRGB(201, 179, 126);
             case GHOUL -> Color.fromRGB(127, 160, 42);
+            case HARPY -> Color.fromRGB(242, 235, 184);
             default -> Color.fromRGB(130, 30, 190);
         };
     }

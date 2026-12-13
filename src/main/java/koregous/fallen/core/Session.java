@@ -192,6 +192,18 @@ public final class Session {
     public long feastWindowAt;
     public double feastHealed;
 
+    // Harpy: Windborn (Lift charges, -1 = full), the airborne state and the Skyfall cast (0 = not casting).
+    public boolean jumpHeld;
+    public int liftCharges = -1;
+    public long liftRefillAt;
+    public long liftLockUntil;
+    public boolean lifted;
+    public long liftedAt;
+    public long fallSafeUntil;
+    public boolean diveReady;
+    public long skyfallUntil;
+    public double skyfallDamageTaken;
+
     /** Saved hotbar items (slots 0..4) replaced by skill-mode items. Null = nothing was saved. */
     public ItemStack[] savedHotbar;
 

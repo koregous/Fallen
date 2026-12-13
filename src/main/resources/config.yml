@@ -48,6 +48,7 @@ unlock:                         # forms are bought once with Essence, earned as 
     draugr: 2
     wraith: 3
     hollow: 3
+    harpy: 2
 
 night:
   # Night mode only (form.mode: night). In permanent mode only enabled-worlds and reference-world still matter.
@@ -116,6 +117,7 @@ forms:
     draugr: 1.0
     hollow: 1.0
     ghoul: 1.0
+    harpy: 1.0
 
 frostborn:                      # when Frostborn's cleanse is active
   max-snow-temperature: 0.15    # biome temperature at or below this = it snows (not rains)
@@ -175,6 +177,10 @@ frenzy:                         # hit-built resource: full-charge hits fill it, 
     stacked-kill-min-stacks: 5
     pestilence-spread: 1        # a Pestilence that infects enough enemies
     pestilence-min-targets: 3
+  harpy-sources:
+    dive-strike: 1              # extra Frenzy for a Dive Strike
+    gale-lift: 1                # a Gale that lifts enough enemies
+    gale-min-targets: 3
   # Passive payoffs while holding Frenzy. At max Frenzy the ultimate is castable ("Primed").
   thresholds:
     lycan-bleed:               # claw hits leave a bleed
@@ -212,6 +218,9 @@ stagger:                        # hit-built poise: break it and the target is st
     toxic_vial: 0
     pestilence: 0
     blight: 0
+    updraft: 0
+    gale: 2
+    skyfall: 5
   wraith-front-hit-multiplier: 0.5   # a Wraith's full-charge hit that is NOT a backstab counts this much toward poise
   decay-seconds: 3              # poise empties after this long without a hit
   seconds: 1.5                  # stagger duration (slowed, weakened)
@@ -251,6 +260,10 @@ hit-chain:                      # every full-charge melee hit on a valid target 
     toxic_vial-seconds: 0.5
     pestilence-seconds: 0.3
     blight-seconds: 0.5
+  harpy:
+    updraft-seconds: 0.5
+    gale-seconds: 0.3
+    skyfall-seconds: 0.5
 
 kill-chain:                     # killing a hostile shortens cooldowns: momentum from kill to kill
   enabled: true
@@ -281,6 +294,9 @@ kill-chain:                     # killing a hostile shortens cooldowns: momentum
   ghoul:                        # no kill chain on Blight: it is the ultimate
     toxic_vial-seconds: 2.0
     pestilence-seconds: 2.0
+  harpy:
+    updraft-seconds: 2.0
+    gale-seconds: 2.0
 
 effects:
   enhanced: true                # extra visual effects: funnels, pillars, orbiting shards, rotating sigils. Particles and display entities only
@@ -290,6 +306,7 @@ effects:
   display:
     max-orbit-shards: 12        # display entities per orbiting ring (Winter Storm shards...)
     max-shards: 12              # display entities per shard burst (shattered ice, flung bone...)
+    max-feathers: 24            # display entities per Harpy feather burst
   destruction:
     fire-break-event: true      # ask protection plugins (WorldGuard, claims...) via a BlockBreakEvent for every block. Leave on.
     max-blocks: 150             # blocks removed per blast
@@ -300,6 +317,66 @@ effects:
     debris: 20                  # flying block displays per blast
 
 skills:
+  windborn:                     # Harpy passive + signature weapon (Skyspear, slot 4, Trident texture)
+    lift-charges: [2, 2, 2, 3]
+    lift-refill-seconds: [1.5, 1.1, 1.1, 1.1]   # one Lift per interval, only while standing
+    lift-power: 0.9
+    lift-forward: 0.5
+    altitude-per-block: [0.08, 0.10, 0.10, 0.10]
+    altitude-cap: [0.60, 0.60, 0.60, 0.80]
+    grounded-lock-seconds: [2, 2, 2, 1]
+    roof-height: 4                  # a block this close above your head counts as a roof
+    health-penalty: 4               # HP
+    weapon-damage: [6, 6, 8, 8]
+    weapon-attack-speed: 1.1
+    weapon-reach-bonus: 1.0
+    dive-min-fall: 3
+    dive-min-height: 3
+    dive-updraft-seconds: 1         # a Dive Strike takes this off Updraft
+  updraft:                      # skill 1
+    cooldown: [8, 7, 7, 7]
+    max-charges: [1, 1, 1, 2]
+    power: [1.2, 1.35, 1.35, 1.35]  # upward speed: 1.2 is about 8 blocks
+    frenzy-power: 0.04              # extra speed per Frenzy stack spent
+    ally-radius: 4
+    ally-power: 0.8
+    ally-slow-fall-seconds: 4
+    thermal-seconds: 4              # tier 2A
+    thermal-radius: 1.8
+    thermal-height: 10
+    thermal-lift: 0.55
+    force-radius: 3                 # tier 2B
+    force-knockback: 1.2
+    force-slow-seconds: 3
+  gale:                         # skill 2
+    cooldown: [14, 12, 12, 12]
+    max-charges: [1, 1, 1, 2]
+    range: 10
+    width: [6, 8, 8, 8]             # cone width at full range
+    damage: 4                       # the gust itself (the only part bosses and fliers feel)
+    frenzy-damage: 0.5
+    launch: 0.8
+    hang-seconds: 1.2
+    damage-per-block: 1             # ignores armor
+    max-fall-damage: 12
+    downdraft-stagger-seconds: 1.5  # tier 2B (also doubles the fall damage and its cap)
+  skyfall:                      # skill 3: the Harpy ultimate
+    ultimate: true
+    cooldown: [90, 80, 80, 70]
+    rise-power: 1.65                # about 14 blocks
+    hover-seconds: [1.5, 1.5, 1.5, 2.0]
+    cast-range: 40
+    dive-speed: 1.9
+    radius: 7
+    radius-branch-a: 9
+    damage: 8
+    damage-per-block: 0.5           # per block actually fallen
+    max-height: 14
+    frenzy-damage: 1.0
+    knock-up: 0.9
+    fizzle-damage-threshold: 8
+    fizzle-refund: 0.5
+    kill-refund: 0.2                # tier 3, per kill
   feral_instinct:
     speed: [0.15, 0.20, 0.25, 0.30]
     claw-bonus: [3, 3.5, 4, 5]     # added on top of the held weapon's damage (scaled by attack charge)
@@ -833,6 +910,8 @@ messages:
   shadowstep-blocked: "<red>Nowhere to land</red>"
   eclipse-no-target: "<red>No enemies in the shadows</red>"
   hollow-no-thrall: "<red>You have no Thrall to harvest</red>"
+  harpy-roof: "<red>No sky above you</red>"
+  skyfall-fizzle: "<red>Skyfall broken</red> <gray>(half the cooldown refunded)</gray>"
   ghoul-tainted: "<dark_green>Your tainted blood refuses it. Only rotten food will do.</dark_green>"
   ghoul-nothing-poisoned: "<red>Nothing is poisoned</red>"
   ghoul-no-neighbors: "<red>No one near enough to infect</red>"
@@ -859,7 +938,7 @@ messages:
   milestone: "<gold>Milestone: <name></gold> <gray>(+<reward> Essence)</gray>"
   welcome-title: "<dark_purple>The Fallen Rise</dark_purple>"
   tutorial:
-    - "<gray>Each night you may become a <red>Lycan</red>, a <dark_purple>Fiend</dark_purple>, a <aqua>Frostling</aqua>, a <#7F8FA6>Wraith</#7F8FA6>, a <#4F8A8B>Draugr</#4F8A8B>, a <#C9B37E>Hollow</#C9B37E> or a <#7FA02A>Ghoul</#7FA02A>.</gray>"
+    - "<gray>Each night you may become a <red>Lycan</red>, a <dark_purple>Fiend</dark_purple>, a <aqua>Frostling</aqua>, a <#7F8FA6>Wraith</#7F8FA6>, a <#4F8A8B>Draugr</#4F8A8B>, a <#C9B37E>Hollow</#C9B37E>, a <#7FA02A>Ghoul</#7FA02A> or a <#F2EBB8>Harpy</#F2EBB8>.</gray>"
     - "<gray><white>Shift + Space</white> turns skill mode on and off. Hotbar <white>1 2 3</white> = skills (<green>green</green> ready, <red>red</red> cooling down, gray locked). <white>4</white> = your signature weapon. <white>5</white> shows Frenzy.</gray>"
     - "<gray>Press the number to cast. Skill 3 is your ultimate and needs full Frenzy.</gray>"
     - "<gray><white>/forms</white> opens your forms: unlock new ones and change into the ones you own. <white>Shift + F</white> or <white>/skills</white> opens upgrades. Spend Essence earned from kills.</gray>"
@@ -873,6 +952,7 @@ messages:
   dialog-draugr: "Draugr: unkillable frontliner. Damage you take becomes Grudge, and your Bone Maul spends it to hit back harder and slam the ground. Brace and slam, Bonewall and Reckoning turn pain into power, but you heal slowly."
   dialog-hollow: "Hollow: a hollowed shell that raises the dead. Every kill raises a Thrall to fight for you, and your Soul Scythe sends them after what you hit. Low maximum health, and enemies turn on your Thralls."
   dialog-ghoul: "Ghoul: a slow, rotting killer. Stack venom, let fights run long, leave poison fields behind. Your blood is tainted: you cannot drink potions or milk, or eat anything but rotten food."
+  dialog-harpy: "Harpy: a diver. Jump again in the air to lift off, and strike from above with your Skyspear. Less health. Under a roof you are slowed and cannot lift."
   dialog-fiend: "Fiend: ranged curses and area control. Infernal Orb shoots fire on right click. Low maximum health."
   dialog-role-lycan: "Melee"
   dialog-role-fiend: "Ranged"
@@ -881,6 +961,7 @@ messages:
   dialog-role-draugr: "Tank"
   dialog-role-hollow: "Summoner"
   dialog-role-ghoul: "Poison"
+  dialog-role-harpy: "Aerial"
   dialog-controls: "Controls: Shift+Space toggles skill mode. Then keys 1-3 cast your skills, key 4 is your signature weapon, key 5 shows Frenzy. Shift+F opens upgrades."
 
   # ---- permanent mode (form.mode: permanent) ----
