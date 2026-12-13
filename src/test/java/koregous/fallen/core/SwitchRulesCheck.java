@@ -1,4 +1,4 @@
-package dev.fallen.core;
+package koregous.fallen.core;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -7,9 +7,9 @@ import java.util.Map;
 /**
  * Plain-Java checks for the pure rules ({@link SwitchRules}, {@link UnlockRules}). No test framework is needed:
  * <pre>
- *   javac -d /tmp/chk src/main/java/dev/fallen/core/SwitchRules.java src/main/java/dev/fallen/core/UnlockRules.java \
- *         src/test/java/dev/fallen/core/SwitchRulesCheck.java
- *   java -cp /tmp/chk dev.fallen.core.SwitchRulesCheck
+ *   javac -d /tmp/chk src/main/java/koregous/fallen/core/SwitchRules.java src/main/java/koregous/fallen/core/UnlockRules.java \
+ *         src/test/java/koregous/fallen/core/SwitchRulesCheck.java
+ *   java -cp /tmp/chk koregous.fallen.core.SwitchRulesCheck
  * </pre>
  * Exits non-zero on the first failure.
  */
