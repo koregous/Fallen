@@ -1,0 +1,80 @@
+# ==========================================================================
+# Fiend - Ranged curses and area control
+#
+# Infernal Orb, Hexfire, Hellcircle, and Cataclysm
+# ==========================================================================
+
+skills:
+  soul_siphon:
+    heal-on-kill: [2, 3, 4, 5]
+    health-penalty: [0.40, 0.35, 0.30, 0.25]
+    # signature weapon: Infernal Orb (slot 4, Fire Charge texture). Tier follows Soul Siphon.
+    orb-damage: [3, 3, 5, 5]                  # tier 2 = +2
+    orb-ignite-ticks: [60, 80, 80, 100]
+    orb-cooldown: 1.7                         # seconds between right-click shots
+    orb-speed: 1.4                            # blocks per tick
+    orb-range: 24
+  hexbolt:                      # skill 1: charge Fire Charges (a visual only: they never break or burn blocks), then fire a volley
+    cooldown: [8, 7, 7, 6]      # starts when the volley is RELEASED (cycle = charge + cooldown)
+    charge-seconds: [2.5, 2.3, 2.3, 2.0]   # you are slowed and can be interrupted while charging
+    bolts: 3                    # Fire Charges per volley; one forms every charge-seconds / (bolts + 1)
+    bolt-gap-ticks: 2           # delay between bolts of the volley
+    fan-degrees: 3              # angle between neighbouring bolts (each bolt follows your aim at its own release)
+    charge-slow-amplifier: 2    # Slowness while charging (0 = I, 2 = III, -1 = none)
+    fizzle-damage-threshold: 6  # damage taken while charging that breaks it
+    fizzle-refund: 0.5          # share of the cooldown given back when it fizzles
+    speed: [1.2, 1.8, 1.8, 1.8]    # blocks per tick
+    range: 32
+    damage: 3.5                   # PER BOLT (a full volley is about 12 with the mark's bonus). Keep >= stagger.skill-min-damage
+    frenzy-damage: 0.3            # per Frenzy stack spent, added to EACH bolt
+    ignite-ticks: [0, 60, 60, 60] # tier 1: bolts set the target ablaze
+    slow-ticks: [0, 40, 40, 40]   # tier 1: and slow it (Slowness II)
+    mark-seconds: 8
+    mark-bonus: [0.25, 0.25, 0.25, 0.30]
+    pierce-max: 2                 # tier 2 A: each bolt passes through this many enemies
+    chain-count: 2                # tier 2 B: once per volley, from the first bolt that lands
+    chain-radius: 6
+    chain-damage: 3
+    spread-radius: 6
+  hellcircle:
+    cooldown: [16, 14, 14, 12]
+    radius: [3.5, 4.5, 5, 5]
+    cast-range: 18
+    duration-seconds: 6
+    linger-bonus-seconds: 4
+    pulse-damage: 2
+    frenzy-damage: 0.5            # added to each pulse per Frenzy stack spent
+    eruption-damage: [0, 6, 6, 6] # tier 1: burst on cast
+    eruption-lift: 0.7
+    slow-amplifier: 1
+    imp-count: 1
+    imp-seconds: 12
+    pull-strength: 0.22
+    ember-step-window-seconds: 4  # tier 3: recast Hellcircle within this long to teleport into the circle
+    ember-step-heal: 2            # HP healed on arrival (the circle's center is inside the circle)
+    ember-step-speed-seconds: 2   # Speed II on arrival
+    ember-step-burst-radius: 3    # fire burst that knocks adjacent enemies back
+  cataclysm:                    # fiend ultimate (slot 3). Needs full Frenzy, spends all of it.
+    ultimate: true
+    cooldown: [100, 90, 90, 80]
+    channel-seconds: [1.5, 1.2, 1.2, 1.2]
+    root-amplifier: 5                     # Slowness amplifier while channeling
+    cast-range: 24
+    aim-fallback-distance: 12             # where it lands when you aim at the sky
+    radius: 8
+    radius-branch-a: 10                   # tier 2A
+    damage: 20
+    damage-branch-b-mult: 1.4             # tier 2B
+    knockback-outward: 1.1
+    knockback-up: 0.7
+    marked-damage-mult: 1.5               # marked enemies take this multiple of the blast
+    marked-detonation-damage: 6           # marked enemies then detonate for this much on their neighbours...
+    marked-detonation-radius: 3
+    marked-detonation-max-per-target: 3   # ...but one enemy is detonated on at most this many times
+    burn-ground-seconds: 5
+    burn-ground-branch-b-seconds: 10      # tier 2B
+    fizzle-damage-threshold: 6            # damage taken during the channel that breaks it
+    fizzle-refund: 0.5                    # share of the cooldown given back on a fizzle
+    kill-refund: 0.25                     # tier 3: share of the cooldown refunded when a kill happens
+    survivor-mark-seconds: 8              # tier 3: survivors are marked
+    survivor-mark-bonus: 0.25

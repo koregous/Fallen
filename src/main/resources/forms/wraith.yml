@@ -1,0 +1,51 @@
+# ==========================================================================
+# Wraith - Hit-and-run assassin
+#
+# Veilwalk, Shadowstep, Hollow Cloak, and Eclipse
+# ==========================================================================
+
+skills:
+  veilwalk:                     # passive + signature weapon (Shadow Dagger, slot 4, Iron Sword texture)
+    notice-range: [10, 8, 7, 6]       # blocks: hostile mobs farther away than this do not target you
+    sneak-notice-multiplier: 0.6      # sneaking shrinks it further
+    sneak-speed-bonus: [0.25, 0.3, 0.35, 0.4]   # added to the sneaking speed attribute (vanilla 0.3): fast sneak-ups
+    drop-scan-radius: 40              # once a second, mobs this close that target you from beyond the notice range let go
+    backstab-half-angle-degrees: 70   # you are "behind" when inside this cone around directly behind the target
+    backstab-bonus: [0.5, 0.65, 0.65, 0.9]      # +50% damage on a backstab, more at higher tiers
+    weapon-damage: [4, 4, 5, 5]       # total damage of a full swing (tier 2 = +1)
+    weapon-attack-speed: 2.4
+    # price: Slowness while standing in bright light (torch-lit bases hurt)
+    light-threshold: [12, 12, 12, 14] # light level at your head at or above which you are slowed
+    light-slow-amplifier: 0           # 0 = Slowness I
+    light-slow-ticks: 40              # short, refreshed once a second while the light lasts
+  shadowstep:                   # skill 1
+    cooldown: [9, 8, 8, 7]
+    max-charges: [1, 1, 1, 2]
+    range: [8, 10, 10, 10]            # blocks. Aim at an enemy to land behind it
+    backstab-window-seconds: [3, 3, 3, 3]
+    backstab-window-branch-a-seconds: 5   # tier 2A: the guaranteed backstab lasts this long
+    speed-seconds: [0, 2, 2, 2]       # tier 1: Speed II on arrival
+    vanish-radius: 4                  # tier 2B: enemies this close to where you vanished lose track of you...
+    vanish-slow-seconds: 2            # ...and are slowed
+    kill-window-seconds: 4            # a kill this soon after a Shadowstep builds Frenzy (tier 3: also refunds the charge)
+  hollow_cloak:                 # skill 2
+    cooldown: [16, 14, 14, 12]
+    duration-seconds: [2, 3, 3, 4]
+    lose-track-radius: 24             # mobs this close that target you let go, and cannot retarget while cloaked
+    vanish: true                      # hide you completely from other players while cloaked (armor and held items included); you still see yourself. Allies cannot see you either
+    stun-seconds: 1.0                 # tier 2B: the hit that breaks the cloak stuns the target
+  eclipse:                      # skill 3: the Wraith ultimate. Needs full Frenzy, spends all of it on cast.
+    ultimate: true
+    cooldown: [70, 60, 60, 50]
+    radius: [8, 10, 10, 10]           # the darkness zone, and how far a target may be
+    radius-branch-b-mult: 1.4         # tier 2B
+    targets: [5, 5, 5, 6]             # blink between up to this many enemies, nearest first
+    blind-seconds: [3, 4, 4, 5]
+    blind-branch-b-mult: 1.5          # tier 2B
+    damage: 5                         # per target, then x(1 + backstab bonus)
+    frenzy-damage: 0.75               # per Frenzy stack spent
+    telegraph-ticks: 10               # the zone spreads this long before the first blink
+    step-ticks: 5                     # between blinks
+    bleed-seconds: 3                  # tier 2A
+    bleed-damage: 0.5
+    kill-frenzy: 1                    # tier 3: Frenzy per target killed

@@ -1,0 +1,68 @@
+# ==========================================================================
+# Ghoul - Poison damage over time
+#
+# Contagion, Toxic Vial, Pestilence, and Blight
+# ==========================================================================
+
+skills:
+  contagion:                    # passive + signature weapon (Venom Fang, slot 4, Golden Sword texture)
+    stack-cap: [10, 10, 10, 12]
+    stack-damage: 0.2                 # Venom damage per stack per pulse. Ignores armor, no hurt flash
+    pulse-base-seconds: 1.0           # pulse interval = max(pulse-min-seconds, base - per-stack x stacks)
+    pulse-per-stack: 0.06
+    pulse-min-seconds: 0.4
+    venom-seconds: [6, 8, 8, 8]       # refreshed by every new stack; all stacks expire together
+    # Virulence (the long-fight scaling): +step damage for every step-seconds a target stays continuously poisoned
+    virulence-step-seconds: 1.5
+    virulence-step: 0.10
+    virulence-max: 1.0                # +100% (reached after 15 s)
+    percent-max-health: 0.002         # per stack: share of the target's max health added to each pulse...
+    percent-cap: 1.5                  # ...but at most this much per pulse (so a flat DoT still works on 300+ HP bosses)
+    undead-resist: 0.0                # 0 = undead take Venom in full (lore: rot). 0.5 = half damage for undead-types
+    undead-types: [zombie, husk, drowned, zombie_villager, zombified_piglin, zoglin, skeleton, stray, bogged, wither_skeleton, wither, phantom, skeleton_horse, zombie_horse]
+    # Feast: the only healing
+    feast-heal: 0.15                  # HP per pulse on a target with at least feast-min-stacks
+    feast-min-stacks: 5
+    feast-max-per-second: 1.0
+    feast-kill-heal: 1.0              # HP when a poisoned enemy dies. Training dummies never feed you
+    # price: Tainted Blood. Everything else is refused with a short message
+    allowed-food: [ROTTEN_FLESH, SPIDER_EYE, POISONOUS_POTATO, PUFFERFISH]
+    rotten-flesh-hunger: false        # false = Hunger immunity also covers rotten flesh, so it is playable
+    # Rot Fields: an enemy that dies with enough stacks (to anyone) leaves one. Particles only: nothing to grief
+    rot-min-stacks: 3
+    rot-field-radius: 2.5
+    rot-field-seconds: [6, 6, 6, 9]
+    rot-field-max: 4                  # per Ghoul: the oldest fades
+    weapon-damage: [4, 4, 6, 6]       # total damage of a full swing (tier 2 = +2)
+    weapon-attack-speed: 1.4
+    fang-stacks: [1, 1, 1, 2]         # stacks per full-charge Fang hit (tier 3: 2)
+  toxic_vial:                   # skill 1
+    cooldown: [10, 8, 8, 8]
+    max-charges: [1, 1, 1, 2]
+    range: 14
+    speed: 1.0                        # blocks per tick
+    lift: 0.1                         # upward kick, so the throw arcs
+    gravity: 0.045
+    direct-stacks: 3
+    frenzy-stack-ratio: 0.5           # extra stacks on the direct hit per Frenzy stack spent (rounded up)
+    field-radius: [3, 4, 4, 4]
+    field-seconds: 5                  # one stack per second to enemies inside
+    branch-a-field-bonus-seconds: 3   # tier 2A (Lingering): 8 s
+  pestilence:                   # skill 2
+    cooldown: [14, 12, 12, 10]
+    cast-range: 20                    # aim at an enemy with 2+ stacks, or the nearest poisoned one within this
+    radius: [6, 8, 8, 8]
+    frenzy-stacks: 1                  # extra stacks per Frenzy stack spent, to each enemy reached
+    pass-seconds: 6                   # tier 3: infected enemies keep passing 1 stack per second to neighbors
+    pass-radius: 4
+  blight:                       # skill 3: the Ghoul ultimate. Needs full Frenzy, spends all of it on cast.
+    ultimate: true
+    cooldown: [90, 80, 80, 70]        # starts on cast
+    duration-seconds: [8, 10, 10, 10]
+    frenzy-seconds: 0.5               # extra seconds of zone per Frenzy stack spent
+    radius: [8, 8, 8, 8]
+    pulse-multiplier: 0.5             # Venom pulse interval inside the zone (0.5 = twice the speed)
+    virulence-multiplier: 2           # Virulence builds this many times faster inside the zone
+    branch-a-stack-cap: 20            # tier 2A (Plague): stack cap inside the zone
+    slow-amplifier: 0                 # tier 2B (Miasma): Slowness I
+    kill-heal: 2                      # tier 3: HP per kill inside the zone (the kill also leaves a Rot Field)

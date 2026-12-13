@@ -1,0 +1,44 @@
+# ==========================================================================
+# Hollow - Summoner
+#
+# Soulbound, Soulpiercer, Soul Harvest, and Legion
+# ==========================================================================
+
+skills:
+  soulbound:                    # passive + signature weapon (Soul Scythe, slot 4, Netherite Hoe texture)
+    thrall-cap: [3, 3, 3, 4]          # Thralls alive at once (the oldest is replaced when you raise another)
+    thrall-seconds: [25, 32, 32, 40]
+    thrall-health: 10
+    thrall-damage: 4
+    kills-per-thrall: 1               # your own kills needed to raise one
+    health-penalty: [6, 6, 5, 4]      # price: max health lost (2 = 1 heart)
+    aggro-radius: 8                   # price: enemies this close to a Thrall that target you switch to it (0 = off)
+    leash-radius: 10                  # an idle Thrall farther than this drifts back to you
+    weapon-damage: [5, 5, 7, 7]       # total damage of a full swing (tier 2 = +2)
+    weapon-attack-speed: 1.4
+    weapon-reach-bonus: 1.0           # extra reach in blocks
+  soulpiercer:                   # skill 1
+    cooldown: [6, 5, 5, 4]
+    range: [14, 16, 16, 18]
+    damage: [6, 6, 6, 8]
+    frenzy-damage: 1.5
+    mark-seconds: [8, 8, 8, 12]       # Thralls prefer marked enemies; marked kills build Frenzy
+    windup-seconds: 0.4               # the draw-back before the spear flies; you are slowed (the FOV pinch is the zoom). 0 = instant
+    windup-slow-amplifier: 1          # Slowness level during the draw-back (-1 = none, but then there is no zoom)
+  soul_harvest:                 # skill 2
+    cooldown: [14, 12, 12, 11]
+    radius: [4, 4, 4, 5]
+    damage: [6, 6, 6, 8]
+    frenzy-damage: 1.0
+    heal: [3, 4, 4, 10]               # health per consumed Thrall (tier 3: doubled)
+    leftover-seconds: 8               # tier 2B: the Thrall left behind
+  legion:                       # skill 3: the Hollow ultimate. Needs full Frenzy, spends all of it on cast.
+    ultimate: true
+    cooldown: [70, 62, 62, 50]
+    thralls: [6, 6, 6, 6]             # these ignore your Thrall limit
+    duration-seconds: [10, 12, 12, 14]
+    frenzy-seconds: 0.5               # extra seconds per Frenzy stack spent
+    damage-multiplier: 1.5            # empowered Thralls hit harder than ordinary ones
+    branch-a-extra-thralls: 2         # tier 2A
+    burst-radius: 3                   # tier 2B: a Thrall bursts when its time runs out
+    burst-damage: 4

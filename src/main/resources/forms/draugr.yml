@@ -1,0 +1,100 @@
+# ==========================================================================
+# Draugr - Unkillable frontliner
+#
+# Grudge, Bonewall, Grave Slam, and Reckoning
+# ==========================================================================
+
+skills:
+  grudge:                       # passive + signature weapon (Bone Maul, slot 4, Stone Axe texture)
+    cap: 20                           # most Grudge the bank holds (Reckoning doubles it while it runs)
+    per-hit-cap: 6                    # most Grudge a single hit can add, so one creeper does not fill the bank
+    grudge-per-damage: 1.0            # Grudge per point of damage taken
+    armor-grudge-share: 0.7           # share of the damage armor blocks that still counts as Grudge (0 = after armor only, 1 = armor ignored)
+    decay-delay-seconds: [5, 7, 7, 9] # quiet time before the bank starts to fade (tier 1: slower)
+    decay-per-second: [1.0, 0.8, 0.8, 0.6]
+    damage-per-frenzy: 4              # 1 Frenzy per this much base damage taken (before armor; fractions carry over, max 3 per hit)
+    frenzy-cooldown-ms: 1500          # minimum time between damage-built Frenzy
+    heal-on-kill: [1, 1.5, 2, 2]      # hearts' worth of health per hostile kill
+    regen-multiplier: 0.5             # price: natural regeneration (food, saturation) is multiplied by this
+    weapon-damage: [9, 9, 11, 11]     # total damage of a full swing (tier 2 = +2)
+    weapon-attack-speed: 0.7
+    maul-spend-fraction: 0.25         # a full-charge Maul hit spends this share of the bank
+    maul-damage-per-grudge: 1.0       # bonus damage per Grudge spent
+    maul-heal-per-grudge: [0, 0, 0, 0.5]   # tier 3: health per Grudge spent
+    maul-knockback: 0.6
+    # Maul slam: a full-charge Maul hit while the bank is at least slam-min-grudge also slams the ground around the target.
+    # Light from slam-min-grudge, heavy from slam-heavy-min-grudge. Set slam-min-grudge to 0 to turn the slam off.
+    slam-min-grudge: 8
+    slam-heavy-min-grudge: 16
+    slam-cooldown-seconds: 1.0        # between slams, so a fast swing cannot drain the bank in one go
+    slam-damage-fraction: 0.5         # share of the hit's damage dealt to everything around the target
+    slam-damage-per-grudge: 0.5       # plus this much per Grudge the slam spends
+    slam-light-cost: 3                # extra Grudge spent (on top of maul-spend-fraction)
+    slam-light-radius: 3.0
+    slam-light-lift: 0.45             # how high enemies are thrown
+    slam-light-slow-seconds: 0
+    slam-heavy-cost: 6
+    slam-heavy-radius: 4.0
+    slam-heavy-lift: 0.7
+    slam-heavy-slow-seconds: 1.5
+  bonewall:                     # skill 1
+    cooldown: [12, 11, 11, 9]
+    duration-seconds: [3, 4, 4, 5]
+    width: [5, 5, 5, 5]               # blocks across
+    height: 3
+    distance: 2.5                     # how far in front of you it rises
+    damage-reduction: 0.6             # share of a front hit it absorbs while you stand behind it
+    absorb-grudge-share: 0.5          # half of the absorbed damage becomes Grudge
+    tier3-absorb-multiplier: 1.5      # tier 3: blocked hits build more Grudge
+    block-frenzy: 1                   # Frenzy when it soaks a hit (shares frenzy-cooldown-ms)
+    projectile-grudge: 2              # Grudge per enemy projectile it stops
+    push-strength: 0.35               # how hard it shoves enemies off its plane
+    branch-a-width-mult: 1.5          # tier 2A
+    branch-a-push-strength: 0.8
+    shard-radius: 4                   # tier 2B: shards when it expires
+    shard-damage: 6
+    shard-slow-seconds: 2
+  grave_slam:                   # skill 2: BRACE AND SLAM. Cast = start charging, press again = release early
+    cooldown: [10, 9, 9, 8]           # starts at the release
+    radius: [4, 4, 4, 4]              # base radius; stages add to it (stage-radius-add)
+    damage: [6, 7, 7, 8]
+    grudge-spend-fraction: 0.5        # spends up to this share of the bank for extra damage...
+    brace-grudge-per-second: 6        # ...but only as much as the charge has "drained" so far (this per second)
+    damage-per-grudge: 0.6
+    # --- the charge
+    charge-speed: [1.0, 1.3, 1.3, 1.3]    # tier 1: the charge runs 30% faster
+    stage-seconds: [0.6, 1.2, 2.0]        # a slam stage is reached at each of these (before charge-speed)
+    max-hold-seconds: 0.5                 # at the last stage it releases by itself after this long
+    brace-damage-reduction: 0.3           # damage taken while bracing (it never fizzles: you are meant to soak it)
+    brace-slow-amplifier: 1               # Slowness while bracing (0 = I, 1 = II, -1 = none)
+    brace-hit-multiplier: 1.5             # Grudge from hits taken while bracing is added to the slam at this multiple...
+    brace-bonus-cap: 12                   # ...up to this much
+    # --- per stage: index 0 = released before stage 1, then stage 1, 2, 3
+    stage-damage-mult: [0.6, 1.0, 1.3, 1.7]
+    stage-radius-add: [0, 0, 1, 2]
+    stage-lift: [0.35, 0.4, 0.45, 0.5]  # moderate knockup timed for aftershock at 0.8s
+    stage-slow-seconds: [0, 0, 0, 2]
+    frenzy-damage: 1.0                # per Frenzy stack spent
+    multi-hit-frenzy: 1               # Frenzy when it hits 3+ enemies
+    branch-a-radius-add: 2            # tier 2A
+    patch-seconds: 4                  # tier 2B: slowing grave soil
+    aftershock-radius-mult: 0.7       # tier 3
+    aftershock-damage-mult: 0.6
+    aftershock-lift: 1.0              # aftershock has the big knockup
+    aftershock-delay-ticks: 16
+  reckoning:                    # skill 3: the Draugr ultimate. Needs full Frenzy, spends all of it on cast.
+    ultimate: true
+    cooldown: [60, 55, 55, 45]
+    duration-seconds: [5, 6, 6, 6]
+    damage-reduction: 0.7             # damage taken while it runs
+    grudge-ratio: 1.0                 # share of each hit banked as Grudge while it runs, before Reckoning's own reduction (armor weighted by grudge.armor-grudge-share)
+    grudge-cap-multiplier: 2.0        # the bank holds this much more while it runs
+    base-damage: 8                    # shockwave
+    damage-per-grudge: 1.0
+    frenzy-damage: 1.0
+    radius: [7, 7, 7, 8]
+    branch-a-damage-mult: 1.5         # tier 2A: Dread
+    branch-b-radius-add: 3            # tier 2B: Grave Quake
+    branch-b-slow-seconds: 3
+    kill-extend-seconds: 1.0          # tier 3: each kill extends the window...
+    max-extend-seconds: 5             # ...by at most this much in total

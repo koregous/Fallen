@@ -1,0 +1,183 @@
+# ==========================================================================
+# Fallen - Combat Systems
+#
+# Frenzy, Stagger, Chill, Frostborn, hit-chain, kill-chain, and effects
+# ==========================================================================
+
+chill:                          # Frostling combo: Frostblade, Icedust, the trail and the storm build Chill; full Chill freezes; Cold Snap shatters
+  threshold: 4                  # stacks that freeze an enemy
+  duration-seconds: 4           # stacks fade this long after the last one
+  freeze-seconds: 1.6
+  refreeze-immune-seconds: 3    # after a thaw: no new Chill for this long
+  shatter-immune-seconds: 2     # after a shatter
+  boss-slow-amplifier: 2        # bosses (max health at/above stagger.immune-max-health) are slowed instead of frozen, and can still be shattered
+
+frenzy:                         # hit-built resource: full-charge hits fill it, skills spend ALL of it
+  max: 6
+  per-hit: 1                    # full-charge melee hit on a valid target (any form)
+  full-charge: 0.9              # attack charge (0..1) a hit needs to count; spam-clicking builds nothing
+  decay-seconds: 6              # all stacks drop after this long without gaining one (0 = never)
+  # A Fiend can reach max Frenzy from range, without ever swinging. Kills also give +1 (kill-chain.frenzy).
+  fiend-sources:
+    orb-hit: 1                  # an Infernal Orb bolt that lands (0 = none)
+    hexbolt-burning-target: 1   # Hexfire hit on a burning target
+    hexbolt-marked-target: 1    # Hexfire hit on an already marked target
+    hellcircle-marked-pulse: 1  # a Hellcircle pulse that touches a marked enemy (at most once per pulse)
+  frostling-sources:
+    pulse-burst: 1              # Cold Snap shattered at least one frozen enemy
+    freeze: 1                   # an enemy you froze (full Chill)
+  # A Wraith's plain full-charge hits build NOTHING (the dagger is too fast for that): only these do.
+  # A backstab also counts as a normal full-charge hit (frenzy.per-hit), so the default total is 2 per backstab.
+  wraith-sources:
+    backstab: 1                 # extra Frenzy on top of per-hit for a backstab
+  # A Draugr's Frenzy mostly comes from taking hits (skills.grudge.damage-per-frenzy), blocking with the Bonewall
+  # (skills.bonewall.block-frenzy) and Grave Slam hitting 3+ enemies (skills.grave_slam.multi-hit-frenzy).
+  # A Hollow's comes from its Thralls and marks:
+  hollow-sources:
+    thrall-kills-per-frenzy: 2  # every N enemies killed by your Thralls = 1 Frenzy
+    marked-kill: 1              # an enemy marked by Soulpiercer dies (to you or your Thralls)
+    shadowstep-kill: 1          # a kill within skills.shadowstep.kill-window-seconds of a Shadowstep
+  # A Ghoul's Venom pulses never build Frenzy. Full-charge Fang hits and kills do, plus these:
+  ghoul-sources:
+    stacked-kill: 1             # a kill (by you, or by your Venom's lethal pulse) on a target with enough stacks
+    stacked-kill-min-stacks: 5
+    pestilence-spread: 1        # a Pestilence that infects enough enemies
+    pestilence-min-targets: 3
+  harpy-sources:
+    dive-strike: 1              # extra Frenzy for a Dive Strike
+    gale-lift: 1                # a Gale that lifts enough enemies
+    gale-min-targets: 3
+  # Passive payoffs while holding Frenzy. At max Frenzy the ultimate is castable ("Primed").
+  thresholds:
+    lycan-bleed:               # claw hits leave a bleed
+      stacks: 3
+      pulses: 2
+      damage: 1.0
+    fiend-mark-bonus:           # Hexfire marks last longer when cast with this many stacks
+      stacks: 3
+      seconds: 2
+
+stagger:                        # hit-built poise: break it and the target is staggered
+  enabled: true
+  threshold: 5                  # poise needed to stagger (a full-charge hit is worth hit-poise)
+  hit-poise: 1.0                # per full-charge melee hit
+  skill-min-damage: 3           # skill hits below this (bleeds, pulses) do not count
+  skill-poise:                  # per direct skill hit
+    savage_leap: 3
+    hexbolt: 1                  # per bolt: a full volley is 3, under the threshold of 5
+    hellcircle: 2
+    cataclysm: 5
+    hunters_howl: 0
+    hunting_ground: 0
+    icedust: 2
+    cold_snap: 2
+    winter_storm: 0
+    shadowstep: 0
+    hollow_cloak: 0
+    eclipse: 2
+    bonewall: 0
+    grave_slam: 3
+    reckoning: 5
+    soulpiercer: 2
+    soul_harvest: 2
+    legion: 1
+    toxic_vial: 0
+    pestilence: 0
+    blight: 0
+    updraft: 0
+    gale: 2
+    skyfall: 5
+  wraith-front-hit-multiplier: 0.5   # a Wraith's full-charge hit that is NOT a backstab counts this much toward poise
+  decay-seconds: 3              # poise empties after this long without a hit
+  seconds: 1.5                  # stagger duration (slowed, weakened)
+  damage-bonus: 0.3             # extra damage taken while staggered (+30%)
+  immune-seconds: 4             # after a stagger ends, the target cannot be staggered again for this long
+  frenzy: 1                     # Frenzy the attacker gains when they break poise
+  immune-max-health: 100        # targets with at least this much max health (bosses) never stagger
+
+hit-chain:                      # every full-charge melee hit on a valid target shortens cooldowns a little
+  enabled: true
+  hunting-ground-multiplier: 1.0    # Lycan hit-chain strength while Hunting Ground is active (its attack speed already hits more often)
+  lycan:
+    savage_leap-seconds: 0.5
+    hunters_howl-seconds: 0.3
+    hunting_ground-seconds: 0.5     # skill 3: shaved only while it is recharging (not while Hunting Ground is active)
+  fiend:
+    hexbolt-seconds: 0.5
+    hellcircle-seconds: 0.3
+    cataclysm-seconds: 0.5
+  frostling:
+    icedust-seconds: 0.5
+    cold_snap-seconds: 0.3
+    winter_storm-seconds: 0.3
+  wraith:                       # backstabs only (see frenzy.wraith-sources)
+    shadowstep-seconds: 0.5
+    hollow_cloak-seconds: 0.3
+    eclipse-seconds: 0.3
+  draugr:
+    bonewall-seconds: 0.4
+    grave_slam-seconds: 0.5
+    reckoning-seconds: 0.3
+  hollow:
+    soulpiercer-seconds: 0.4
+    soul_harvest-seconds: 0.4
+    legion-seconds: 0.2
+  ghoul:
+    toxic_vial-seconds: 0.5
+    pestilence-seconds: 0.3
+    blight-seconds: 0.5
+  harpy:
+    updraft-seconds: 0.5
+    gale-seconds: 0.3
+    skyfall-seconds: 0.5
+
+kill-chain:                     # killing a hostile shortens cooldowns: momentum from kill to kill
+  enabled: true
+  frenzy: 1                     # Frenzy per kill
+  lycan:
+    savage_leap-seconds: 3.0         # seconds off Savage Leap's cooldown per kill
+    hunters_howl-seconds: 1.5
+  fiend:
+    hexbolt-seconds: 2.0
+    hellcircle-seconds: 2.0
+    hexbolt-refund-on-marked-kill: true   # killing a marked enemy gives a Hexfire charge back at once
+  frostling:
+    icedust-seconds: 2.0
+    cold_snap-seconds: 2.0
+    winter_storm-seconds: 1.5
+  wraith:
+    shadowstep-seconds: 2.0
+    hollow_cloak-seconds: 2.0
+    eclipse-seconds: 1.5
+  draugr:
+    bonewall-seconds: 2.0
+    grave_slam-seconds: 2.0
+    reckoning-seconds: 1.5
+  hollow:
+    soulpiercer-seconds: 2.0
+    soul_harvest-seconds: 1.5
+    legion-seconds: 1.5
+  ghoul:                        # no kill chain on Blight: it is the ultimate
+    toxic_vial-seconds: 2.0
+    pestilence-seconds: 2.0
+  harpy:
+    updraft-seconds: 2.0
+    gale-seconds: 2.0
+
+effects:
+  enhanced: true                # extra visual effects: funnels, pillars, orbiting shards, rotating sigils. Particles and display entities only
+  destructive: false            # TEMPORARY block destruction around big hits. Works on its own, with or without enhanced
+  min-tier: 3                   # extras and destruction only show from this skill tier up; lower tiers keep their original look
+  destructive-worlds: ["*"]     # worlds where destructive may break blocks. [] = none
+  display:
+    max-orbit-shards: 12        # display entities per orbiting ring (Winter Storm shards...)
+    max-shards: 12              # display entities per shard burst (shattered ice, flung bone...)
+    max-feathers: 24            # display entities per Harpy feather burst
+  destruction:
+    fire-break-event: true      # ask protection plugins (WorldGuard, claims...) via a BlockBreakEvent for every block. Leave on.
+    max-blocks: 150             # blocks removed per blast
+    blocks-per-tick: 40         # work budget per tick, for breaking and for putting blocks back
+    crater-depth: 3             # deepest layer count at the centre of a crater
+    max-hardness: 5.0           # never touches anything harder (stone is 1.5, deepslate 3, obsidian 50). Chests, spawners, bedrock: never
+    restore-seconds: 30         # blocks come back after this long, unless something was built in the hole
+    debris: 20                  # flying block displays per blast

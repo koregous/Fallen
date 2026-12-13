@@ -1,0 +1,68 @@
+# ==========================================================================
+# Frostling - Winter incarnate
+#
+# Frostborn, Icedust, Cold Snap, and Winter Storm
+# ==========================================================================
+
+skills:
+  frostborn:                    # passive + signature weapon (Frostblade)
+    fire-damage-multiplier: 1.5       # damage taken from EVERY fire source (set 2.0 for the harsher version)
+    weapon-damage: [6, 6, 8, 8]       # total damage of a full swing (tier 2 = +2)
+    weapon-attack-speed: 1.6
+    weapon-slow-amplifier: [-1, 0, 0, 1]   # -1 = no slow. Tier 1 adds Slowness I, tier 3 Slowness II
+    weapon-slow-seconds: [0, 2, 2, 3]
+    weapon-chill-stacks: 1            # Chill stacks a full-charge Frostblade hit adds (see the chill section)
+    # Skater: faster on snow, ice and your own frost trail (a fraction of base speed, like feral_instinct speed)
+    skater-speed: [0.15, 0.2, 0.2, 0.3]
+    trail-seconds: 4                  # how long the frost trail left while sprinting lasts
+    trail-max-cells: 40
+    trail-chill-stacks: 1             # once a second, to every enemy standing on the trail (0 = none)
+    trail-slow-amplifier: 0
+  icedust:                      # skill 1: Icedust, a heavier cone after a short plant-and-exhale wind-up
+    cooldown: [6, 5.5, 5.5, 5]
+    max-charges: [1, 1, 1, 1]     # tier 3 now skates forward instead of getting a second charge
+    range: 6.5                    # blocks
+    range-branch-a-mult: 1.5      # tier 2A
+    cone-half-angle-degrees: 50   # 50 = a 100 degree fan
+    damage: 8
+    slowed-damage-mult: 1.5       # damage multiplier on enemies that already have Slowness when the burst lands
+    windup-seconds: 0.3           # plant-and-exhale before the burst (0 = instant)
+    plant-slow-amplifier: 3       # your own Slowness while planting (tiers 0-2). -1 = none
+    slide-power: 1.4              # tier 3: you skate forward during the wind-up instead of planting (0 = off)
+    frenzy-damage: 1.0            # per Frenzy stack spent (only spent when the burst lands)
+    chill-stacks: [1, 2, 2, 2]    # Chill stacks per enemy hit (tier 1: two)
+    hoarfrost-extra-stacks: 1     # tier 2B: extra stacks on an enemy that was already chilled
+    push: 0.6                     # small knockback
+    slow-seconds: 3
+    slow-amplifier: 1             # Slowness II
+  cold_snap:                    # skill 2: shatters frozen enemies, chills everything else
+    cooldown: [8, 7, 7, 5]
+    charge-seconds: [0.8, 0.6, 0.6, 0.6]   # wind-up before the pulse; the cooldown starts at the pulse
+    charge-slow-amplifier: 2      # your own Slowness while charging (2 = III, the FOV pinch is the zoom-in feel; -1 = none)
+    charge-enemy-slow-max-amplifier: 2   # enemies in the ring are slowed harder as the pulse nears, up to this amplifier
+    fizzle-damage-threshold: 6    # damage taken while charging that breaks it
+    fizzle-refund: 0.5            # share of the cooldown given back when it fizzles
+    snow-radius-mult: 1.25        # in snow (or your Winter Storm): bigger ring instead of skipping the wind-up
+    snow-bonus-stacks: 0          # extra Chill stacks on non-frozen enemies hit while in snow (try 1)
+    radius: [5, 6.5, 6.5, 6.5]
+    damage: 14                    # shatter: burst on a frozen enemy
+    frenzy-damage: 1.5            # per Frenzy stack spent (only spent on a shatter)
+    burst-branch-a-mult: 1.5      # tier 2A
+    chilled-damage: 3             # enemies that are not frozen: light damage, Chill and a slow
+    chill-stacks: 1
+    spread-stacks: 2              # tier 2B (Creeping Frost): Chill stacks a shatter spreads to enemies near it
+    spread-radius: 4
+    slow-seconds: 3
+    slow-amplifier: 0
+    refund-per-burst: [0, 0, 0, 1.5]     # tier 3: seconds of cooldown back per shattered enemy
+    refund-max-seconds: 9
+  winter_storm:                 # skill 3: the Frostling ultimate. Needs full Frenzy, spends all of it on cast.
+    ultimate: true
+    cooldown: [60, 55, 55, 45]
+    duration-seconds: [10, 12, 12, 15]
+    frenzy-seconds: 0.5           # extra seconds of storm per Frenzy stack spent
+    radius: [6, 7.5, 7.5, 7.5]
+    slow-amplifier: 0
+    slow-amplifier-branch-b: 1    # tier 2B: Slowness II
+    pulse-damage: 2               # tier 2A: every second to enemies inside
+    chill-stacks: 1               # Chill stacks every second to enemies inside (0 = none)
