@@ -87,13 +87,11 @@ public final class FallenCommand {
             return Command.SINGLE_SUCCESS;
         });
         for (Form f : Form.values()) {
-            for (String name : f.commandIds()) { // the id plus any aliases
-                choose.then(Commands.literal(name).executes(ctx -> {
-                    Player p = self(ctx);
-                    if (p != null) plugin.forms().choose(p, f);
-                    return Command.SINGLE_SUCCESS;
-                }));
-            }
+            choose.then(Commands.literal(f.id()).executes(ctx -> {
+                Player p = self(ctx);
+                if (p != null) plugin.forms().choose(p, f);
+                return Command.SINGLE_SUCCESS;
+            }));
         }
         root.then(choose);
 
@@ -111,13 +109,11 @@ public final class FallenCommand {
             return Command.SINGLE_SUCCESS;
         });
         for (Form f : Form.monsters()) {
-            for (String name : f.commandIds()) {
-                unlock.then(Commands.literal(name).executes(ctx -> {
-                    Player p = self(ctx);
-                    if (p != null) plugin.forms().unlock(p, f);
-                    return Command.SINGLE_SUCCESS;
-                }));
-            }
+            unlock.then(Commands.literal(f.id()).executes(ctx -> {
+                Player p = self(ctx);
+                if (p != null) plugin.forms().unlock(p, f);
+                return Command.SINGLE_SUCCESS;
+            }));
         }
         root.then(unlock);
 
@@ -127,7 +123,7 @@ public final class FallenCommand {
         return root.build();
     }
 
-    /** {@code /skills}: the upgrade screen (the old alias of /forms, which now opens the Forms screen). */
+    /** {@code /skills}: the upgrade screen. */
     private LiteralCommandNode<CommandSourceStack> skills() {
         return Commands.literal("skills").executes(ctx -> {
             Player p = self(ctx);
@@ -165,21 +161,19 @@ public final class FallenCommand {
             var modeNode = Commands.literal(mode);
             var playerArg = Commands.argument("player", ArgumentTypes.player());
             for (Form f : Form.monsters()) {
-                for (String name : f.commandIds()) {
-                    playerArg.then(Commands.literal(name)
-                            .then(Commands.argument("amount", IntegerArgumentType.integer(0))
-                                    .executes(ctx -> {
-                                        Player t = target(ctx);
-                                        if (t == null) return 0;
-                                        int amount = IntegerArgumentType.getInteger(ctx, "amount");
-                                        PlayerData d = plugin.store().get(t);
-                                        if (mode.equals("give")) d.addEssence(f, amount);
-                                        else d.essence.put(f.id(), amount); // always the stored id
-                                        plugin.store().save(t);
-                                        say(ctx, t.getName() + " now has " + d.essence(f) + " " + f.display() + " Essence.");
-                                        return Command.SINGLE_SUCCESS;
-                                    })));
-                }
+                playerArg.then(Commands.literal(f.id())
+                        .then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                                .executes(ctx -> {
+                                    Player t = target(ctx);
+                                    if (t == null) return 0;
+                                    int amount = IntegerArgumentType.getInteger(ctx, "amount");
+                                    PlayerData d = plugin.store().get(t);
+                                    if (mode.equals("give")) d.addEssence(f, amount);
+                                    else d.essence.put(f.id(), amount); // always the stored id
+                                    plugin.store().save(t);
+                                    say(ctx, t.getName() + " now has " + d.essence(f) + " " + f.display() + " Essence.");
+                                    return Command.SINGLE_SUCCESS;
+                                })));
             }
             essence.then(modeNode.then(playerArg));
         }
@@ -213,31 +207,27 @@ public final class FallenCommand {
 
         var setform = Commands.literal("setform");
         for (Form f : Form.values()) {
-            for (String name : f.commandIds()) {
-                setform.then(Commands.argument("player", ArgumentTypes.player()).then(Commands.literal(name).executes(ctx -> {
-                    Player t = target(ctx);
-                    if (t == null) return 0;
-                    plugin.forms().force(t, f);
-                    say(ctx, t.getName() + " set to " + f.display() + ".");
-                    return Command.SINGLE_SUCCESS;
-                })));
-            }
+            setform.then(Commands.argument("player", ArgumentTypes.player()).then(Commands.literal(f.id()).executes(ctx -> {
+                Player t = target(ctx);
+                if (t == null) return 0;
+                plugin.forms().force(t, f);
+                say(ctx, t.getName() + " set to " + f.display() + ".");
+                return Command.SINGLE_SUCCESS;
+            })));
         }
         admin.then(setform);
 
         // unlock <player> <form>: grants a form without cost
         var unlockForm = Commands.literal("unlock");
         for (Form f : Form.monsters()) {
-            for (String name : f.commandIds()) {
-                unlockForm.then(Commands.argument("player", ArgumentTypes.player()).then(Commands.literal(name).executes(ctx -> {
-                    Player t = target(ctx);
-                    if (t == null) return 0;
-                    plugin.unlocks().grant(plugin.store().get(t), f);
-                    plugin.store().save(t);
-                    say(ctx, t.getName() + " now has " + f.display() + ".");
-                    return Command.SINGLE_SUCCESS;
-                })));
-            }
+            unlockForm.then(Commands.argument("player", ArgumentTypes.player()).then(Commands.literal(f.id()).executes(ctx -> {
+                Player t = target(ctx);
+                if (t == null) return 0;
+                plugin.unlocks().grant(plugin.store().get(t), f);
+                plugin.store().save(t);
+                say(ctx, t.getName() + " now has " + f.display() + ".");
+                return Command.SINGLE_SUCCESS;
+            })));
         }
         admin.then(unlockForm);
 
@@ -298,7 +288,7 @@ public final class FallenCommand {
             if (!off.isEmpty()) {
                 say(ctx, "Warning: PvP is off in " + String.join(", ", off) + ". Skills cannot hit players there until world PvP is on.");
             }
-            say(ctx, "Allies are never hit: with players on, only same-scoreboard-team players count as allies.");
+            say(ctx, "Players on your scoreboard team are never hit.");
         }
         if (on && key.equals("animals")) {
             say(ctx, "Tamed pets and mounts are never hit, and minions do not pick animals by themselves.");

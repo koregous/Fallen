@@ -35,23 +35,6 @@ public final class Targeting {
         return e.getPersistentDataContainer().has(noEssenceKey, PersistentDataType.BYTE);
     }
 
-    /**
-     * Friend for Hunter's Howl's buffs and heal share. Uses the registered AllyProvider; without one, skills.hunters_howl.ally-fallback
-     * decides: "all" (default, every nearby player, as before) or "team" (same scoreboard team only).
-     */
-    public boolean isAlly(Player caster, Player other) {
-        if (caster.equals(other)) return true;
-        var provider = plugin.api().allies();
-        if (provider != null) return provider.isAlly(caster, other);
-        // with player targeting on, "all" would make every enemy an ally, so only teammates count
-        if (plugin.getConfig().getBoolean("targeting.players", false)
-                || "team".equalsIgnoreCase(plugin.getConfig().getString("skills.hunters_howl.ally-fallback", "all"))) {
-            var team = caster.getScoreboard().getEntryTeam(caster.getName());
-            return team != null && team.hasEntry(other.getName());
-        }
-        return true;
-    }
-
     /** One line for the log and the admin command, e.g. "players: ON, animals: off, extra types: 0". */
     public String summary() {
         var c = plugin.getConfig();
@@ -76,7 +59,7 @@ public final class Targeting {
                     && other.getWorld().getPVP()
                     && (mode == GameMode.SURVIVAL || mode == GameMode.ADVENTURE)
                     && !other.hasMetadata("NPC")
-                    && !isAlly(caster, other);
+                    && !isTeammate(caster, other);
         }
         if (e instanceof Animals && plugin.getConfig().getBoolean("targeting.animals", false)) {
             return !(e instanceof Tameable pet && pet.isTamed()); // never someone's pet or mount
@@ -84,6 +67,12 @@ public final class Targeting {
         if (e instanceof Enemy) return true;
         List<String> extra = plugin.getConfig().getStringList("targeting.extra-types");
         return extra.contains(e.getType().getKey().getKey());
+    }
+
+    /** Same scoreboard team: never hit, even with player targeting on. */
+    private static boolean isTeammate(Player caster, Player other) {
+        var team = caster.getScoreboard().getEntryTeam(caster.getName());
+        return team != null && team.hasEntry(other.getName());
     }
 
     /** What minions may pick by themselves: never players or animals just because those toggles are on. */

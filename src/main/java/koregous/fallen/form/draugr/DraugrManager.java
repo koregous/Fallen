@@ -517,10 +517,4 @@ public final class DraugrManager {
         boolean heavy = s.grudge >= t.flat(Skill.GRUDGE, "slam-heavy-min-grudge", 16);
         return Component.text(heavy ? "  HEAVY SLAM" : "  SLAM", heavy ? NamedTextColor.GOLD : NamedTextColor.YELLOW);
     }
-
-    /** Players currently in range of a Grave Slam style effect, for helpers that need a list of targets. */
-    public List<LivingEntity> targetsAround(Player p, Location at, double radius) {
-        return at.getWorld().getNearbyLivingEntities(at, radius).stream()
-                .filter(e -> plugin.targeting().isTarget(p, e)).toList();
-    }
 }

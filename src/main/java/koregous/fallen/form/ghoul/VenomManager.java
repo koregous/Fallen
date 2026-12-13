@@ -1,7 +1,6 @@
 package koregous.fallen.form.ghoul;
 
 import koregous.fallen.form.frostling.FrostEffects;
-import koregous.fallen.form.lycan.BleedManager;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.Form;

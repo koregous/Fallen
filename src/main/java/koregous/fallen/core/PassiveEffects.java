@@ -4,22 +4,17 @@ import koregous.fallen.FallenPlugin;
 import koregous.fallen.model.Form;
 import koregous.fallen.model.PlayerData;
 import koregous.fallen.model.Skill;
-import org.bukkit.Bukkit;
 import org.bukkit.HeightMap;
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
-import org.bukkit.entity.Entity;
-import org.bukkit.entity.Enemy;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
-import java.util.Collection;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.Set;
 import java.util.UUID;
 
@@ -30,13 +25,11 @@ public final class PassiveEffects {
     private final NamespacedKey healthKey;
     private final NamespacedKey scaleKey;
     private final NamespacedKey hgSpeedKey;
-    private final NamespacedKey hgAllyKey;
     private final NamespacedKey hgAttackKey;
     private final NamespacedKey hgKnockbackKey;
     private final NamespacedKey sneakKey;
     private final NamespacedKey gorgeKey;
     private final Set<UUID> lightSlowed = new HashSet<>();
-    private final Set<UUID> glowed = new HashSet<>();
     private final Set<UUID> nightVision = new HashSet<>();
 
     public PassiveEffects(FallenPlugin plugin) {
@@ -45,7 +38,6 @@ public final class PassiveEffects {
         this.healthKey = new NamespacedKey(plugin, "form_health");
         this.scaleKey = new NamespacedKey(plugin, "form_scale");
         this.hgSpeedKey = new NamespacedKey(plugin, "hunting_ground_speed");
-        this.hgAllyKey = new NamespacedKey(plugin, "hunting_ground_ally_speed");
         this.hgAttackKey = new NamespacedKey(plugin, "hunting_ground_attack_speed");
         this.hgKnockbackKey = new NamespacedKey(plugin, "hunting_ground_knockback");
         this.sneakKey = new NamespacedKey(plugin, "form_sneak_speed");
@@ -86,7 +78,6 @@ public final class PassiveEffects {
     public void remove(Player p) {
         removeForm(p);
         removeHuntingGround(p);
-        removeHuntingGroundAlly(p);
     }
 
     /** Hunting Ground, on the wolf while it stands in its field: faster, faster swings, harder to knock back. */
@@ -101,21 +92,6 @@ public final class PassiveEffects {
         removeMod(p, Attribute.MOVEMENT_SPEED, hgSpeedKey);
         removeMod(p, Attribute.ATTACK_SPEED, hgAttackKey);
         removeMod(p, Attribute.KNOCKBACK_RESISTANCE, hgKnockbackKey);
-    }
-
-    /** An ally standing in someone's Hunting Ground is a little faster. */
-    public void applyHuntingGroundAlly(Player ally, double amount) {
-        if (amount <= 0) return;
-        AttributeInstance inst = ally.getAttribute(Attribute.MOVEMENT_SPEED);
-        if (inst == null) return;
-        for (AttributeModifier m : inst.getModifiers()) {
-            if (m.getKey().equals(hgAllyKey)) return; // already wearing it
-        }
-        addMod(ally, Attribute.MOVEMENT_SPEED, hgAllyKey, amount, AttributeModifier.Operation.ADD_SCALAR);
-    }
-
-    public void removeHuntingGroundAlly(Player ally) {
-        removeMod(ally, Attribute.MOVEMENT_SPEED, hgAllyKey);
     }
 
     private void removeForm(Player p) {
@@ -148,7 +124,6 @@ public final class PassiveEffects {
         }
     }
 
-    /** Called once per second while the form is active. */
     private static final Set<PotionEffectType> NEGATIVE = Set.of(
             PotionEffectType.SLOWNESS, PotionEffectType.MINING_FATIGUE, PotionEffectType.NAUSEA,
             PotionEffectType.BLINDNESS, PotionEffectType.HUNGER, PotionEffectType.WEAKNESS, PotionEffectType.POISON,
@@ -397,6 +372,7 @@ public final class PassiveEffects {
         return p.getEyeLocation().getBlock().getLightLevel();
     }
 
+    /** Called once per second while the form is active. */
     public void tick(Player p, Form form, PlayerData d) {
         if (form == Form.WRAITH) {
             if (lightAt(p) >= lightThreshold(d)) lightSlow(p);
@@ -435,26 +411,5 @@ public final class PassiveEffects {
     /** Minimum total damage of a full-charge hit, so bare hands are not useless. */
     public double clawFloor(PlayerData d) {
         return plugin.tuning().val(Skill.FERAL_INSTINCT, "claw-floor", d.tier(Skill.FERAL_INSTINCT));
-    }
-
-    public void updateGlow(Collection<Player> lycans) {
-        Set<UUID> desired = new HashSet<>();
-        // The always-on glow moved to Hunter's Howl (a potion effect on the enemies). This only removes glow set by older builds.
-        Iterator<UUID> it = glowed.iterator();
-        while (it.hasNext()) {
-            UUID id = it.next();
-            if (desired.contains(id)) continue;
-            Entity e = Bukkit.getEntity(id);
-            if (e != null) e.setGlowing(false);
-            it.remove();
-        }
-    }
-
-    public void clearGlow() {
-        for (UUID id : glowed) {
-            Entity e = Bukkit.getEntity(id);
-            if (e != null) e.setGlowing(false);
-        }
-        glowed.clear();
     }
 }

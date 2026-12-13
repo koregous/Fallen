@@ -4,7 +4,7 @@ version: '${version}'
 api-version: '1.21'
 authors: [ koregous ]
 website: https://discord.gg/87Du5vVupM
-description: Fallen Forms - Lycan, Fiend, Frostling, Wraith, Draugr, Hollow and Ghoul transformations, permanent or at night.
+description: Fallen Forms - Lycan, Fiend, Frostling, Wraith, Draugr, Hollow, Ghoul and Harpy transformations, permanent or at night.
 softdepend: [LibsDisguises]
 permissions:
   fallen.use:

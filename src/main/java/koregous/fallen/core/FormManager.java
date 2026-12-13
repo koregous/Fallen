@@ -14,9 +14,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -97,7 +95,6 @@ public final class FormManager {
             if (s.effectsApplied) removeEffects(p, s);
             hideBar(p, s);
         }
-        plugin.passives().clearGlow();
     }
 
     public void onDawn() {
@@ -118,7 +115,6 @@ public final class FormManager {
         clock.tickClock();
         boolean night = clock.isNight();
         long nid = clock.nightId();
-        List<Player> lycans = new ArrayList<>();
 
         for (Player p : Bukkit.getOnlinePlayers()) {
             Session s = session(p);
@@ -145,9 +141,7 @@ public final class FormManager {
             } else if (d.nightActive) {
                 endNight(p, s, d, true);
             }
-            if (isActive(p) && s.form == Form.LYCAN) lycans.add(p);
         }
-        plugin.passives().updateGlow(lycans);
     }
 
     private void beginNight(Player p, Session s, PlayerData d, long nid) {

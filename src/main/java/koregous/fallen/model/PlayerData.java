@@ -29,12 +29,17 @@ public final class PlayerData {
     public int nightEssence;
     public int nightKills;
 
-    /** Brings data saved under old skill ids up to date (Glacial Pulse is now Cold Snap). */
+    /** Brings data saved under old skill ids up to date. */
     public void migrate() {
         for (Map<String, Integer> m : java.util.List.of(tiers, choices)) {
-            Integer old = m.remove("glacial_pulse");
-            if (old != null) m.putIfAbsent("cold_snap", old);
+            rename(m, "glacial_pulse", "cold_snap");
+            rename(m, "bone_spear", "soulpiercer");
         }
+    }
+
+    private static void rename(Map<String, Integer> m, String from, String to) {
+        Integer old = m.remove(from);
+        if (old != null) m.putIfAbsent(to, old);
     }
 
     public Form preferred() { return Form.byId(form); }

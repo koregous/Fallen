@@ -15,7 +15,7 @@ import java.util.Map;
 /**
  * Everything one form contributes to the shared skill pipeline. SkillManager owns one module per form and calls
  * these hooks instead of branching on {@link Form}. Every hook has a neutral default, so a form only overrides
- * what it actually changes. Adding a form = one new module + one line in SkillManager.start().
+ * what it actually changes. Adding a form also needs its Form and Skill entries, a signature weapon and config.
  */
 public interface FormModule {
 

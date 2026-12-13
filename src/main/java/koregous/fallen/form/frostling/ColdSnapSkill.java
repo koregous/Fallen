@@ -1,6 +1,5 @@
 package koregous.fallen.form.frostling;
 
-import org.bukkit.Material;
 import org.bukkit.Color;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;

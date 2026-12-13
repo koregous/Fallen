@@ -1,7 +1,6 @@
 package koregous.fallen.core;
 
 import koregous.fallen.FallenPlugin;
-import koregous.fallen.api.BannerZoneProvider;
 import koregous.fallen.api.EssenceEarnEvent;
 import koregous.fallen.model.Form;
 import koregous.fallen.model.PlayerData;
@@ -83,10 +82,6 @@ public final class EssenceService {
         if (r.nextDouble() > chance) return;
         int amount = min >= max ? min : r.nextInt(min, max + 1);
 
-        BannerZoneProvider bz = plugin.api().bannerZones();
-        if (bz != null && bz.isInBannerZone(killer)) {
-            amount = (int) Math.round(amount * plugin.getConfig().getDouble("essence.banner-zone-multiplier", 1.5));
-        }
         award(killer, amount, "kill:" + victim.getType().getKey().getKey());
     }
 

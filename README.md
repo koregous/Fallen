@@ -2,7 +2,7 @@
 
 **A Minecraft transformation plugin with supernatural forms, combat abilities, and RPG progression.**
 
-Transform into one of seven mythical creatures: Lycan, Fiend, Frostling, Wraith, Draugr, Hollow, or Ghoul. Each form comes with its own passive ability, signature weapon, three active skills (including an ultimate), a Frenzy system, and tiered upgrades you purchase with Essence earned from combat.
+Transform into one of eight mythical creatures: Lycan, Fiend, Frostling, Wraith, Draugr, Hollow, Ghoul, or Harpy. Each form comes with its own passive ability, signature weapon, three active skills (including an ultimate), a Frenzy system, and tiered upgrades you purchase with Essence earned from combat.
 
 **🔗 Download:** [CurseForge - Fallen Plugin](https://www.curseforge.com/minecraft/bukkit-plugins/fallen)
 
@@ -32,7 +32,7 @@ Two independent switches in `config.yml` (`enhanced` is on by default, `destruct
 - `effects.enhanced` (on by default): extra visuals (funnels, fire pillars, orbiting shards, rotating sigils), made of particles and display entities. Never touches terrain.
 - `effects.destructive`: a **temporary** crater around big hits. Every block is offered to protection plugins as a `BlockBreakEvent` by the caster, chests / spawners / bedrock / anything harder than `effects.destruction.max-hardness` are never touched, nothing drops, and blocks come back after `effects.destruction.restore-seconds` (pending restores are saved to `restore.yml`, so a crash repairs itself on the next start). `effects.destructive-worlds` limits where it may break blocks.
 
-Wired into the second or third skill of every form (and Hollow's Bone Spear, which also draws back with a short Slowness, the "zoom in"; `bone_spear.windup-seconds: 0` turns that off). Other skills call `plugin.fx()` to join in.
+Wired into the second or third skill of every form (and Hollow's Soulpiercer, which also draws back with a short Slowness, the "zoom in"; `soulpiercer.windup-seconds: 0` turns that off). Other skills call `plugin.fx()` to join in.
 
 ## Controls
 **Shift + Space** toggles *skill mode* (tap both; holding them does not re-toggle). While it is on:
@@ -121,7 +121,7 @@ Each form has:
   builds no Frenzy.
 - **Frenzy** (every form, `frenzy:` in config): fully charged hits on a valid target add stacks (Fiend gets +1 for a
   hit on a Hexfire-marked enemy). Casting any skill spends all stacks: Savage Leap and Hexfire gain damage per stack, Hellcircle
-  gains damage per pulse, Hunter's Howl heals you per stack (more the lower your health; allies in range get `ally-heal-share` of it). Stacks fall off after `decay-seconds` without a gain. Shown in the action bar.
+  gains damage per pulse, Hunter's Howl heals you per stack (more the lower your health). Stacks fall off after `decay-seconds` without a gain. Shown in the action bar.
 - **Hit chains** (`hit-chain:`): every full-charge hit on a valid target takes a little off each skill's cooldown (default 0.3-0.5 s). Spam-clicks do nothing. Kill chains stack on top.
 - **Stagger** (`stagger:`): full-charge hits and direct skill hits fill a hidden poise bar. Break it and the target is slowed, weakened and takes +30% damage for 1.5 s, and you gain 1 Frenzy. Sparks warn at 60% poise; bosses are immune; a 4 s immunity follows so nothing is stun-locked.
 - **Hit feedback** (`feedback:`): sound pitch rises with Frenzy, slash and sparks per full-charge hit, damage numbers only you can see, a quiet ping when a skill is ready.
@@ -136,9 +136,6 @@ Each form has:
 
 ## Integration
 - **Hooks for other plugins** (set at runtime, nothing else is required):
-  - `FallenAPI.setBannerZoneProvider(...)` (Essence multiplier in zones, Hunter's Howl tier 3 reveal and mark)
-  - `FallenAPI.setRestrictionProvider(...)` (block casting during sieges)
-  - `FallenAPI.setAllyProvider(...)` (who Hunter's Howl buffs and heals; without one, `skills.hunters_howl.ally-fallback` is `all` nearby players or `team` for the same scoreboard team)
   - `FallenAPI.awardEssence(player, amount, reason)` (bosses, directives)
 - Events: `FormChangeEvent`, `SkillCastEvent` (cancellable), `EssenceEarnEvent` (cancellable).
 - Mobs count as hostile if they implement `Enemy`; add other ids to `targeting.extra-types`.
@@ -148,7 +145,7 @@ Hostile mobs are always valid targets. Two switches in `config.yml` (`targeting:
 
 | Setting | Effect | Things to know |
 |---|---|---|
-| `targeting.players` | skills can hit other players | World **PvP must be on**. Creative / spectator players, NPCs and allies are skipped. With this on, an "ally" is a player on your scoreboard team (an `AllyProvider` overrides that), so Hunter's Howl stops buffing strangers. |
+| `targeting.players` | skills can hit other players | World **PvP must be on**. Creative / spectator players, NPCs and players on your scoreboard team are skipped. |
 | `targeting.animals` | skills can hit untamed animals | Tamed pets and mounts are never hit. Minions (imps, Thralls) never pick players or animals on their own. |
 | `targeting.extra-types` | extra entity ids, e.g. `[pig, villager]` | Lowercase ids without `minecraft:`. |
 

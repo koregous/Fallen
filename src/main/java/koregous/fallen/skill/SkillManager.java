@@ -9,7 +9,6 @@ import koregous.fallen.form.lycan.HuntingGroundSkill;
 import koregous.fallen.form.fiend.InfernalOrb;
 import koregous.fallen.form.draugr.DraugrManager;
 import koregous.fallen.FallenPlugin;
-import koregous.fallen.api.RestrictionProvider;
 import koregous.fallen.api.SkillCastEvent;
 import koregous.fallen.form.FormModule;
 import koregous.fallen.form.draugr.DraugrModule;
@@ -40,13 +39,9 @@ import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.EnumMap;
-import java.util.HashSet;
 import java.util.Locale;
-import java.util.Set;
-import java.util.UUID;
 
 /** Skill bar mode, cooldowns/charges, casting. */
 public final class SkillManager {
@@ -156,11 +151,6 @@ public final class SkillManager {
         plugin.hotbar().exit(p, s, true);
     }
 
-    private boolean isRestricted(Player p) {
-        RestrictionProvider rp = plugin.api().restrictions();
-        return rp != null && rp.isCastingRestricted(p);
-    }
-
     // ------------------------------------------------------------------ pane status
 
     public enum State { READY, COOLDOWN, LOCKED }
@@ -215,10 +205,6 @@ public final class SkillManager {
         Skill sk = Skill.active(s.form, slot);
         if (sk == null) {
             p.sendActionBar(plugin.msg().raw("skill-empty"));
-            return;
-        }
-        if (isRestricted(p)) {
-            p.sendActionBar(plugin.msg().raw("skill-restricted"));
             return;
         }
         if (now < s.globalCdEnd) return;

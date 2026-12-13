@@ -52,24 +52,10 @@ public enum Form {
         return new Form[]{LYCAN, FIEND, FROSTLING, WRAITH, DRAUGR, HOLLOW, GHOUL, HARPY};
     }
 
-    /** Extra ids accepted from players and admins, in addition to {@link #id()}. None at the moment. */
-    public String[] aliases() {
-        return new String[0];
-    }
-
-    /** The stored id first, then every alias: one command literal each. */
-    public String[] commandIds() {
-        String[] a = aliases();
-        String[] all = new String[a.length + 1];
-        all[0] = id;
-        System.arraycopy(a, 0, all, 1, a.length);
-        return all;
-    }
-
     public static Form byId(String id) {
         if (id == null) return null;
         for (Form f : values()) {
-            for (String name : f.commandIds()) if (name.equalsIgnoreCase(id)) return f;
+            if (f.id.equalsIgnoreCase(id)) return f;
         }
         return null;
     }

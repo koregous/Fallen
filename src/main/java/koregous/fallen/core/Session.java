@@ -53,7 +53,7 @@ public final class Session {
     public double huntingGroundRadius;
     /** Last time the wolf stood inside the field; the buffs fade a grace period after this. */
     public long huntingGroundInsideAt;
-    /** Cooldown seconds Pack Hunt has refunded during this field (capped). */
+    /** Cooldown seconds Blood Hunt has refunded during this field (capped). */
     public double huntingGroundRefunded;
 
     // Cataclysm (fiend ultimate) channel. channelUntil = 0 means not channeling.

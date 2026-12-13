@@ -1,6 +1,5 @@
 package koregous.fallen.listener;
 
-import koregous.fallen.core.PassiveEffects;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.Form;
@@ -29,7 +28,6 @@ import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.event.player.PlayerAnimationType;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.util.Vector;
 
 public final class CombatListener implements Listener {
     private final FallenPlugin plugin;
