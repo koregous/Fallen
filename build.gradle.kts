@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "koregous.fallen"
-version = "1.7.9"
+version = "1.8.0"
 
 repositories {
     mavenCentral()
@@ -34,6 +34,8 @@ tasks {
     }
     jar {
         from(dialog.output)
+        archiveBaseName.set("Fallen")
+        archiveVersion.set(project.version.toString())
     }
     processResources {
         filesMatching("plugin.yml") {

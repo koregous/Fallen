@@ -201,6 +201,8 @@ public final class Session {
     public long liftedAt;
     public long fallSafeUntil;
     public boolean diveReady;
+    /** Highest Y reached since leaving the ground (Harpy Altitude). */
+    public double peakY;
     public long skyfallUntil;
     public double skyfallDamageTaken;
 
