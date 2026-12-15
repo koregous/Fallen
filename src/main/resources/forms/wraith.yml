@@ -39,7 +39,7 @@ skills:
     cooldown: [70, 60, 60, 50]
     radius: [8, 10, 10, 10]           # the darkness zone, and how far a target may be
     radius-branch-b-mult: 1.4         # tier 2B
-    targets: [5, 5, 5, 6]             # blink between up to this many enemies, nearest first
+    targets: [5, 5, 5, 6]             # strikes per cast; spare ones repeat on mobs
     blind-seconds: [3, 4, 4, 5]
     blind-branch-b-mult: 1.5          # tier 2B
     damage: 5                         # per target, then x(1 + backstab bonus)
@@ -48,4 +48,6 @@ skills:
     step-ticks: 5                     # between blinks
     bleed-seconds: 3                  # tier 2A
     bleed-damage: 0.5
+    repeat-damage-mult: 0.5           # second and later strikes on the same mob (players are never repeated)
+    max-strikes: 10                   # each mob killed adds a strike, up to this
     kill-frenzy: 1                    # tier 3: Frenzy per target killed

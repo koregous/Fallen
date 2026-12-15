@@ -21,7 +21,10 @@ import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Skill 3, the Wraith ultimate. A zone of darkness blinds enemies around you, then you blink between up to N of them
@@ -62,7 +65,6 @@ public final class EclipseSkill implements ActiveSkill {
             p.playSound(from, Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.7f);
             return;
         }
-        if (targets.size() > count) targets = new ArrayList<>(targets.subList(0, count));
         ticket.commit(); // Eclipse always resolves: the Frenzy is spent now
         final int stacks = ticket.stacks();
 
@@ -79,7 +81,9 @@ public final class EclipseSkill implements ActiveSkill {
         final boolean refundOnKill = tier >= 3;
         final int startDelay = (int) t.flat(SK, "telegraph-ticks", 10);
         final int stepTicks = Math.max(2, (int) t.flat(SK, "step-ticks", 5));
-        final List<LivingEntity> chain = targets;
+        final List<LivingEntity> pool = targets; // nearest first; extra strikes can reach the ones past the count
+        final int maxStrikes = Math.max(count, (int) t.flat(SK, "max-strikes", 10));
+        final double repeatMult = t.flat(SK, "repeat-damage-mult", 0.5);
         final double zone = radius;
 
         // darkness first: everything in the zone is blinded, slowed, and forgets about you
@@ -88,13 +92,32 @@ public final class EclipseSkill implements ActiveSkill {
         w.playSound(from, Sound.ENTITY_ENDERMAN_STARE, 0.7f, 0.5f);
         darken(p, from, zone, blindTicks);
 
-        long total = startDelay + (long) stepTicks * chain.size() + 10;
+        long total = startDelay + (long) stepTicks * count + 10;
         s.eclipseUntil = System.currentTimeMillis() + total * 50L;
         plugin.fx().dome(tier, from, zone, (int) total, CRIMSON, VIOLET); // effects.enhanced: a shadow dome over the zone
 
         new BukkitRunnable() {
             int ticks = 0;
-            int i = 0;
+            int i = 0;                 // strikes made so far
+            int planned = count;       // grows with kills, up to maxStrikes
+            boolean hitMob = false;
+            final Map<UUID, Integer> hits = new HashMap<>();
+
+            /** The living target struck least often, nearest first. Players are never struck twice. */
+            private LivingEntity next() {
+                LivingEntity best = null;
+                int fewest = Integer.MAX_VALUE;
+                for (LivingEntity c : pool) {
+                    if (!c.isValid() || c.isDead() || !c.getWorld().equals(p.getWorld())) continue;
+                    int n = hits.getOrDefault(c.getUniqueId(), 0);
+                    if (n > 0 && c instanceof Player) continue;
+                    if (n < fewest) {
+                        best = c;
+                        fewest = n;
+                    }
+                }
+                return best;
+            }
 
             @Override
             public void run() {
@@ -109,17 +132,20 @@ public final class EclipseSkill implements ActiveSkill {
                     return;
                 }
                 if ((ticks - startDelay) % stepTicks != 0) return;
-                if (i >= chain.size()) {
+                LivingEntity e = i < planned ? next() : null;
+                if (e == null) {
                     s.eclipseUntil = System.currentTimeMillis() + 300;
+                    if (hitMob) plugin.skills().refundCharge(p, Skill.SHADOWSTEP); // the follow-up, PvE only
                     cancel();
                     return;
                 }
-                LivingEntity e = chain.get(i++);
-                if (!e.isValid() || e.isDead()) return; // already gone: the next step follows on the next beat
+                s.eclipseUntil = System.currentTimeMillis() + (stepTicks + 10) * 50L; // kills can lengthen the chain
                 strike(e);
             }
 
             private void strike(LivingEntity e) {
+                boolean repeat = hits.merge(e.getUniqueId(), 1, Integer::sum) > 1;
+                i++;
                 Location spot = WraithManager.behindTarget(e);
                 Location here = p.getLocation();
                 WraithManager.puff(here);
@@ -140,12 +166,18 @@ public final class EclipseSkill implements ActiveSkill {
                 ww.spawnParticle(Particle.DUST, e.getLocation().add(0, e.getHeight() * 0.6, 0), 14, 0.3, 0.4, 0.3, 0,
                         new Particle.DustOptions(Color.fromRGB(35, 10, 60), 1.5f));
                 if (e instanceof Mob m) m.setTarget(null);
-                plugin.skills().deal(p, SK, e, hitDamage * mult);
+                if (!(e instanceof Player)) {
+                    hitMob = true;
+                    e.setNoDamageTicks(0); // strikes land faster than damage immunity wears off
+                }
+                plugin.skills().deal(p, SK, e, hitDamage * mult * (repeat ? repeatMult : 1.0));
                 if (bleed) {
                     plugin.skills().bleed().apply(p, e, (int) (plugin.tuning().flat(SK, "bleed-seconds", 3) * 20),
                             plugin.tuning().flat(SK, "bleed-damage", 0.5), 20);
                 }
-                if ((e.isDead() || !e.isValid()) && refundOnKill) {
+                boolean killed = e.isDead() || !e.isValid();
+                if (killed && !(e instanceof Player) && planned < maxStrikes) planned++;
+                if (killed && refundOnKill) {
                     plugin.skills().addFrenzy(p, (int) plugin.tuning().flat(SK, "kill-frenzy", 1));
                 }
             }
