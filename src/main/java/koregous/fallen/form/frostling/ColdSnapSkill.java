@@ -1,5 +1,7 @@
 package koregous.fallen.form.frostling;
 
+import koregous.fallen.lib.Zoom;
+import koregous.fallen.lib.Casters;
 import org.bukkit.Color;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
@@ -14,8 +16,6 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
@@ -65,10 +65,7 @@ public final class ColdSnapSkill implements ActiveSkill {
         plugin.skills().holdCooldown(p, SK); // the cooldown starts at the pulse
 
         int amp = (int) t.flat(SK, "charge-slow-amplifier", 2);
-        if (amp >= 0) {
-            plugin.passives().bypassCleanse(() ->
-                    p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, chargeTicks + 10, amp, false, false, false)));
-        }
+        if (amp >= 0) plugin.passives().bypassCleanse(() -> Zoom.in(p, chargeTicks + 10, amp));
         p.setVelocity(new Vector(0, Math.min(0, p.getVelocity().getY()), 0));
         p.getWorld().playSound(p.getLocation(), Sound.BLOCK_POWDER_SNOW_STEP, 1f, 0.5f);
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT_FREEZE, 0.6f, 0.6f);
@@ -106,7 +103,7 @@ public final class ColdSnapSkill implements ActiveSkill {
         public void run() {
             ticks++;
             Session cur = plugin.forms().peek(p);
-            if (cur != s || !p.isOnline() || p.isDead() || !cur.effectsApplied || cur.form != Form.FROSTLING) {
+            if (Casters.interrupted(p, s, cur, Form.FROSTLING)) {
                 stop(p, cur == s ? s : null);
                 return;
             }
@@ -211,9 +208,7 @@ public final class ColdSnapSkill implements ActiveSkill {
     /** Removes the wind-up's Slowness, but only if it is ours (a mob's Slowness is left alone). */
     private void unroot(Player p) {
         int amp = (int) plugin.tuning().flat(SK, "charge-slow-amplifier", 2);
-        if (amp < 0) return;
-        PotionEffect pe = p.getPotionEffect(PotionEffectType.SLOWNESS);
-        if (pe != null && pe.getAmplifier() == amp) p.removePotionEffect(PotionEffectType.SLOWNESS);
+        Zoom.out(p, amp);
     }
 
     private void pulse(Player p, int tier, int choice, FrenzyTicket ticket, double radius, int bonusStacks) {

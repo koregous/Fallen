@@ -1,9 +1,10 @@
 package koregous.fallen.ui;
 
+import koregous.fallen.lib.Items;
 import koregous.fallen.FallenPlugin;
-import koregous.fallen.core.Msg;
+import koregous.fallen.config.Msg;
 import koregous.fallen.core.Session;
-import koregous.fallen.core.SwitchRules;
+import koregous.fallen.progression.SwitchRules;
 import koregous.fallen.model.Form;
 import koregous.fallen.model.PlayerData;
 import net.kyori.adventure.text.Component;
@@ -97,7 +98,7 @@ public final class FormsMenu implements Listener {
         h.page = Math.max(0, Math.min(h.page, pages - 1));
         Inventory inv = h.inv;
         inv.clear();
-        ItemStack filler = item(Material.GRAY_STAINED_GLASS_PANE, Component.text(" "), List.of(), false);
+        ItemStack filler = Items.item(Material.GRAY_STAINED_GLASS_PANE, Component.text(" "), List.of(), false);
         for (int i = 0; i < 54; i++) inv.setItem(i, filler);
 
         inv.setItem(SLOT_INFO, infoItem(d, s));
@@ -107,11 +108,11 @@ public final class FormsMenu implements Listener {
             inv.setItem(slotOf(i), formItem(forms[n], d, s, h));
         }
         inv.setItem(SLOT_HUMAN, humanItem(s));
-        inv.setItem(SLOT_UPGRADES, item(Material.ENCHANTED_BOOK, text("forms-upgrades"), List.of(text("forms-upgrades-lore")), false));
-        inv.setItem(SLOT_CLOSE, item(Material.RED_STAINED_GLASS_PANE, text("forms-close"), List.of(), false));
+        inv.setItem(SLOT_UPGRADES, Items.item(Material.ENCHANTED_BOOK, text("forms-upgrades"), List.of(text("forms-upgrades-lore")), false));
+        inv.setItem(SLOT_CLOSE, Items.item(Material.RED_STAINED_GLASS_PANE, text("forms-close"), List.of(), false));
         if (pages > 1) {
-            if (h.page > 0) inv.setItem(SLOT_PREV, item(Material.ARROW, text("forms-prev", Msg.n("page", h.page), Msg.n("pages", pages)), List.of(), false));
-            if (h.page < pages - 1) inv.setItem(SLOT_NEXT, item(Material.ARROW, text("forms-next", Msg.n("page", h.page + 2), Msg.n("pages", pages)), List.of(), false));
+            if (h.page > 0) inv.setItem(SLOT_PREV, Items.item(Material.ARROW, text("forms-prev", Msg.n("page", h.page), Msg.n("pages", pages)), List.of(), false));
+            if (h.page < pages - 1) inv.setItem(SLOT_NEXT, Items.item(Material.ARROW, text("forms-next", Msg.n("page", h.page + 2), Msg.n("pages", pages)), List.of(), false));
         }
     }
 
@@ -123,7 +124,7 @@ public final class FormsMenu implements Listener {
         }
         lore.add(text("forms-info-pool"));
         lore.add(text("forms-info-earn"));
-        return item(Material.AMETHYST_SHARD, text("forms-info", Msg.n("essence", plugin.unlocks().spendable(d))), lore, false);
+        return Items.item(Material.AMETHYST_SHARD, text("forms-info", Msg.n("essence", plugin.unlocks().spendable(d))), lore, false);
     }
 
     private ItemStack formItem(Form f, PlayerData d, Session s, Holder h) {
@@ -146,35 +147,25 @@ public final class FormsMenu implements Listener {
                     lore.add(text("forms-night-switch"));
                 }
             }
-            return item(f.icon(), Component.text(f.display(), f.color()).decoration(TextDecoration.ITALIC, false), lore, current);
+            return Items.item(f.icon(), Component.text(f.display(), f.color()).decoration(TextDecoration.ITALIC, false), lore, current);
         }
 
         int cost = plugin.unlocks().cost(f);
         int have = plugin.unlocks().spendable(d);
         lore.add(text("forms-locked-click", Msg.n("cost", cost), Msg.n("have", have)));
         if (h.confirm == f && System.currentTimeMillis() - h.confirmAt <= CONFIRM_MS) lore.add(text("forms-locked-confirm"));
-        return item(f.icon(), text("forms-locked-name", Msg.form(f)), lore, false);
+        return Items.item(f.icon(), text("forms-locked-name", Msg.form(f)), lore, false);
     }
 
     private ItemStack humanItem(Session s) {
         boolean current = s.form == Form.HUMAN;
         List<Component> lore = new ArrayList<>();
         lore.add(text(current ? "forms-current" : "forms-human-lore"));
-        return item(Material.PAPER, text("forms-human"), lore, current);
+        return Items.item(Material.PAPER, text("forms-human"), lore, current);
     }
 
     private Component text(String key, TagResolver... r) {
         return plugin.msg().raw(key, r).decoration(TextDecoration.ITALIC, false);
-    }
-
-    private static ItemStack item(Material m, Component name, List<Component> lore, boolean glow) {
-        ItemStack it = new ItemStack(m);
-        it.editMeta(meta -> {
-            meta.displayName(name);
-            if (!lore.isEmpty()) meta.lore(lore);
-            if (glow) meta.setEnchantmentGlintOverride(true);
-        });
-        return it;
     }
 
     // ------------------------------------------------------------------ clicks

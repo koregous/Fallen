@@ -1,5 +1,6 @@
 package koregous.fallen.form.harpy;
 
+import koregous.fallen.lib.Vectors;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.PlayerData;
@@ -63,9 +64,8 @@ public final class UpdraftSkill implements ActiveSkill {
             double r = t.flat(SK, "force-radius", 3);
             for (LivingEntity e : w.getNearbyLivingEntities(base, r)) {
                 if (!plugin.targeting().isTarget(p, e)) continue;
-                Vector out = e.getLocation().toVector().subtract(base.toVector()).setY(0);
-                if (out.lengthSquared() < 1.0e-4) out = new Vector(0, 0, 1);
-                e.setVelocity(out.normalize().multiply(t.flat(SK, "force-knockback", 1.2)).setY(0.4));
+                Vector out = Vectors.away(base, e.getLocation());
+                e.setVelocity(out.multiply(t.flat(SK, "force-knockback", 1.2)).setY(0.4));
                 e.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,
                         (int) (t.flat(SK, "force-slow-seconds", 3) * 20), 1, false, true, false));
             }

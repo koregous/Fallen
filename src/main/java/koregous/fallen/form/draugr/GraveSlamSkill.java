@@ -1,5 +1,7 @@
 package koregous.fallen.form.draugr;
 
+import koregous.fallen.lib.Zoom;
+import koregous.fallen.lib.Casters;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.Form;
@@ -83,9 +85,7 @@ public final class GraveSlamSkill implements ActiveSkill {
         plugin.skills().holdCooldown(p, SK); // the cooldown starts at the release
 
         int amp = (int) t.flat(SK, "brace-slow-amplifier", 1);
-        if (amp >= 0) {
-            p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, (int) (maxSeconds * 20) + 15, amp, false, false, false));
-        }
+        Zoom.in(p, (int) (maxSeconds * 20) + 15, amp);
         World w = p.getWorld();
         w.playSound(p.getLocation(), Sound.BLOCK_ANVIL_PLACE, 0.8f, 0.5f);
         w.playSound(p.getLocation(), Sound.ENTITY_IRON_GOLEM_REPAIR, 0.8f, 0.6f);
@@ -124,9 +124,7 @@ public final class GraveSlamSkill implements ActiveSkill {
     /** Removes the brace's Slowness, but only if it is ours (a mob's Slowness is left alone). */
     private void unslow(Player p) {
         int amp = (int) plugin.tuning().flat(SK, "brace-slow-amplifier", 1);
-        if (amp < 0) return;
-        PotionEffect pe = p.getPotionEffect(PotionEffectType.SLOWNESS);
-        if (pe != null && pe.getAmplifier() == amp) p.removePotionEffect(PotionEffectType.SLOWNESS);
+        Zoom.out(p, amp);
     }
 
     // ------------------------------------------------------------------ the charge
@@ -158,7 +156,7 @@ public final class GraveSlamSkill implements ActiveSkill {
         public void run() {
             ticks++;
             Session cur = plugin.forms().peek(p);
-            if (cur != s || !p.isOnline() || p.isDead() || !cur.effectsApplied || cur.form != Form.DRAUGR) {
+            if (Casters.interrupted(p, s, cur, Form.DRAUGR)) {
                 stop(p, s);
                 return;
             }
@@ -186,8 +184,8 @@ public final class GraveSlamSkill implements ActiveSkill {
             w.spawnParticle(Particle.CRIT, at.clone().add(0, 1, 0), 10 + 6 * stage, 0.5, 0.6, 0.5, 0.2);
             plugin.fx().cracks(tier, at, 1.5 + 1.2 * stage, 4 + 2 * stage, // effects.enhanced: the ground splits as it charges
                     stage >= 3 ? Material.SOUL_SOIL : Material.COARSE_DIRT);
-            p.sendActionBar(plugin.msg().raw("grave-slam-stage", koregous.fallen.core.Msg.t("stage", String.valueOf(stage)),
-                    koregous.fallen.core.Msg.t("max", String.valueOf(stages.size()))));
+            p.sendActionBar(plugin.msg().raw("grave-slam-stage", koregous.fallen.config.Msg.t("stage", String.valueOf(stage)),
+                    koregous.fallen.config.Msg.t("max", String.valueOf(stages.size()))));
         }
 
         private void visuals(int stage, double el) {

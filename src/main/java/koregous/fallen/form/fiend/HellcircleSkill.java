@@ -1,8 +1,10 @@
 package koregous.fallen.form.fiend;
 
+import koregous.fallen.lib.Telegraph;
+import koregous.fallen.lib.Vectors;
 import koregous.fallen.skill.ActiveSkill;
 import koregous.fallen.skill.FrenzyTicket;
-import koregous.fallen.skill.Telegraph;
+import koregous.fallen.lib.Telegraph;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.PlayerData;
@@ -189,10 +191,9 @@ public final class HellcircleSkill implements ActiveSkill {
         for (LivingEntity e : w.getNearbyLivingEntities(dest, r)) {
             if (!plugin.targeting().isTarget(p, e)) continue;
             plugin.skills().touch(p, Skill.HELLCIRCLE, e);
-            Vector push = e.getLocation().toVector().subtract(dest.toVector()).setY(0);
-            if (push.lengthSquared() < 1.0e-4) push = new Vector(0, 0, 0.1);
+            Vector push = Vectors.away(dest, e.getLocation());
             e.setFireTicks(40);
-            e.setVelocity(push.normalize().multiply(0.9).setY(0.4));
+            e.setVelocity(push.multiply(0.9).setY(0.4));
         }
         double heal = t.flat(Skill.HELLCIRCLE, "ember-step-heal", 2);
         AttributeInstance max = p.getAttribute(Attribute.MAX_HEALTH);

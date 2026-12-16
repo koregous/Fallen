@@ -1,5 +1,6 @@
 package koregous.fallen.form.lycan;
 
+import koregous.fallen.lib.TimeText;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
 import koregous.fallen.form.FormModule;
@@ -69,9 +70,9 @@ public final class LycanModule implements FormModule {
             return new SkillManager.SlotStatus(SkillManager.State.COOLDOWN, 1, "Charging: press to leap", ult);
         }
         if (cd.held && sk == Skill.HUNTING_GROUND) {
-            double left = Math.max(0, (s.huntingGroundUntil - now) / 1000.0);
+            double left = TimeText.left(s.huntingGroundUntil, now);
             return new SkillManager.SlotStatus(SkillManager.State.COOLDOWN, left,
-                    String.format(java.util.Locale.ROOT, "Active %.0fs", left), ult);
+                    "Active " + TimeText.whole(left) + "s", ult);
         }
         return null;
     }

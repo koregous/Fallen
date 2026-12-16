@@ -1,5 +1,6 @@
 package koregous.fallen.form.lycan;
 
+import koregous.fallen.lib.Shapes;
 import org.bukkit.Color;
 import koregous.fallen.skill.ActiveSkill;
 import koregous.fallen.skill.FrenzyTicket;
@@ -77,10 +78,7 @@ public final class HuntersHowlSkill implements ActiveSkill {
         // effects.enhanced: a tall column of moonlight and motes hanging in the air around the pack
         plugin.fx().pillar(tier, c, 1.8, 18, 16, Color.fromRGB(120, 170, 255), Color.WHITE);
         plugin.fx().mist(tier, c, 5.0, 16, Color.fromRGB(150, 190, 255), Color.WHITE, 0.8, 3.2);
-        for (int i = 0; i < 48; i++) {
-            double a = Math.PI * 2 * i / 48;
-            w.spawnParticle(Particle.CLOUD, c.clone().add(Math.cos(a) * radius, 0.3, Math.sin(a) * radius), 1, 0, 0, 0, 0);
-        }
+        Shapes.circle(c, radius, 0.3, 48, 0, (i, at) -> w.spawnParticle(Particle.CLOUD, at, 1, 0, 0, 0, 0));
 
         // allies: every nearby player, caster included
         for (Player ally : w.getNearbyPlayers(c, radius)) {

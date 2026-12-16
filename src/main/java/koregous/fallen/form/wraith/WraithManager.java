@@ -1,5 +1,6 @@
 package koregous.fallen.form.wraith;
 
+import koregous.fallen.lib.Vectors;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.Form;
@@ -241,9 +242,7 @@ public final class WraithManager {
      * The yaw is set so the Wraith looks at the target.
      */
     public static Location behindTarget(LivingEntity target) {
-        Vector facing = target.getLocation().getDirection().setY(0);
-        if (facing.lengthSquared() < 1.0e-4) facing = new Vector(0, 0, 1);
-        facing.normalize();
+        Vector facing = Vectors.facing(target.getLocation());
         Location tl = target.getLocation();
         for (double dist : new double[]{1.3, 0.9, 1.8}) {
             Location spot = settle(tl.clone().subtract(facing.clone().multiply(dist)));

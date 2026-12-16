@@ -1,5 +1,6 @@
 package koregous.fallen.form.frostling;
 
+import koregous.fallen.lib.Shapes;
 import koregous.fallen.FallenPlugin;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
@@ -8,7 +9,6 @@ import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
-import org.bukkit.block.Block;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.potion.PotionEffect;
@@ -64,16 +64,6 @@ public final class FrostEffects {
         if (e instanceof Mob m && unaware.remove(m.getUniqueId()) && m.isValid()) m.setAware(true);
     }
 
-    /** Puts a point on the floor near it (up out of a block, or down off a ledge). */
-    public static Location ground(Location l) {
-        Block b = l.getBlock();
-        for (int i = 0; i < 2 && !b.isPassable(); i++) b = b.getRelative(0, 1, 0);
-        for (int i = 0; i < 4 && b.getRelative(0, -1, 0).isPassable() && b.getY() > l.getWorld().getMinHeight(); i++) {
-            b = b.getRelative(0, -1, 0);
-        }
-        return new Location(l.getWorld(), l.getX(), b.getY(), l.getZ());
-    }
-
     /** One fang: a narrowing cone of blue and white dust with a snowflake tip. */
     public static void fang(Location base) {
         World w = base.getWorld();
@@ -91,11 +81,9 @@ public final class FrostEffects {
 
     public static void ring(Location c, double radius, int points, double y) {
         World w = c.getWorld();
-        for (int i = 0; i < points; i++) {
-            double a = Math.PI * 2 * i / points;
-            Location at = c.clone().add(Math.cos(a) * radius, y, Math.sin(a) * radius);
+        Shapes.circle(c, radius, y, points, 0, (i, at) -> {
             w.spawnParticle(Particle.DUST, at, 1, 0, 0, 0, 0, i % 2 == 0 ? WHITE : BLUE);
             if (i % 3 == 0) w.spawnParticle(Particle.SNOWFLAKE, at, 1, 0.05, 0.05, 0.05, 0.01);
-        }
+        });
     }
 }

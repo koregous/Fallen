@@ -1,5 +1,6 @@
 package koregous.fallen.form.harpy;
 
+import koregous.fallen.lib.Casters;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.Form;
@@ -7,7 +8,7 @@ import koregous.fallen.model.PlayerData;
 import koregous.fallen.model.Skill;
 import koregous.fallen.skill.ActiveSkill;
 import koregous.fallen.skill.FrenzyTicket;
-import koregous.fallen.skill.Telegraph;
+import koregous.fallen.lib.Telegraph;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.title.Title;
@@ -77,7 +78,7 @@ public final class SkyfallSkill implements ActiveSkill {
             @Override
             public void run() {
                 Session cur = plugin.forms().peek(p);
-                if (cur != s || !p.isOnline() || p.isDead() || !cur.effectsApplied || cur.form != Form.HARPY
+                if (Casters.interrupted(p, s, cur, Form.HARPY)
                         || p.getWorld() != w || cur.skyfallUntil == 0) {
                     abort(p, cur == s ? s : null);
                     cancel();

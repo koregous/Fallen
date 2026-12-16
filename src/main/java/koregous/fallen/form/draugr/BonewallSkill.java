@@ -1,5 +1,6 @@
 package koregous.fallen.form.draugr;
 
+import koregous.fallen.lib.Vectors;
 import koregous.fallen.skill.ActiveSkill;
 import koregous.fallen.skill.FrenzyTicket;
 import koregous.fallen.FallenPlugin;
@@ -39,9 +40,7 @@ public final class BonewallSkill implements ActiveSkill {
         }
         int ticks = (int) (t.val(SK, "duration-seconds", tier) * 20);
 
-        Vector dir = p.getLocation().getDirection().setY(0);
-        if (dir.lengthSquared() < 1.0e-4) dir = new Vector(0, 0, 1);
-        dir.normalize();
+        Vector dir = Vectors.facing(p.getLocation());
         Location center = p.getLocation().add(dir.clone().multiply(t.flat(SK, "distance", 2.5)));
         draugr.startWall(p, s, center, dir, half, ticks, shards, push);
         plugin.skills().grantFullCharge(p);

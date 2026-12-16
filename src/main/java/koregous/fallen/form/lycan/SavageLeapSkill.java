@@ -1,5 +1,9 @@
 package koregous.fallen.form.lycan;
 
+import koregous.fallen.lib.Shapes;
+import koregous.fallen.lib.Vectors;
+import koregous.fallen.lib.Zoom;
+import koregous.fallen.lib.Casters;
 import koregous.fallen.skill.ActiveSkill;
 import koregous.fallen.skill.FrenzyTicket;
 import koregous.fallen.FallenPlugin;
@@ -86,7 +90,7 @@ public final class SavageLeapSkill implements ActiveSkill {
                 Session cur = plugin.forms().peek(p);
                 boolean released = !crouching.contains(id); // early release check
                 
-                if (!p.isOnline() || p.isDead() || cur != s || cur == null || !cur.effectsApplied || cur.form != Form.LYCAN) {
+                if (Casters.interrupted(p, s, cur, Form.LYCAN)) {
                     crouching.remove(id);
                     chargeTasks.remove(id);
                     plugin.skills().releaseHold(p, cur, SK);
@@ -94,7 +98,7 @@ public final class SavageLeapSkill implements ActiveSkill {
                         s.braceUntil = 0;
                         s.braceStage = 0;
                     }
-                    p.removePotionEffect(PotionEffectType.SLOWNESS);
+                    Zoom.clear(p);
                     cancel();
                     return;
                 }
@@ -117,7 +121,7 @@ public final class SavageLeapSkill implements ActiveSkill {
                     
                     // Apply progressive Slowness for FOV zoom: stage 1 = Slowness III, stage 2 = VI, stage 3 = X
                     int slowLevel = currentStage == 0 ? 2 : (currentStage == 1 ? 5 : 9);
-                    p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, crouchTicks - ticks + 10, slowLevel, false, false, false));
+                    Zoom.in(p, crouchTicks - ticks + 10, slowLevel);
                 }
                 
                 if (ticks >= crouchTicks || released) {
@@ -126,7 +130,7 @@ public final class SavageLeapSkill implements ActiveSkill {
                     plugin.skills().releaseHold(p, cur, SK);
                     s.braceUntil = 0;
                     s.braceStage = 0;
-                    p.removePotionEffect(PotionEffectType.SLOWNESS);
+                    Zoom.clear(p);
                     cancel();
                     
                     // Power scales with charge time: early release = short hop, full charge = max leap
@@ -134,11 +138,10 @@ public final class SavageLeapSkill implements ActiveSkill {
                     double minPower = t.flat(SK, "power-min", 0.5);
                     double powerScale = minPower + (1.0 - minPower) * chargeFraction;
                     
-                    Vector dir = p.getLocation().getDirection().setY(0);
-                    if (dir.lengthSquared() < 1.0e-4) dir = new Vector(0, 0, 1);
+                    Vector dir = Vectors.facing(p.getLocation());
                     float pitch = (float) (1.0f + 0.4f * chargeFraction);
                     p.getWorld().playSound(p.getLocation(), Sound.ENTITY_WOLF_GROWL, 1f, pitch);
-                    leap(p, dir.normalize(), powerScale, 30, 0, new HashSet<>(), ctx);
+                    leap(p, dir, powerScale, 30, 0, new HashSet<>(), ctx);
                 }
             }
         }.runTaskTimer(plugin, 1L, 1L);
@@ -167,15 +170,15 @@ public final class SavageLeapSkill implements ActiveSkill {
             s.braceUntil = 0;
             s.braceStage = 0;
         }
-        p.removePotionEffect(PotionEffectType.SLOWNESS);
+        Zoom.clear(p);
     }
 
     /** Three discrete shockwaves that pulse inward: stage 1 at 33%, stage 2 at 66%, stage 3 at 100%. */
     private void crack(Player p, int stage, double reach) {
         World w = p.getWorld();
         Location base = p.getLocation();
-        BlockData ground = base.clone().subtract(0, 0.2, 0).getBlock().getBlockData();
-        if (ground.getMaterial().isAir()) ground = Material.STONE.createBlockData();
+        BlockData under = base.clone().subtract(0, 0.2, 0).getBlock().getBlockData();
+        BlockData ground = under.getMaterial().isAir() ? Material.STONE.createBlockData() : under;
         
         // Each stage shrinks significantly: Stage 1 = max, Stage 2 = 60%, Stage 3 = 20%
         double radiusScale;
@@ -186,13 +189,11 @@ public final class SavageLeapSkill implements ActiveSkill {
         double radius = reach * radiusScale;
         
         int points = 32;
-        for (int i = 0; i < points; i++) {
-            double angle = Math.PI * 2 * i / points;
-            Location at = base.clone().add(Math.cos(angle) * radius, 0.1, Math.sin(angle) * radius);
+        Shapes.circle(base, radius, 0.1, points, 0, (i, at) -> {
             w.spawnParticle(Particle.BLOCK, at, 3, 0.05, 0.02, 0.05, 0, ground);
             w.spawnParticle(Particle.CRIT, at, 2, 0.05, 0.05, 0.05, 0);
             w.spawnParticle(Particle.SMOKE, at, 1, 0.05, 0.05, 0.05, 0.01);
-        }
+        });
         
         // Sound cue for each stage
         float pitch = 0.5f + 0.25f * stage;
@@ -408,9 +409,8 @@ public final class SavageLeapSkill implements ActiveSkill {
             plugin.skills().deal(p, SK, e, dmg);
             
             // Knockback: push away from impact point
-            Vector push = e.getLocation().toVector().subtract(center.toVector()).setY(0);
-            if (push.lengthSquared() < 1.0e-4) push = new Vector(0, 0, 0.1);
-            e.setVelocity(push.normalize().multiply(t.flat(SK, "tremor-knockback", 0.7)).setY(t.flat(SK, "tremor-lift", 0.35)));
+            Vector push = Vectors.away(center, e.getLocation());
+            e.setVelocity(push.multiply(t.flat(SK, "tremor-knockback", 0.7)).setY(t.flat(SK, "tremor-lift", 0.35)));
         }
     }
 }

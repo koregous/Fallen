@@ -1,5 +1,6 @@
 package koregous.fallen.form.hollow;
 
+import koregous.fallen.lib.TimeText;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.Form;
@@ -355,8 +356,7 @@ public final class HollowManager {
             line = line.append(Component.text(i < n ? "\u25C6 " : "\u25C7 ", i < n ? NamedTextColor.WHITE : NamedTextColor.DARK_GRAY));
         }
         if (s.legionUntil > now) {
-            line = line.append(Component.text(String.format(java.util.Locale.ROOT, " LEGION %.0fs",
-                    Math.max(0, (s.legionUntil - now) / 1000.0)), NamedTextColor.GOLD));
+            line = line.append(Component.text(" LEGION " + TimeText.whole(TimeText.left(s.legionUntil, now)) + "s", NamedTextColor.GOLD));
         }
         return line;
     }

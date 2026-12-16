@@ -61,7 +61,7 @@ public enum Skill {
             "Longer cloak. Shorter cooldown", "Cloaked movement speed bonus", "Breaking the cloak with a hit stuns the target briefly", "Longest cloak. Taking damage no longer breaks it"),
     ECLIPSE(Form.WRAITH, true, Material.BLACK_DYE, "Eclipse",
             "Ultimate. Needs full Frenzy. A zone of darkness blinds enemies, then you blink between several of them, hitting each one.",
-            "Larger zone and a shorter cooldown", "Each hit also makes the target bleed", "Larger darkness zone and longer blindness", "Up to 6 targets. Each kill during Eclipse restores Frenzy"),
+            "Larger zone and a shorter cooldown", "Each hit also makes the target bleed", "Larger darkness zone and longer blindness", "6 strikes. Each kill during Eclipse restores Frenzy"),
 
     // ---- Draugr (tank / retaliation)
     GRUDGE(Form.DRAUGR, false, Material.CRYING_OBSIDIAN, "Grudge",

@@ -1,6 +1,8 @@
 package koregous.fallen.form.ghoul;
 
-import koregous.fallen.form.frostling.FrostEffects;
+import koregous.fallen.lib.Shapes;
+import koregous.fallen.lib.Hud;
+import koregous.fallen.lib.Locations;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.Form;
@@ -30,7 +32,6 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -332,7 +333,7 @@ public final class VenomManager {
             Field old = mine.pollFirst();
             fields.remove(old);
         }
-        Location center = FrostEffects.ground(at).add(0, 0.1, 0);
+        Location center = Locations.ground(at).add(0, 0.1, 0);
         Field f = new Field(owner, center, c(owner, "rot-field-radius"), tick + ticks, true, false);
         f.nextStack = tick + 10;
         mine.addLast(f);
@@ -386,11 +387,8 @@ public final class VenomManager {
         int n = Math.max(12, (int) (f.radius * 5));
         double spin = tick * 0.04;
         Particle.DustOptions opt = f.rot ? ROT_DUST : VENOM_DUST;
-        for (int i = 0; i < n; i++) {
-            double a = Math.PI * 2 * i / n + spin;
-            w.spawnParticle(Particle.DUST, f.center.clone().add(Math.cos(a) * f.radius, 0.15, Math.sin(a) * f.radius),
-                    1, 0, 0, 0, 0, opt);
-        }
+        Shapes.circle(f.center, f.radius, 0.15, n, spin,
+                    (i, at) -> w.spawnParticle(Particle.DUST, at, 1, 0, 0, 0, 0, opt));
         w.spawnParticle(Particle.DUST, f.center.clone().add(0, 0.4, 0), 4, f.radius * 0.4, 0.3, f.radius * 0.4, 0, opt);
     }
 
@@ -478,9 +476,7 @@ public final class VenomManager {
     public Component hudLine(Player p, Session s, long now) {
         if (s == null || !s.effectsApplied || s.form != Form.GHOUL) return null;
         if (s.blightUntil > now) {
-            double left = Math.max(0, (s.blightUntil - now) / 1000.0);
-            return Component.text("BLIGHT ", HUD_GREEN)
-                    .append(Component.text(String.format(Locale.ROOT, "%.1fs", left), NamedTextColor.WHITE));
+            return Hud.timer("BLIGHT", HUD_GREEN, s.blightUntil, now);
         }
         Entity looked = p.getTargetEntity(20);
         if (looked == null) return null;

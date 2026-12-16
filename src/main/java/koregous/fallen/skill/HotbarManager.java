@@ -1,5 +1,6 @@
 package koregous.fallen.skill;
 
+import koregous.fallen.lib.Items;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.Form;
@@ -260,21 +261,21 @@ public final class HotbarManager {
         };
         String name = sk == null ? "Empty slot" : sk.display();
         List<Component> lore = new ArrayList<>();
-        lore.add(line("Press " + slot + " to cast", NamedTextColor.GRAY));
-        if (sk != null) lore.add(line(st.note(), color));
-        if (sk != null) lore.add(line("Tier " + d.tier(sk) + " / 3", NamedTextColor.YELLOW));
+        lore.add(Items.line("Press " + slot + " to cast", NamedTextColor.GRAY));
+        if (sk != null) lore.add(Items.line(st.note(), color));
+        if (sk != null) lore.add(Items.line("Tier " + d.tier(sk) + " / 3", NamedTextColor.YELLOW));
         int amount = st.state() == SkillManager.State.COOLDOWN ? (int) Math.max(1, Math.min(64, Math.ceil(st.remaining()))) : 1;
-        return make(mat, line(name, color), lore, amount, "skill_" + slot, st.state() == SkillManager.State.READY && st.ultimate());
+        return make(mat, Items.line(name, color), lore, amount, "skill_" + slot, st.state() == SkillManager.State.READY && st.ultimate());
     }
 
     private ItemStack frenzyPane(int fz, int max, Form form) {
         boolean primed = fz >= max;
         List<Component> lore = new ArrayList<>();
-        lore.add(line("Fully charged hits build Frenzy.", NamedTextColor.GRAY));
-        lore.add(line("Skills spend it when they land.", NamedTextColor.GRAY));
-        if (primed) lore.add(line("Full: ultimates are ready", NamedTextColor.GOLD));
+        lore.add(Items.line("Fully charged hits build Frenzy.", NamedTextColor.GRAY));
+        lore.add(Items.line("Skills spend it when they land.", NamedTextColor.GRAY));
+        if (primed) lore.add(Items.line("Full: ultimates are ready", NamedTextColor.GOLD));
         return make(Material.MAGENTA_STAINED_GLASS_PANE,
-                line("Frenzy " + fz + " / " + max, primed ? NamedTextColor.GOLD : NamedTextColor.LIGHT_PURPLE),
+                Items.line("Frenzy " + fz + " / " + max, primed ? NamedTextColor.GOLD : NamedTextColor.LIGHT_PURPLE),
                 lore, Math.max(1, Math.min(64, fz)), "frenzy", primed);
     }
 
@@ -319,15 +320,15 @@ public final class HotbarManager {
         double secs = t.val(Skill.FROSTBORN, "weapon-slow-seconds", tier);
 
         List<Component> lore = new ArrayList<>();
-        lore.add(line("Signature weapon", NamedTextColor.DARK_AQUA));
+        lore.add(Items.line("Signature weapon", NamedTextColor.DARK_AQUA));
         lore.add(flavor("Forged from a winter that never ended."));
         lore.add(Component.empty());
-        lore.add(line(String.format(Locale.ROOT, "%.0f damage, %.1f attack speed", dmg, speed), NamedTextColor.GRAY));
-        if (amp >= 0) lore.add(line("Hits apply Slowness " + (amp + 1) + " for " + String.format(Locale.ROOT, "%.0f", secs) + "s", NamedTextColor.AQUA));
-        else lore.add(line("Upgrade Frostborn to chill what you hit", NamedTextColor.DARK_GRAY));
-        lore.add(line("Tier " + tier + " / 3 (upgrade Frostborn)", NamedTextColor.YELLOW));
+        lore.add(Items.line(String.format(Locale.ROOT, "%.0f damage, %.1f attack speed", dmg, speed), NamedTextColor.GRAY));
+        if (amp >= 0) lore.add(Items.line("Hits apply Slowness " + (amp + 1) + " for " + String.format(Locale.ROOT, "%.0f", secs) + "s", NamedTextColor.AQUA));
+        else lore.add(Items.line("Upgrade Frostborn to chill what you hit", NamedTextColor.DARK_GRAY));
+        lore.add(Items.line("Tier " + tier + " / 3 (upgrade Frostborn)", NamedTextColor.YELLOW));
 
-        ItemStack it = make(Material.DIAMOND_SWORD, line("Frostblade", NamedTextColor.AQUA), lore, 1, "frostblade", true);
+        ItemStack it = make(Material.DIAMOND_SWORD, Items.line("Frostblade", NamedTextColor.AQUA), lore, 1, "frostblade", true);
         meleeStats(it, "frostblade", dmg, speed);
         return it;
     }
@@ -342,17 +343,17 @@ public final class HotbarManager {
         double every = t.flat(Skill.FERAL_INSTINCT, "weapon-bleed-interval-seconds", 1.0);
 
         List<Component> lore = new ArrayList<>();
-        lore.add(line("Signature weapon", NamedTextColor.DARK_RED));
+        lore.add(Items.line("Signature weapon", NamedTextColor.DARK_RED));
         lore.add(flavor("Worn down by every moon it has hunted under."));
         lore.add(Component.empty());
-        lore.add(line(String.format(Locale.ROOT, "%.0f damage, %.1f attack speed", dmg, speed), NamedTextColor.GRAY));
-        lore.add(line(String.format(Locale.ROOT, "Full-charge hits make the target bleed: %s damage every %s s for %s s",
+        lore.add(Items.line(String.format(Locale.ROOT, "%.0f damage, %.1f attack speed", dmg, speed), NamedTextColor.GRAY));
+        lore.add(Items.line(String.format(Locale.ROOT, "Full-charge hits make the target bleed: %s damage every %s s for %s s",
                 trim(perPulse), trim(every), trim(bleedSecs)), NamedTextColor.RED));
-        lore.add(line("Bleed ignores armor. A new hit refreshes it.", NamedTextColor.DARK_GRAY));
-        lore.add(line("Price: Slowness I while you are on fire", NamedTextColor.GOLD));
-        lore.add(line("Tier " + tier + " / 3 (upgrade Feral Instinct)", NamedTextColor.YELLOW));
+        lore.add(Items.line("Bleed ignores armor. A new hit refreshes it.", NamedTextColor.DARK_GRAY));
+        lore.add(Items.line("Price: Slowness I while you are on fire", NamedTextColor.GOLD));
+        lore.add(Items.line("Tier " + tier + " / 3 (upgrade Feral Instinct)", NamedTextColor.YELLOW));
 
-        ItemStack it = make(Material.SHEARS, line("Claws", NamedTextColor.DARK_RED), lore, 1, "claws", true);
+        ItemStack it = make(Material.SHEARS, Items.line("Claws", NamedTextColor.DARK_RED), lore, 1, "claws", true);
         meleeStats(it, "claws", dmg, speed);
         return it;
     }
@@ -366,17 +367,17 @@ public final class HotbarManager {
         int light = (int) t.val(Skill.VEILWALK, "light-threshold", tier);
 
         List<Component> lore = new ArrayList<>();
-        lore.add(line("Signature weapon", NamedTextColor.GRAY));
+        lore.add(Items.line("Signature weapon", NamedTextColor.GRAY));
         lore.add(flavor("It only cuts what is not looking."));
         lore.add(Component.empty());
-        lore.add(line(String.format(Locale.ROOT, "%s damage, %.1f attack speed", trim(dmg), speed), NamedTextColor.GRAY));
-        lore.add(line(String.format(Locale.ROOT, "Hits from behind are backstabs: +%.0f%% damage", bonus * 100), NamedTextColor.DARK_AQUA));
-        lore.add(line("Backstabs build Frenzy and shorten cooldowns.", NamedTextColor.LIGHT_PURPLE));
-        lore.add(line("Hits from the front build neither.", NamedTextColor.DARK_GRAY));
-        lore.add(line("Price: Slowness in light level " + light + " or higher", NamedTextColor.GOLD));
-        lore.add(line("Tier " + tier + " / 3 (upgrade Veilwalk)", NamedTextColor.YELLOW));
+        lore.add(Items.line(String.format(Locale.ROOT, "%s damage, %.1f attack speed", trim(dmg), speed), NamedTextColor.GRAY));
+        lore.add(Items.line(String.format(Locale.ROOT, "Hits from behind are backstabs: +%.0f%% damage", bonus * 100), NamedTextColor.DARK_AQUA));
+        lore.add(Items.line("Backstabs build Frenzy and shorten cooldowns.", NamedTextColor.LIGHT_PURPLE));
+        lore.add(Items.line("Hits from the front build neither.", NamedTextColor.DARK_GRAY));
+        lore.add(Items.line("Price: Slowness in light level " + light + " or higher", NamedTextColor.GOLD));
+        lore.add(Items.line("Tier " + tier + " / 3 (upgrade Veilwalk)", NamedTextColor.YELLOW));
 
-        ItemStack it = make(Material.IRON_SWORD, line("Shadow Dagger", NamedTextColor.GRAY), lore, 1, "shadow_dagger", true);
+        ItemStack it = make(Material.IRON_SWORD, Items.line("Shadow Dagger", NamedTextColor.GRAY), lore, 1, "shadow_dagger", true);
         meleeStats(it, "shadow_dagger", dmg, speed);
         return it;
     }
@@ -390,17 +391,17 @@ public final class HotbarManager {
         double heal = t.val(Skill.GRUDGE, "maul-heal-per-grudge", tier);
 
         List<Component> lore = new ArrayList<>();
-        lore.add(line("Signature weapon", NamedTextColor.DARK_AQUA));
+        lore.add(Items.line("Signature weapon", NamedTextColor.DARK_AQUA));
         lore.add(flavor("Every grudge has a weight. This is how you carry it."));
         lore.add(Component.empty());
-        lore.add(line(String.format(Locale.ROOT, "%s damage, %.1f attack speed, heavy knockback", trim(dmg), speed), NamedTextColor.GRAY));
-        lore.add(line(String.format(Locale.ROOT, "Full-charge hits spend %.0f%% of your Grudge as bonus damage", frac * 100), NamedTextColor.AQUA));
-        if (heal > 0) lore.add(line("Spent Grudge also heals you", NamedTextColor.GREEN));
-        lore.add(line("Slow and plain without any Grudge to spend.", NamedTextColor.DARK_GRAY));
-        lore.add(line("Price: natural regeneration is halved", NamedTextColor.GOLD));
-        lore.add(line("Tier " + tier + " / 3 (upgrade Grudge)", NamedTextColor.YELLOW));
+        lore.add(Items.line(String.format(Locale.ROOT, "%s damage, %.1f attack speed, heavy knockback", trim(dmg), speed), NamedTextColor.GRAY));
+        lore.add(Items.line(String.format(Locale.ROOT, "Full-charge hits spend %.0f%% of your Grudge as bonus damage", frac * 100), NamedTextColor.AQUA));
+        if (heal > 0) lore.add(Items.line("Spent Grudge also heals you", NamedTextColor.GREEN));
+        lore.add(Items.line("Slow and plain without any Grudge to spend.", NamedTextColor.DARK_GRAY));
+        lore.add(Items.line("Price: natural regeneration is halved", NamedTextColor.GOLD));
+        lore.add(Items.line("Tier " + tier + " / 3 (upgrade Grudge)", NamedTextColor.YELLOW));
 
-        ItemStack it = make(Material.STONE_AXE, line("Bone Maul", NamedTextColor.DARK_AQUA), lore, 1, "bone_maul", true);
+        ItemStack it = make(Material.STONE_AXE, Items.line("Bone Maul", NamedTextColor.DARK_AQUA), lore, 1, "bone_maul", true);
         meleeStats(it, "bone_maul", dmg, speed);
         return it;
     }
@@ -414,16 +415,16 @@ public final class HotbarManager {
         int cap = (int) t.val(Skill.SOULBOUND, "thrall-cap", tier);
 
         List<Component> lore = new ArrayList<>();
-        lore.add(line("Signature weapon", NamedTextColor.GOLD));
+        lore.add(Items.line("Signature weapon", NamedTextColor.GOLD));
         lore.add(flavor("It does not cut flesh. It cuts what holds the soul in."));
         lore.add(Component.empty());
-        lore.add(line(String.format(Locale.ROOT, "%s damage, %.1f attack speed, +%s reach", trim(dmg), speed, trim(reach)), NamedTextColor.GRAY));
-        lore.add(line("Every hit sends your Thralls after its target", NamedTextColor.YELLOW));
-        lore.add(line("Kills raise Thralls, up to " + cap + " at once", NamedTextColor.WHITE));
-        lore.add(line("Price: 3 hearts less health, and enemies turn on your Thralls", NamedTextColor.GOLD));
-        lore.add(line("Tier " + tier + " / 3 (upgrade Soulbound)", NamedTextColor.YELLOW));
+        lore.add(Items.line(String.format(Locale.ROOT, "%s damage, %.1f attack speed, +%s reach", trim(dmg), speed, trim(reach)), NamedTextColor.GRAY));
+        lore.add(Items.line("Every hit sends your Thralls after its target", NamedTextColor.YELLOW));
+        lore.add(Items.line("Kills raise Thralls, up to " + cap + " at once", NamedTextColor.WHITE));
+        lore.add(Items.line("Price: 3 hearts less health, and enemies turn on your Thralls", NamedTextColor.GOLD));
+        lore.add(Items.line("Tier " + tier + " / 3 (upgrade Soulbound)", NamedTextColor.YELLOW));
 
-        ItemStack it = make(Material.NETHERITE_HOE, line("Soul Scythe", NamedTextColor.GOLD), lore, 1, "soul_scythe", true);
+        ItemStack it = make(Material.NETHERITE_HOE, Items.line("Soul Scythe", NamedTextColor.GOLD), lore, 1, "soul_scythe", true);
         meleeStats(it, "soul_scythe", dmg, speed);
         if (reach > 0) {
             it.editMeta(meta -> meta.addAttributeModifier(Attribute.ENTITY_INTERACTION_RANGE, new AttributeModifier(
@@ -443,18 +444,18 @@ public final class HotbarManager {
         int cap = (int) t.val(Skill.CONTAGION, "stack-cap", tier);
 
         List<Component> lore = new ArrayList<>();
-        lore.add(line("Signature weapon", NamedTextColor.DARK_GREEN));
+        lore.add(Items.line("Signature weapon", NamedTextColor.DARK_GREEN));
         lore.add(flavor("A little rot goes a long way. Give it time."));
         lore.add(Component.empty());
-        lore.add(line(String.format(Locale.ROOT, "%s damage, %.1f attack speed", trim(dmg), speed), NamedTextColor.GRAY));
-        lore.add(line("Full-charge hits add " + stacks + " Venom stack" + (stacks == 1 ? "" : "s") + " (cap " + cap + ", lasts "
+        lore.add(Items.line(String.format(Locale.ROOT, "%s damage, %.1f attack speed", trim(dmg), speed), NamedTextColor.GRAY));
+        lore.add(Items.line("Full-charge hits add " + stacks + " Venom stack" + (stacks == 1 ? "" : "s") + " (cap " + cap + ", lasts "
                 + trim(venomSecs) + " s)", NamedTextColor.GREEN));
-        lore.add(line("Venom ticks faster and hits harder the longer it stays on.", NamedTextColor.DARK_GRAY));
-        lore.add(line("Weak at the start of a fight. Do not expect a burst.", NamedTextColor.DARK_GRAY));
-        lore.add(line("Price: you cannot drink potions or milk, or eat anything but rotten food", NamedTextColor.GOLD));
-        lore.add(line("Tier " + tier + " / 3 (upgrade Contagion)", NamedTextColor.YELLOW));
+        lore.add(Items.line("Venom ticks faster and hits harder the longer it stays on.", NamedTextColor.DARK_GRAY));
+        lore.add(Items.line("Weak at the start of a fight. Do not expect a burst.", NamedTextColor.DARK_GRAY));
+        lore.add(Items.line("Price: you cannot drink potions or milk, or eat anything but rotten food", NamedTextColor.GOLD));
+        lore.add(Items.line("Tier " + tier + " / 3 (upgrade Contagion)", NamedTextColor.YELLOW));
 
-        ItemStack it = make(Material.GOLDEN_SWORD, line("Venom Fang", NamedTextColor.GREEN), lore, 1, "venom_fang", true);
+        ItemStack it = make(Material.GOLDEN_SWORD, Items.line("Venom Fang", NamedTextColor.GREEN), lore, 1, "venom_fang", true);
         meleeStats(it, "venom_fang", dmg, speed);
         return it;
     }
@@ -467,17 +468,17 @@ public final class HotbarManager {
         double reach = t.flat(Skill.WINDBORN, "weapon-reach-bonus", 1.0);
 
         List<Component> lore = new ArrayList<>();
-        lore.add(line("Signature weapon", NamedTextColor.YELLOW));
+        lore.add(Items.line("Signature weapon", NamedTextColor.YELLOW));
         lore.add(flavor("It was never meant to leave the hand. Only the ground."));
         lore.add(Component.empty());
-        lore.add(line(String.format(Locale.ROOT, "%s damage, %.1f attack speed, long reach", trim(dmg), speed), NamedTextColor.GRAY));
-        lore.add(line("Hold right click and fall onto a foe: Dive Strike", NamedTextColor.WHITE));
-        lore.add(line("Cannot be thrown", NamedTextColor.DARK_GRAY));
-        lore.add(line("Price: 2 hearts less health, weak under roofs", NamedTextColor.GOLD));
-        lore.add(line("Tier " + tier + " / 3 (upgrade Windborn)", NamedTextColor.YELLOW));
+        lore.add(Items.line(String.format(Locale.ROOT, "%s damage, %.1f attack speed, long reach", trim(dmg), speed), NamedTextColor.GRAY));
+        lore.add(Items.line("Hold right click and fall onto a foe: Dive Strike", NamedTextColor.WHITE));
+        lore.add(Items.line("Cannot be thrown", NamedTextColor.DARK_GRAY));
+        lore.add(Items.line("Price: 2 hearts less health, weak under roofs", NamedTextColor.GOLD));
+        lore.add(Items.line("Tier " + tier + " / 3 (upgrade Windborn)", NamedTextColor.YELLOW));
 
         Material spear = Material.matchMaterial("IRON_SPEAR"); // null before 1.21.11
-        ItemStack it = make(spear != null ? spear : Material.TRIDENT, line("Skyspear", NamedTextColor.YELLOW), lore, 1, "skyspear", true);
+        ItemStack it = make(spear != null ? spear : Material.TRIDENT, Items.line("Skyspear", NamedTextColor.YELLOW), lore, 1, "skyspear", true);
         meleeStats(it, "skyspear", dmg, speed);
         if (spear == null) { // a real spear has its own, longer range
             it.editMeta(meta -> meta.addAttributeModifier(Attribute.ENTITY_INTERACTION_RANGE, new AttributeModifier(
@@ -495,16 +496,16 @@ public final class HotbarManager {
         double burn = t.val(Skill.SOUL_SIPHON, "orb-ignite-ticks", tier) / 20.0;
 
         List<Component> lore = new ArrayList<>();
-        lore.add(line("Signature weapon", NamedTextColor.DARK_PURPLE));
+        lore.add(Items.line("Signature weapon", NamedTextColor.DARK_PURPLE));
         lore.add(flavor("A coal from the pit, still hungry."));
         lore.add(Component.empty());
-        lore.add(line("Right click: shoot a bolt of fire", NamedTextColor.GOLD));
-        lore.add(line(String.format(Locale.ROOT, "%s damage, sets the target ablaze for %s s", trim(dmg), trim(burn)), NamedTextColor.GRAY));
-        lore.add(line("Each bolt that lands builds Frenzy", NamedTextColor.LIGHT_PURPLE));
-        lore.add(line(String.format(Locale.ROOT, "Cooldown %s s. Never breaks or burns blocks.", trim(cd)), NamedTextColor.DARK_GRAY));
-        lore.add(line("Tier " + tier + " / 3 (upgrade Soul Siphon)", NamedTextColor.YELLOW));
+        lore.add(Items.line("Right click: shoot a bolt of fire", NamedTextColor.GOLD));
+        lore.add(Items.line(String.format(Locale.ROOT, "%s damage, sets the target ablaze for %s s", trim(dmg), trim(burn)), NamedTextColor.GRAY));
+        lore.add(Items.line("Each bolt that lands builds Frenzy", NamedTextColor.LIGHT_PURPLE));
+        lore.add(Items.line(String.format(Locale.ROOT, "Cooldown %s s. Never breaks or burns blocks.", trim(cd)), NamedTextColor.DARK_GRAY));
+        lore.add(Items.line("Tier " + tier + " / 3 (upgrade Soul Siphon)", NamedTextColor.YELLOW));
 
-        return make(Material.FIRE_CHARGE, line("Infernal Orb", NamedTextColor.GOLD), lore, 1, "infernal_orb", true);
+        return make(Material.FIRE_CHARGE, Items.line("Infernal Orb", NamedTextColor.GOLD), lore, 1, "infernal_orb", true);
     }
 
     private static String trim(double v) {
@@ -512,10 +513,6 @@ public final class HotbarManager {
     }
 
     // ------------------------------------------------------------------ helpers
-
-    private static Component line(String text, NamedTextColor color) {
-        return Component.text(text, color).decoration(TextDecoration.ITALIC, false);
-    }
 
     private ItemStack make(Material m, Component name, List<Component> lore, int amount, String id, boolean glow) {
         ItemStack it = new ItemStack(m, Math.max(1, amount));

@@ -26,6 +26,30 @@ untested in game. The per-form "tuning notes" below list
 what is most likely to need a tweak. If `src/dialog` does not compile against your `dialogPaperApi`, delete the folder: the dusk choice falls back to
 clickable chat buttons automatically.
 
+## Project layout
+
+Under `src/main/java/koregous/fallen/`:
+
+| Package | What lives there |
+| --- | --- |
+| `form/<name>/` | One folder per form: its module, skills and managers |
+| `form/FormModule` | The hooks a form plugs into |
+| `lib/` | Shared helpers for any form (zoom, timer text, HUD pieces, circles, directions, menu items). Check here first |
+| `skill/` | The casting pipeline, hotbar and targeting |
+| `core/` | Sessions, saved player data, form switching on and off, passives, the night clock |
+| `progression/` | Essence, unlocks, upgrades and switching rules |
+| `config/` | Config loading and editing, tuning values, messages |
+| `api/`, `model/` | Types other plugins use. Moving these breaks them |
+| `command/`, `listener/`, `ui/`, `fx/` | Commands, events, menus and visual effects |
+
+A new form's wind-up usually looks like this:
+
+```java
+Zoom.in(p, windupTicks, amp);
+// in the task, each tick:
+if (Casters.interrupted(p, session, plugin.forms().peek(p), Form.MYFORM)) { Zoom.out(p, amp); cancel(); return; }
+```
+
 ## Effects
 Two independent switches in `config.yml` (`enhanced` is on by default, `destructive` is off), both only from `effects.min-tier` (default 3) up, so low tiers keep their original look:
 

@@ -1,5 +1,6 @@
 package koregous.fallen.skill;
 
+import koregous.fallen.lib.TimeText;
 import koregous.fallen.form.lycan.BleedManager;
 import koregous.fallen.form.fiend.CataclysmSkill;
 import koregous.fallen.form.hollow.HollowManager;
@@ -19,7 +20,7 @@ import koregous.fallen.form.harpy.HarpyModule;
 import koregous.fallen.form.hollow.HollowModule;
 import koregous.fallen.form.lycan.LycanModule;
 import koregous.fallen.form.wraith.WraithModule;
-import koregous.fallen.core.Msg;
+import koregous.fallen.config.Msg;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.Form;
 import koregous.fallen.model.PlayerData;
@@ -41,7 +42,6 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
 import java.util.EnumMap;
-import java.util.Locale;
 
 /** Skill bar mode, cooldowns/charges, casting. */
 public final class SkillManager {
@@ -184,8 +184,8 @@ public final class SkillManager {
             if (override != null) return override;
         }
         if (cd.charges <= 0) {
-            double rem = Math.max(0, (cd.rechargeEndMs - now) / 1000.0);
-            return new SlotStatus(State.COOLDOWN, rem, String.format(Locale.ROOT, "Recharging %.0fs", Math.ceil(rem)), ult);
+            double rem = TimeText.left(cd.rechargeEndMs, now);
+            return new SlotStatus(State.COOLDOWN, rem, "Recharging " + TimeText.whole(Math.ceil(rem)) + "s", ult);
         }
         if (ult && frenzyNow(s, now) < frenzyMax()) return new SlotStatus(State.LOCKED, 0, "Needs full Frenzy", true);
         String note = max > 1 ? "Ready x" + cd.charges : "Ready";
@@ -234,9 +234,9 @@ public final class SkillManager {
                 p.sendActionBar(plugin.msg().raw("skill-active", Msg.t("skill", sk.display())));
                 return;
             }
-            double rem = Math.max(0, (cd.rechargeEndMs - now) / 1000.0);
+            double rem = TimeText.left(cd.rechargeEndMs, now);
             p.sendActionBar(plugin.msg().raw("skill-recharging", Msg.t("skill", sk.display()),
-                    Msg.t("time", String.format(Locale.ROOT, "%.1f", rem))));
+                    Msg.t("time", TimeText.tenths(rem))));
             return;
         }
         SkillCastEvent ev = new SkillCastEvent(p, sk, tier);

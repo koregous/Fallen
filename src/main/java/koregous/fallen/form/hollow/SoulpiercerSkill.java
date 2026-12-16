@@ -1,5 +1,7 @@
 package koregous.fallen.form.hollow;
 
+import koregous.fallen.lib.Casters;
+import koregous.fallen.lib.Zoom;
 import koregous.fallen.skill.ActiveSkill;
 import koregous.fallen.skill.FrenzyTicket;
 import koregous.fallen.FallenPlugin;
@@ -15,8 +17,6 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
 import java.util.HashSet;
@@ -50,14 +50,11 @@ public final class SoulpiercerSkill implements ActiveSkill {
             fire(p, tier, choice, ticket);
             return;
         }
-        if (amp >= 0) p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, windup + 2, amp, false, false, false));
+        Zoom.in(p, windup + 2, amp);
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_VEX_CHARGE, 0.8f, 0.8f);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (!p.isOnline() || p.isDead() || plugin.forms().peek(p) != s || !s.effectsApplied || s.form != Form.HOLLOW) return;
-            if (amp >= 0) { // remove the draw-back's Slowness, but only if it is ours
-                PotionEffect pe = p.getPotionEffect(PotionEffectType.SLOWNESS);
-                if (pe != null && pe.getAmplifier() == amp) p.removePotionEffect(PotionEffectType.SLOWNESS);
-            }
+            if (Casters.interrupted(p, s, plugin.forms().peek(p), Form.HOLLOW)) return;
+            Zoom.out(p, amp);
             fire(p, tier, choice, ticket);
         }, windup);
     }

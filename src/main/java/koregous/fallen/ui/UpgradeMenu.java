@@ -1,15 +1,15 @@
 package koregous.fallen.ui;
 
+import koregous.fallen.lib.Items;
 import koregous.fallen.FallenPlugin;
-import koregous.fallen.core.Msg;
+import koregous.fallen.config.Msg;
 import koregous.fallen.core.Session;
-import koregous.fallen.core.UpgradeService;
+import koregous.fallen.progression.UpgradeService;
 import koregous.fallen.model.Form;
 import koregous.fallen.model.PlayerData;
 import koregous.fallen.model.Skill;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -75,7 +75,7 @@ public final class UpgradeMenu implements Listener {
         PlayerData d = plugin.store().get(p);
         Inventory inv = h.inv;
         inv.clear();
-        ItemStack filler = item(Material.GRAY_STAINED_GLASS_PANE, Component.text(" "), List.of(), false);
+        ItemStack filler = Items.item(Material.GRAY_STAINED_GLASS_PANE, Component.text(" "), List.of(), false);
         for (int i = 0; i < 54; i++) inv.setItem(i, filler);
 
         // Tabs come from the forms the player owns, so a new form needs no menu code. Paged past 7.
@@ -90,18 +90,18 @@ public final class UpgradeMenu implements Listener {
             inv.setItem(SLOT_TAB_FIRST + i, tabItem(f, f == h.tab, d));
         }
         if (pages > 1) {
-            if (h.tabPage > 0) inv.setItem(SLOT_TAB_PREV, item(Material.ARROW, line("Previous forms", NamedTextColor.WHITE), List.of(), false));
-            if (h.tabPage < pages - 1) inv.setItem(SLOT_TAB_NEXT, item(Material.ARROW, line("More forms", NamedTextColor.WHITE), List.of(), false));
+            if (h.tabPage > 0) inv.setItem(SLOT_TAB_PREV, Items.item(Material.ARROW, Items.line("Previous forms", NamedTextColor.WHITE), List.of(), false));
+            if (h.tabPage < pages - 1) inv.setItem(SLOT_TAB_NEXT, Items.item(Material.ARROW, Items.line("More forms", NamedTextColor.WHITE), List.of(), false));
         }
         List<Component> info = new ArrayList<>();
-        if (h.tab != null) info.add(line(h.tab.display() + ": " + d.essence(h.tab), h.tab.color()));
-        info.add(line("All forms: " + plugin.unlocks().spendable(d), NamedTextColor.GOLD));
-        info.add(line("Skills are bought with the Essence of the form you are viewing.", NamedTextColor.GRAY));
-        info.add(line("Earn Essence from kills while transformed.", NamedTextColor.GRAY));
-        inv.setItem(SLOT_INFO, item(Material.AMETHYST_SHARD, line("Essence", NamedTextColor.GOLD), info, false));
+        if (h.tab != null) info.add(Items.line(h.tab.display() + ": " + d.essence(h.tab), h.tab.color()));
+        info.add(Items.line("All forms: " + plugin.unlocks().spendable(d), NamedTextColor.GOLD));
+        info.add(Items.line("Skills are bought with the Essence of the form you are viewing.", NamedTextColor.GRAY));
+        info.add(Items.line("Earn Essence from kills while transformed.", NamedTextColor.GRAY));
+        inv.setItem(SLOT_INFO, Items.item(Material.AMETHYST_SHARD, Items.line("Essence", NamedTextColor.GOLD), info, false));
 
         if (h.tab == null) { // owns no form (every form is locked and none is free)
-            inv.setItem(SLOT_CLOSE, item(Material.RED_STAINED_GLASS_PANE, line("Close", NamedTextColor.RED), List.of(), false));
+            inv.setItem(SLOT_CLOSE, Items.item(Material.RED_STAINED_GLASS_PANE, Items.line("Close", NamedTextColor.RED), List.of(), false));
             return;
         }
         List<Skill> skills = Skill.forForm(h.tab);
@@ -120,46 +120,46 @@ public final class UpgradeMenu implements Listener {
             if (sk.isActive()) inv.setItem(base + COL_T2B, tierItem(d, sk, 2, 2, h.tab));
             inv.setItem(base + COL_T3, tierItem(d, sk, 3, 0, h.tab));
         }
-        inv.setItem(SLOT_HELP, item(Material.BOOK, line("How it works", NamedTextColor.YELLOW),
-                List.of(line("Shift + Space toggles skill mode: keys 1-3 cast, key 4 = signature weapon.", NamedTextColor.GRAY),
-                        line("Skill 3 is every form's ultimate and needs full Frenzy.", NamedTextColor.GRAY),
-                        line("Shift + F opens this screen. /forms opens your forms.", NamedTextColor.GRAY),
-                        line("Tier 2 is a permanent A/B choice.", NamedTextColor.GRAY)), false));
+        inv.setItem(SLOT_HELP, Items.item(Material.BOOK, Items.line("How it works", NamedTextColor.YELLOW),
+                List.of(Items.line("Shift + Space toggles skill mode: keys 1-3 cast, key 4 = signature weapon.", NamedTextColor.GRAY),
+                        Items.line("Skill 3 is every form's ultimate and needs full Frenzy.", NamedTextColor.GRAY),
+                        Items.line("Shift + F opens this screen. /forms opens your forms.", NamedTextColor.GRAY),
+                        Items.line("Tier 2 is a permanent A/B choice.", NamedTextColor.GRAY)), false));
         if (plugin.forms().permanent()) {
             // "Ask every dusk" means nothing without dusk: this slot opens the Forms screen instead
             Session cs = plugin.forms().peek(p);
             Form cur = cs != null ? cs.form : Form.HUMAN;
-            inv.setItem(SLOT_ASK, item(Material.NETHER_STAR, line("Change form", NamedTextColor.GOLD),
-                    List.of(line("Current: " + cur.display(), cur.color()),
-                            line("Changing costs a little Essence.", NamedTextColor.GRAY),
-                            line("Click to open the Forms screen.", NamedTextColor.GRAY)), false));
+            inv.setItem(SLOT_ASK, Items.item(Material.NETHER_STAR, Items.line("Change form", NamedTextColor.GOLD),
+                    List.of(Items.line("Current: " + cur.display(), cur.color()),
+                            Items.line("Changing costs a little Essence.", NamedTextColor.GRAY),
+                            Items.line("Click to open the Forms screen.", NamedTextColor.GRAY)), false));
         } else {
-            inv.setItem(SLOT_ASK, item(Material.COMPARATOR, line("Ask every dusk: " + (d.alwaysAsk ? "ON" : "OFF"),
+            inv.setItem(SLOT_ASK, Items.item(Material.COMPARATOR, Items.line("Ask every dusk: " + (d.alwaysAsk ? "ON" : "OFF"),
                     d.alwaysAsk ? NamedTextColor.GREEN : NamedTextColor.RED),
-                    List.of(line("Click to toggle.", NamedTextColor.GRAY)), d.alwaysAsk));
-            inv.setItem(SLOT_FORMS, item(Material.NETHER_STAR, line("Forms", NamedTextColor.GOLD),
-                    List.of(line("Unlock forms with Essence.", NamedTextColor.GRAY),
-                            line("Click to open the Forms screen.", NamedTextColor.GRAY)), false));
+                    List.of(Items.line("Click to toggle.", NamedTextColor.GRAY)), d.alwaysAsk));
+            inv.setItem(SLOT_FORMS, Items.item(Material.NETHER_STAR, Items.line("Forms", NamedTextColor.GOLD),
+                    List.of(Items.line("Unlock forms with Essence.", NamedTextColor.GRAY),
+                            Items.line("Click to open the Forms screen.", NamedTextColor.GRAY)), false));
         }
-        inv.setItem(SLOT_OPTOUT, item(Material.BARRIER, line("Opt out of transforming: " + (d.optOut ? "ON" : "OFF"),
+        inv.setItem(SLOT_OPTOUT, Items.item(Material.BARRIER, Items.line("Opt out of transforming: " + (d.optOut ? "ON" : "OFF"),
                 d.optOut ? NamedTextColor.RED : NamedTextColor.GREEN),
-                List.of(line("Click to toggle.", NamedTextColor.GRAY)), d.optOut));
-        inv.setItem(SLOT_CLOSE, item(Material.RED_STAINED_GLASS_PANE, line("Close", NamedTextColor.RED), List.of(), false));
+                List.of(Items.line("Click to toggle.", NamedTextColor.GRAY)), d.optOut));
+        inv.setItem(SLOT_CLOSE, Items.item(Material.RED_STAINED_GLASS_PANE, Items.line("Close", NamedTextColor.RED), List.of(), false));
     }
 
     private ItemStack tabItem(Form f, boolean selected, PlayerData d) {
-        return item(f.icon(), Component.text(f.display(), f.color()).decoration(TextDecoration.ITALIC, false),
-                List.of(line(selected ? "Viewing" : "Click to view", NamedTextColor.GRAY),
-                        line("Essence: " + d.essence(f), NamedTextColor.GOLD)), selected);
+        return Items.item(f.icon(), Component.text(f.display(), f.color()).decoration(TextDecoration.ITALIC, false),
+                List.of(Items.line(selected ? "Viewing" : "Click to view", NamedTextColor.GRAY),
+                        Items.line("Essence: " + d.essence(f), NamedTextColor.GOLD)), selected);
     }
 
     private ItemStack skillIcon(Skill sk, PlayerData d) {
         List<Component> lore = new ArrayList<>();
-        lore.add(line(sk.description(), NamedTextColor.GRAY));
-        lore.add(line(!sk.isActive() ? "Passive" : plugin.skills().isUltimate(sk) ? "Ultimate: needs full Frenzy" : "Active skill",
+        lore.add(Items.line(sk.description(), NamedTextColor.GRAY));
+        lore.add(Items.line(!sk.isActive() ? "Passive" : plugin.skills().isUltimate(sk) ? "Ultimate: needs full Frenzy" : "Active skill",
                 NamedTextColor.DARK_GRAY));
-        lore.add(line("Tier " + d.tier(sk) + " / 3", NamedTextColor.YELLOW));
-        return item(sk.icon(), Component.text(sk.display(), sk.form().color()).decoration(TextDecoration.ITALIC, false), lore, false);
+        lore.add(Items.line("Tier " + d.tier(sk) + " / 3", NamedTextColor.YELLOW));
+        return Items.item(sk.icon(), Component.text(sk.display(), sk.form().color()).decoration(TextDecoration.ITALIC, false), lore, false);
     }
 
     private ItemStack tierItem(PlayerData d, Skill sk, int tier, int choice, Form tab) {
@@ -176,40 +176,26 @@ public final class UpgradeMenu implements Listener {
         Component name;
         Material mat;
         List<Component> lore = new ArrayList<>();
-        lore.add(line(sk.tierText(tier, shownChoice == 0 ? 1 : shownChoice), NamedTextColor.WHITE));
+        lore.add(Items.line(sk.tierText(tier, shownChoice == 0 ? 1 : shownChoice), NamedTextColor.WHITE));
         if (owned) {
             mat = Material.LIME_STAINED_GLASS_PANE;
-            name = line(label + ": owned", NamedTextColor.GREEN);
+            name = Items.line(label + ": owned", NamedTextColor.GREEN);
         } else if (other) {
             mat = Material.RED_STAINED_GLASS_PANE;
-            name = line(label + ": not chosen", NamedTextColor.RED);
+            name = Items.line(label + ": not chosen", NamedTextColor.RED);
         } else if (available) {
             mat = affordable ? Material.YELLOW_STAINED_GLASS_PANE : Material.ORANGE_STAINED_GLASS_PANE;
-            name = line(label, affordable ? NamedTextColor.YELLOW : NamedTextColor.GOLD);
-            lore.add(line("Cost: " + cost + " Essence", affordable ? NamedTextColor.GREEN : NamedTextColor.RED));
-            if (branching) lore.add(line("Permanent choice. Click twice to confirm.", NamedTextColor.GRAY));
-            else lore.add(line("Click to buy.", NamedTextColor.GRAY));
+            name = Items.line(label, affordable ? NamedTextColor.YELLOW : NamedTextColor.GOLD);
+            lore.add(Items.line("Cost: " + cost + " Essence", affordable ? NamedTextColor.GREEN : NamedTextColor.RED));
+            if (branching) lore.add(Items.line("Permanent choice. Click twice to confirm.", NamedTextColor.GRAY));
+            else lore.add(Items.line("Click to buy.", NamedTextColor.GRAY));
         } else {
             mat = Material.GRAY_STAINED_GLASS_PANE;
-            name = line(label + ": locked", NamedTextColor.DARK_GRAY);
-            lore.add(line("Cost: " + cost + " Essence", NamedTextColor.DARK_GRAY));
-            lore.add(line("Requires the previous tier.", NamedTextColor.DARK_GRAY));
+            name = Items.line(label + ": locked", NamedTextColor.DARK_GRAY);
+            lore.add(Items.line("Cost: " + cost + " Essence", NamedTextColor.DARK_GRAY));
+            lore.add(Items.line("Requires the previous tier.", NamedTextColor.DARK_GRAY));
         }
-        return item(mat, name, lore, owned);
-    }
-
-    private static Component line(String text, TextColor color) {
-        return Component.text(text, color).decoration(TextDecoration.ITALIC, false);
-    }
-
-    private static ItemStack item(Material m, Component name, List<Component> lore, boolean glow) {
-        ItemStack it = new ItemStack(m);
-        it.editMeta(meta -> {
-            meta.displayName(name);
-            if (!lore.isEmpty()) meta.lore(lore);
-            if (glow) meta.setEnchantmentGlintOverride(true);
-        });
-        return it;
+        return Items.item(mat, name, lore, owned);
     }
 
     // ------------------------------------------------------------------ clicks

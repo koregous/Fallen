@@ -1,5 +1,6 @@
 package koregous.fallen.form.harpy;
 
+import koregous.fallen.lib.Vectors;
 import koregous.fallen.FallenPlugin;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -21,9 +22,7 @@ final class HarpyEffects {
     /** A pair of wings behind the player. span scales them, raise (-1..1) lifts or lowers the tips. */
     static void wings(Player p, double span, double raise) {
         World w = p.getWorld();
-        Vector f = p.getLocation().getDirection().setY(0);
-        if (f.lengthSquared() < 1.0e-4) f = new Vector(0, 0, 1);
-        f.normalize();
+        Vector f = Vectors.facing(p.getLocation());
         Vector side = new Vector(-f.getZ(), 0, f.getX());
         Location root = p.getLocation().add(0, 1.3, 0).subtract(f.clone().multiply(0.35));
         Particle.DustOptions bone = new Particle.DustOptions(GOLD, 1.0f);

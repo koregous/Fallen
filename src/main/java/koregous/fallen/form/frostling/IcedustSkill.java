@@ -1,5 +1,7 @@
 package koregous.fallen.form.frostling;
 
+import koregous.fallen.lib.Vectors;
+import koregous.fallen.lib.Zoom;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.Form;
@@ -15,7 +17,6 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
@@ -58,14 +59,13 @@ public final class IcedustSkill implements ActiveSkill {
         Vector look = p.getEyeLocation().getDirection();
         if (slide) {
             // tier 3: skate forward while you cast (ice carries you further)
-            Vector dir = look.clone().setY(0);
-            if (dir.lengthSquared() < 1.0e-4) dir = new Vector(0, 0, 1);
-            p.setVelocity(dir.normalize().multiply(t.flat(SK, "slide-power", 1.4)).setY(0.1));
+            Vector dir = Vectors.flat(look.clone());
+            p.setVelocity(dir.multiply(t.flat(SK, "slide-power", 1.4)).setY(0.1));
         } else if (plantAmp >= 0 && s != null) {
             // plant your feet: our own Slowness, so Frostborn's cleanse has to let it through
             s.rootUntil = System.currentTimeMillis() + windup * 50L + 250;
             plugin.passives().bypassCleanse(() ->
-                    p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, windup + 4, plantAmp, false, false, false)));
+                    Zoom.in(p, windup + 4, plantAmp));
             p.setVelocity(new Vector(0, Math.min(0, p.getVelocity().getY()), 0));
         }
 
@@ -92,8 +92,7 @@ public final class IcedustSkill implements ActiveSkill {
             if (cur == null || !cur.effectsApplied || cur.form != Form.FROSTLING) return;
             if (!slide && plantAmp >= 0) {
                 if (cur.snapChargeUntil == 0) cur.rootUntil = 0;
-                PotionEffect pe = p.getPotionEffect(PotionEffectType.SLOWNESS);
-                if (pe != null && pe.getAmplifier() == plantAmp) p.removePotionEffect(PotionEffectType.SLOWNESS);
+                Zoom.out(p, plantAmp);
             }
             burst(p, tier, choice, ticket);
         }, windup);
@@ -120,9 +119,7 @@ public final class IcedustSkill implements ActiveSkill {
         w.playSound(eye, Sound.BLOCK_POWDER_SNOW_STEP, 1f, 1.2f);
         w.playSound(eye, Sound.BLOCK_GLASS_BREAK, 0.5f, 1.6f);
 
-        Vector flat = look.clone().setY(0);
-        if (flat.lengthSquared() < 1.0e-4) flat = new Vector(0, 0, 1);
-        flat.normalize();
+        Vector flat = Vectors.flat(look.clone());
         double cosHalf = Math.cos(half);
         ChillManager chill = plugin.skills().chill();
 

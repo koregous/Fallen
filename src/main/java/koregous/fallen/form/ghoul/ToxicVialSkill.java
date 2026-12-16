@@ -1,6 +1,6 @@
 package koregous.fallen.form.ghoul;
 
-import koregous.fallen.form.frostling.FrostEffects;
+import koregous.fallen.lib.Locations;
 import koregous.fallen.skill.ActiveSkill;
 import koregous.fallen.skill.FrenzyTicket;
 import koregous.fallen.FallenPlugin;
@@ -107,7 +107,7 @@ public final class ToxicVialSkill implements ActiveSkill {
             }
 
             private void burst(World w, Location where) {
-                Location at = FrostEffects.ground(where).add(0, 0.1, 0);
+                Location at = Locations.ground(where).add(0, 0.1, 0);
                 w.playSound(at, Sound.ENTITY_SPLASH_POTION_BREAK, 1f, 0.8f);
                 w.spawnParticle(Particle.DUST, at.clone().add(0, 0.5, 0), 40, radius * 0.4, 0.4, radius * 0.4, 0, VenomManager.VENOM_DUST);
                 plugin.fx().sphereBurst(tier, at.clone().add(0, 0.6, 0), radius * 0.7, VENOM, VENOM_DARK, 5); // effects.enhanced

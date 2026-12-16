@@ -1,10 +1,11 @@
 package koregous.fallen.form.lycan;
 
+import koregous.fallen.lib.TimeText;
 import koregous.fallen.skill.ActiveSkill;
 import koregous.fallen.skill.FrenzyTicket;
-import koregous.fallen.skill.Telegraph;
+import koregous.fallen.lib.Telegraph;
 import koregous.fallen.FallenPlugin;
-import koregous.fallen.core.Msg;
+import koregous.fallen.config.Msg;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.Form;
 import koregous.fallen.model.PlayerData;
@@ -227,7 +228,7 @@ public final class HuntingGroundSkill implements ActiveSkill {
                 if (ticks % 20 == 0) {
                     Telegraph.ring(f.center(), f.radius(), BLOOD, 1.2f);
                     if (!plugin.skills().hudShowing(cur)) { // the skill bar HUD already shows the timer when it is open
-                        double left = Math.max(0, (cur.huntingGroundUntil - n) / 1000.0);
+                        double left = TimeText.left(cur.huntingGroundUntil, n);
                         p.sendActionBar(plugin.msg().raw("hunting-ground-timer",
                                 Msg.t("time", String.format(Locale.ROOT, "%.0f", left))));
                     }

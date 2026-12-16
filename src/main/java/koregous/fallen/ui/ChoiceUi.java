@@ -1,6 +1,6 @@
 package koregous.fallen.ui;
 
-import koregous.fallen.core.Msg;
+import koregous.fallen.config.Msg;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.model.Form;
 import koregous.fallen.model.PlayerData;

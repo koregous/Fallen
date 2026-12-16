@@ -1,5 +1,6 @@
 package koregous.fallen.form.harpy;
 
+import koregous.fallen.lib.Vectors;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.model.PlayerData;
 import koregous.fallen.model.Skill;
@@ -62,9 +63,7 @@ public final class GaleSkill implements ActiveSkill {
         double damage = t.flat(SK, "damage", 4) + ticket.stacks() * t.flat(SK, "frenzy-damage", 0.5);
         Location origin = p.getLocation();
         World w = origin.getWorld();
-        Vector f = origin.getDirection().setY(0);
-        if (f.lengthSquared() < 1.0e-4) f = new Vector(0, 0, 1);
-        f.normalize();
+        Vector f = Vectors.facing(origin);
         Location centre = origin.clone().add(f.clone().multiply(range * 0.6));
 
         int hit = 0, lifted = 0;

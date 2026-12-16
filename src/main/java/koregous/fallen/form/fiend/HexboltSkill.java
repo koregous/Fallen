@@ -1,5 +1,7 @@
 package koregous.fallen.form.fiend;
 
+import koregous.fallen.lib.Zoom;
+import koregous.fallen.lib.Casters;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.Form;
@@ -95,9 +97,7 @@ public final class HexboltSkill implements ActiveSkill {
         s.hexChargeDamage = 0;
         plugin.skills().holdCooldown(p, SK); // the cooldown starts when the volley is released
         int slow = (int) t.flat(SK, "charge-slow-amplifier", 2);
-        if (slow >= 0) {
-            p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, chargeTicks + 10, slow, false, false, false));
-        }
+        Zoom.in(p, chargeTicks + 10, slow);
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BLAZE_AMBIENT, 1f, 0.7f);
 
         Charge c = new Charge(p, s, chargeTicks, q, new Volley(ticket));
@@ -132,7 +132,7 @@ public final class HexboltSkill implements ActiveSkill {
         public void run() {
             ticks++;
             Session cur = plugin.forms().peek(p);
-            if (cur != s || !p.isOnline() || p.isDead() || !cur.effectsApplied || cur.form != Form.FIEND) {
+            if (Casters.interrupted(p, s, cur, Form.FIEND)) {
                 stop(p, cur == s ? s : null);
                 return;
             }
@@ -244,9 +244,7 @@ public final class HexboltSkill implements ActiveSkill {
     /** Removes the charge's Slowness, but only if it is ours (a mob's Slowness is left alone). */
     private void unroot(Player p) {
         int amp = (int) plugin.tuning().flat(SK, "charge-slow-amplifier", 2);
-        if (amp < 0) return;
-        PotionEffect pe = p.getPotionEffect(PotionEffectType.SLOWNESS);
-        if (pe != null && pe.getAmplifier() == amp) p.removePotionEffect(PotionEffectType.SLOWNESS);
+        Zoom.out(p, amp);
     }
 
     // ------------------------------------------------------------------ one bolt

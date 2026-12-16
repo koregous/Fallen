@@ -1,5 +1,6 @@
 package koregous.fallen.form.ghoul;
 
+import koregous.fallen.lib.Shapes;
 import org.bukkit.Material;
 import org.bukkit.Color;
 import koregous.fallen.fx.Fx;
@@ -86,11 +87,8 @@ public final class BlightSkill implements ActiveSkill {
                 w.spawnParticle(Particle.DUST, c.clone().add(0, 2.5, 0), 20, radius * 0.5, 0.8, radius * 0.5, 0, VenomManager.VENOM_DUST);
                 w.spawnParticle(Particle.DUST, c.clone().add(0, 0.3, 0), 10, radius * 0.5, 0.2, radius * 0.5, 0, VenomManager.ROT_DUST);
                 int n = Math.max(24, (int) (radius * 5));
-                for (int i = 0; i < n; i++) {
-                    double a = Math.PI * 2 * i / n + ticks * 0.02;
-                    w.spawnParticle(Particle.DUST, c.clone().add(Math.cos(a) * radius, 0.2, Math.sin(a) * radius), 1, 0, 0, 0, 0,
-                            VenomManager.VENOM_DUST);
-                }
+                Shapes.circle(c, radius, 0.2, n, ticks * 0.02,
+                            (i, at) -> w.spawnParticle(Particle.DUST, at, 1, 0, 0, 0, 0, VenomManager.VENOM_DUST));
 
                 plugin.fx().sigil(tier, c, radius, ticks, VENOM, ROT, Particle.HAPPY_VILLAGER); // effects.enhanced
                 boolean stack = ticks % 10 == 0; // one stack per half second

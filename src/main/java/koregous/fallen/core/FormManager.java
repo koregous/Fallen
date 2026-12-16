@@ -1,5 +1,8 @@
 package koregous.fallen.core;
 
+import koregous.fallen.progression.SwitchRules;
+import koregous.fallen.progression.SwitchService;
+import koregous.fallen.config.Msg;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.api.FormChangeEvent;
 import koregous.fallen.model.Form;

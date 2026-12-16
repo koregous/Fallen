@@ -1,5 +1,6 @@
 package koregous.fallen.form.draugr;
 
+import koregous.fallen.lib.Hud;
 import koregous.fallen.fx.Fx;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
@@ -30,7 +31,6 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Everything the Draugr shares between its passive, weapon and skills: the Grudge bank (damage taken, spent by the
@@ -485,17 +485,14 @@ public final class DraugrManager {
     public Component hudLine(Session s, long now) {
         if (!live(s)) return null;
         if (s.reckoningUntil > now) {
-            double left = Math.max(0, (s.reckoningUntil - now) / 1000.0);
-            return Component.text("RECKONING ", TextColor.color(0x4F8A8B))
-                    .append(Component.text(String.format(Locale.ROOT, "%.1fs", left), NamedTextColor.WHITE))
+            return Hud.timer("RECKONING", TextColor.color(0x4F8A8B), s.reckoningUntil, now)
                     .append(Component.text("  Grudge " + Math.round(s.grudge), NamedTextColor.GRAY));
         }
         if (s.braceUntil > now) {
             List<Double> stageList = plugin.getConfig().getDoubleList("skills.grave_slam.stage-seconds");
             int max = stageList.isEmpty() ? 3 : stageList.size();
             return Component.text("BRACE ", TextColor.color(0x4F8A8B))
-                    .append(Component.text("\u25AE".repeat(Math.min(max, s.braceStage)), NamedTextColor.AQUA))
-                    .append(Component.text("\u25AF".repeat(Math.max(0, max - s.braceStage)), NamedTextColor.DARK_GRAY))
+                    .append(Hud.bar(s.braceStage, max, "\u25AE", "\u25AF", NamedTextColor.AQUA, NamedTextColor.DARK_GRAY))
                     .append(Component.text("  +" + Math.round(s.braceBonus) + " from hits", NamedTextColor.GRAY))
                     .append(Component.text("  press again to slam", NamedTextColor.GOLD));
         }
@@ -503,8 +500,7 @@ public final class DraugrManager {
         int cells = 10;
         int filled = (int) Math.round(Math.min(1.0, s.grudge / cap) * cells);
         return Component.text("Grudge ", TextColor.color(0x4F8A8B))
-                .append(Component.text("\u2588".repeat(filled), NamedTextColor.AQUA))
-                .append(Component.text("\u2588".repeat(cells - filled), NamedTextColor.DARK_GRAY))
+                .append(Hud.bar(filled, cells, "\u2588", "\u2588", NamedTextColor.AQUA, NamedTextColor.DARK_GRAY))
                 .append(Component.text(" " + Math.round(s.grudge) + "/" + Math.round(cap), NamedTextColor.GRAY))
                 .append(maulSlamCue(s));
     }

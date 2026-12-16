@@ -1,5 +1,6 @@
 package koregous.fallen.form.wraith;
 
+import koregous.fallen.lib.Shapes;
 import koregous.fallen.model.Form;
 import koregous.fallen.skill.ActiveSkill;
 import koregous.fallen.skill.FrenzyTicket;
@@ -200,10 +201,7 @@ public final class EclipseSkill implements ActiveSkill {
     private void ring(Location c, double r) {
         World w = c.getWorld();
         int pts = Math.max(12, (int) (r * 6));
-        for (int k = 0; k < pts; k++) {
-            double a = 2 * Math.PI * k / pts;
-            Location at = c.clone().add(Math.cos(a) * r, 0.2, Math.sin(a) * r);
-            w.spawnParticle(Particle.DUST, at, 1, 0, 0, 0, 0, new Particle.DustOptions(Color.fromRGB(25, 5, 45), 1.6f));
-        }
+        Shapes.circle(c, r, 0.2, pts, 0,
+                    (k, at) -> w.spawnParticle(Particle.DUST, at, 1, 0, 0, 0, 0, new Particle.DustOptions(Color.fromRGB(25, 5, 45), 1.6f)));
     }
 }

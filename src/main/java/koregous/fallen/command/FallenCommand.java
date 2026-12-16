@@ -15,7 +15,7 @@ import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
-import koregous.fallen.core.Msg;
+import koregous.fallen.config.Msg;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -280,7 +280,7 @@ public final class FallenCommand {
     }
 
     private int setTargeting(CommandContext<CommandSourceStack> ctx, String key, boolean on) {
-        boolean kept = koregous.fallen.core.ConfigEdit.setBoolean(plugin, "targeting." + key, on);
+        boolean kept = koregous.fallen.config.ConfigEdit.setBoolean(plugin, "targeting." + key, on);
         say(ctx, "targeting." + key + " is now " + (on ? "ON" : "off") + ". Applied immediately and saved to config.yml"
                 + (kept ? "." : " (comments in config.yml may have been rewritten)."));
         if (on && key.equals("players")) {

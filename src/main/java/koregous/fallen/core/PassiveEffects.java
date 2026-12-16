@@ -1,5 +1,6 @@
 package koregous.fallen.core;
 
+import koregous.fallen.config.Tuning;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.model.Form;
 import koregous.fallen.model.PlayerData;

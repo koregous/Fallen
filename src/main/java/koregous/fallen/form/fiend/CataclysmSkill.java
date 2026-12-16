@@ -1,8 +1,10 @@
 package koregous.fallen.form.fiend;
 
+import koregous.fallen.lib.Zoom;
+import koregous.fallen.lib.Casters;
 import koregous.fallen.skill.ActiveSkill;
 import koregous.fallen.skill.FrenzyTicket;
-import koregous.fallen.skill.Telegraph;
+import koregous.fallen.lib.Telegraph;
 import koregous.fallen.FallenPlugin;
 import koregous.fallen.core.Session;
 import koregous.fallen.model.Form;
@@ -90,7 +92,7 @@ public final class CataclysmSkill implements ActiveSkill {
             public void run() {
                 ticks++;
                 Session cur = plugin.forms().peek(p);
-                if (cur != s || !p.isOnline() || p.isDead() || !cur.effectsApplied || cur.form != Form.FIEND) {
+                if (Casters.interrupted(p, s, cur, Form.FIEND)) {
                     abort(p, cur == s ? s : null);
                     cancel();
                     return;
@@ -126,7 +128,7 @@ public final class CataclysmSkill implements ActiveSkill {
                     cur.channelUntil = 0;
                     cur.channelDamageTaken = 0;
                     cur.channelKilled = false;
-                    p.removePotionEffect(PotionEffectType.SLOWNESS);
+                    Zoom.clear(p);
                     impact(p, center, radius, damage, tier, groundSeconds, killedDuring);
                 }
             }
@@ -164,7 +166,7 @@ public final class CataclysmSkill implements ActiveSkill {
             s.channelUntil = 0;
             s.channelDamageTaken = 0;
             s.channelKilled = false;
-            if (p.isOnline()) p.removePotionEffect(PotionEffectType.SLOWNESS);
+            if (p.isOnline()) Zoom.clear(p);
         }
     }
 
